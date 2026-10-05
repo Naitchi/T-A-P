@@ -16,13 +16,37 @@ use std::time::Instant;
 
 #[derive(Debug, Deserialize)]
 struct Game {
-	world: World,
+	world: Locations,
+    items: HashMap<String, Item>,
+    npcs: HashMap<String, Npc>
 }
 
 #[derive(Debug, Deserialize)]
-struct World {
-	locations: HashMap<String, Location>,
+struct Locations {
+    locations: HashMap<String, Location>
 }
+
+#[derive(Debug, Deserialize)]
+struct Npc {
+    name: String,
+    description: String,
+    dialogue: Vec<String>,
+    stats: Stat
+}
+
+#[derive(Debug, Deserialize)]
+struct Stat {
+    hp: u16,
+}
+
+
+#[derive(Debug, Deserialize)]
+struct Item {
+    name: String,
+    description: String,
+    obtainable: bool
+}
+
 
 #[derive(Debug, Deserialize)]
 struct Location {
@@ -42,20 +66,20 @@ struct Location {
 #[derive(Debug, Deserialize)]
 struct Spawn {
     npc_type: String,
-
     count: u32,
 }
 
+
 fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
     let mut line: usize = 0;
-    let max_rows = map_walls.len();
-    let max_cols = map_walls
+    let max_rows: usize = map_walls.len();
+    let max_cols: usize = map_walls
         .iter()
         .map(|row| row.split_whitespace().count())
         .max()
         .unwrap_or(0);
     for row_str in map_walls {
-        let mut col = 0;
+        let mut col: usize = 0;
         let mut walls_row: Vec<Vec<Tile>> = vec![];
         for token in row_str.split_whitespace() {
             let mut cell_infos: Vec<Tile> = vec![];
@@ -86,9 +110,9 @@ async fn add_entity(nom: String, coord: (f32, f32),
                     asset_path: &str, asset_player: Characters,
                     entities:&mut Vec<(Entity, (Texture2D, (f32, f32)))>,
                     playable: bool, hp: i32) {
-    let asset_coord = asset_player.coord();
-    let joueur:Entity = Entity::nouvelle(nom, coord, playable, hp);
-    let joueur_asset = load_texture(asset_path).await.unwrap();
+    let asset_coord: (f32, f32) = asset_player.coord();
+    let joueur: Entity = Entity::nouvelle(nom, coord, playable, hp);
+    let joueur_asset: Texture2D = load_texture(asset_path).await.unwrap();
     joueur_asset.set_filter(FilterMode::Nearest);
     entities.push((joueur, (joueur_asset, asset_coord)))
 }
@@ -108,15 +132,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
  
     let config: Game = yaml_serde::from_str(&x)?;
-    let mut coord = (1.0, 4.0);
+    let mut coord: (f32, f32) = (1.0, 4.0);
 	let mut player: Entity = Entity::nouvelle("GigaChad".to_string(), coord, true, 20);
-	let asset_coord = Characters::KnightKnife.coord();
+	let asset_coord: (f32, f32) = Characters::KnightKnife.coord();
 	let player_asset: Texture2D = load_texture("assets/player.png").await.unwrap();
     player_asset.set_filter(FilterMode::Nearest);
 
 
-    let mut current_location_name = "start".to_string();
-    let mut ran: u8 = 8;
+    let mut current_location_name: String = "start".to_string();
+    let mut ran: u8 = 1;
 
     loop {
         let location: &Location = match config.world.locations.get(&current_location_name) {
@@ -148,7 +172,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 player.set_coord((3.0, 4.0));
             }
         }
-		let mut entities: Vec<(Entity, (Texture2D, (f32, f32)))> = vec![(player.clone(), (player_asset.clone(), asset_coord))];
+		let mut entities: Vec<(Entity, (Texture2D, (f32, f32)))> = vec![];
 		add_entity("Bob".to_string(), (5.0, 6.0), "assets/player.png", Characters::PriestStick, &mut entities, false, 20).await;
 		add_entity("Vampire".to_string(), (26.0, 9.0), "assets/player.png", Characters::VampireHair, &mut entities, false, 20).await;
 		add_entity("Death".to_string(), (1.0, 16.0), "assets/player.png", Characters::SquelettonSickle, &mut entities, false, 20).await;
@@ -156,7 +180,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         
         println!("row {}    col {}", map_objects.len(), map_objects[0].len());
 
-		(ran, coord) = run_gui(&mut chats, entities, map_objects).await;
+		(ran, coord) = run_gui((&mut player, (player_asset.clone(), asset_coord)),
+                               &mut chats, &mut entities, map_objects).await;
         println!("{}", ran);
 		match ran {
             NORTH => {
@@ -184,7 +209,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             _ => {}
 		}
-        player.set_coord(coord)
 	}
 
     Ok(())
