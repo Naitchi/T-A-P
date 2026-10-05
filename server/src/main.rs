@@ -1,11 +1,11 @@
 mod commands;
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Write, Result};
 use std::net::{TcpListener, TcpStream};
 
 use commands::parse_command;
 
-fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
+fn handle_client(mut stream: TcpStream) -> Result<()> {
 
     println!("Client connected: {:?}", stream.peer_addr());
 
@@ -16,13 +16,15 @@ fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
         let line = line?;
         let result = parse_command(&line);
         println!("Received: {}", line);
-        if result = Ok(command){
-            println!("Command is {:?}", command.command_type);
+        match result {
+            Ok(command) => {
+                println!("Command is {:?}", command.command_type);
+            }
+            Err(error) => {
+                eprintln!("{}", error);
+            }
         }
-        else {
-            println!("{}", result);
-        }
-        // stream.write_all(b"OK connected\n")?;
+        stream.write_all(b"OK connected\n")?;
     }
 
     println!("Client disconnected");
@@ -30,7 +32,7 @@ fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
     Ok(())
 }
 
-fn run_server() -> std::io::Result<()> {
+fn run_server() -> Result<()> {
 
     println!("Server started");
 
@@ -51,7 +53,7 @@ fn run_server() -> std::io::Result<()> {
     Ok(())
 }
 
-fn main() -> std::io::Result<()> {
+fn main() -> Result<()> {
     if let Err(error) = run_server() {
         eprintln!("Server error: {}", error);
     }
