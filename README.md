@@ -45,3 +45,46 @@ building tool and how to run each component (server, CLI client, GUI client).
  - A "Testing" section explaining how to test the multiplayer functionality, combat
 system, and quest mechanics.
 Your README must be written in English.
+Pour run le programme: cargo run
+
+
+modif map:
+
+walls:
+"DW"  => walls double,
+"W"   => walls west,
+"E"     => walls est,
+"N1"  => walls nord design 1,
+"N2"    => walls nord design 2,
+"S"     => walls sud,
+"SW"    => walls angle sud west,
+"SE"    => walls angle sud est,
+"S5"    => walls nord angle,
+"S4"    => walls nord angle,
+
+doorS:
+"D"     => door face,
+"Dr"    => door face symetry,
+"DL1"   => door lateral,
+"DL2"   => door lateral symetry,
+"DO1"   => door open (door but remove collisons),
+"DO2"   => door open (door but remove collisons),
+
+floors:
+"F1"    => floor design 1,
+"F2"    => floor design 2,
+"F3"    => floor design 3,
+"F4"    => floor design 4,
+"F5"    => floor design 5,
+"F6"    => floor design 6,
+"F7"    => floor design 7,
+"F8"    => floor design 8,
+
+DECOS:
+"."     => empty,
+"T"     => Torche on walls nord,
+"Sk"    => crane,
+"Chest" => chest,
+"Sp2"   => spider web 1,
+"Sp1"   => spider web 2,
+"Pot"   => Potion,

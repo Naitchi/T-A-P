@@ -1,6 +1,15 @@
 [package]
-name = "t-a-p"
+name = "the_answer_protocol"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
+macroquad = "0.4.16"
+serde = { version = "1.0.229", features = ["derive"] }
+yaml_serde = "0.10.7"
+
+[[bin]]
+name = "the_answer_protocol"
+path = "src/main.rs"
