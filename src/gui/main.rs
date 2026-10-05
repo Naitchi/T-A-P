@@ -3,71 +3,16 @@ mod player;
 mod assets;
 mod const_def;
 mod pnj_behavs;
+mod yaml_struct;
 
 use crate::assets::*;
 use crate::const_def::*;
 use crate::player::Entity;
 use crate::gui::run_gui;
+use crate::yaml_struct::Game;
 use std::{fs::File, io::Read};
-use std::collections::HashMap;
-use serde::{Deserialize};
 use macroquad::prelude::*;
 use std::time::Instant;
-
-#[derive(Debug, Deserialize)]
-struct Game {
-	world: Locations,
-    items: HashMap<String, Item>,
-    npcs: HashMap<String, Npc>
-}
-
-#[derive(Debug, Deserialize)]
-struct Locations {
-    locations: HashMap<String, Location>
-}
-
-#[derive(Debug, Deserialize)]
-struct Npc {
-    name: String,
-    description: String,
-    dialogue: Vec<String>,
-    stats: Stat
-}
-
-#[derive(Debug, Deserialize)]
-struct Stat {
-    hp: u16,
-}
-
-
-#[derive(Debug, Deserialize)]
-struct Item {
-    name: String,
-    description: String,
-    obtainable: bool
-}
-
-
-#[derive(Debug, Deserialize)]
-struct Location {
-	name: String,
-	description: String,
-	exits: HashMap<String, String>,
-
-	#[serde(default)]
-	spawns: Vec<Spawn>,
-
-	#[serde(default)]
-	items: Vec<String>,
-
-	seed: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct Spawn {
-    npc_type: String,
-    count: u32,
-}
 
 
 fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
