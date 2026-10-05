@@ -1,4 +1,7 @@
-
+pub enum CommandResult {
+    Ok(String),
+    Err(String)
+}
 
 #[derive(Debug)]
 pub enum CommandType {
@@ -22,6 +25,12 @@ pub enum CommandType {
 pub struct Command {
     pub command_type: CommandType,
     pub parameters: Vec<String>
+}
+
+impl Command {
+    pub fn connect(self) -> CommandResult{
+        CommandResult::Ok("Ok connect\n".to_string())
+    }
 }
 
 pub fn parse_command(line: &str) -> Result<Command, String> {
@@ -66,30 +75,6 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     Ok(command)
 }
 
-// fn parse_command(line: &str) -> Result<Command, String> {
-//     let parts: Vec<&str> = line.split_whitespace().collect();
-
-//     if parts.is_empty() {
-//         return Err(String::from("Empty command"));
-//     }
-
-//     let command_type = match parts[0] {
-//         "CONNECT" => CommandType::Connect,
-//         "LOOK" => CommandType::Look,
-//         "MOVE" => CommandType::Move,
-//         _ => return Err(String::from("Unknown command")),
-//     };
-
-//     let parameters = parts[1..]
-//         .iter()
-//         .map(|param| String::from(*param))
-//         .collect();
-
-//     let command = Command {
-//         command_type,
-//         parameters,
-//     };
-
-//     Ok(command)
+// pub fn cmd_connect(command: Command) -> String {
+    
 // }
-// let command = parse_command(&line)?;

@@ -3,7 +3,35 @@ mod commands;
 use std::io::{BufRead, BufReader, Write, Result};
 use std::net::{TcpListener, TcpStream};
 
-use commands::parse_command;
+use commands::{parse_command, CommandType, Command, CommandResult};
+
+fn handle_command(command: Command, stream: &mut TcpStream){
+    let result = match command.command_type {
+        CommandType::CONNECT => command.connect(),
+        CommandType::LOOK => command.connect(),
+        CommandType::MOVE=> command.connect(),
+        CommandType::CHAT=> command.connect(),
+        CommandType::TAKE=> command.connect(),
+        CommandType::DROP=> command.connect(),
+        CommandType::INVENTORY=> command.connect(),
+        CommandType::TALK => command.connect(),
+        CommandType::ATTACK => command.connect(),
+        CommandType::STATUS => command.connect(),
+        CommandType::QUEST => command.connect(),
+        CommandType::QUESTS => command.connect(),
+        CommandType::WHO => command.connect(),
+        CommandType::GROUP => command.connect(),
+        CommandType::QUIT => command.connect(),
+    };
+    match result {
+        CommandResult::Ok(message) => {
+            stream.write_all(message.as_bytes());
+        }
+        CommandResult::Err(message) => {
+            stream.write_all(message.as_bytes());
+        }
+    }
+}
 
 fn handle_client(mut stream: TcpStream) -> Result<()> {
 
@@ -19,14 +47,13 @@ fn handle_client(mut stream: TcpStream) -> Result<()> {
         match result {
             Ok(command) => {
                 println!("Command is {:?}", command.command_type);
+                handle_command(command, &mut stream);
             }
             Err(error) => {
                 eprintln!("{}", error);
             }
         }
-        stream.write_all(b"OK connected\n")?;
     }
-
     println!("Client disconnected");
 
     Ok(())
