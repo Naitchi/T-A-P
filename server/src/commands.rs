@@ -5,32 +5,26 @@ pub enum CommandResult {
 
 #[derive(Debug)]
 pub enum CommandType {
-    CONNECT,
-    LOOK,
-    MOVE,
-    CHAT,
-    TAKE,
-    DROP,
-    INVENTORY,
-    TALK,
-    ATTACK,
-    STATUS,
-    QUEST,
-    QUESTS,
-    WHO,
-    GROUP,
-    QUIT,
+    Connect,
+    Look,
+    Move,
+    Chat,
+    Take,
+    Drop,
+    Inventory,
+    Talk,
+    Attack,
+    Status,
+    Quest,
+    Quests,
+    Who,
+    Group,
+    Quit,
 }
 
 pub struct Command {
     pub command_type: CommandType,
     pub parameters: Vec<String>
-}
-
-impl Command {
-    pub fn connect(self) -> CommandResult{
-        CommandResult::Ok("Ok connect\n".to_string())
-    }
 }
 
 pub fn parse_command(line: &str) -> Result<Command, String> {
@@ -44,21 +38,21 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     }
 
     let command_type = match vec_line[0] {
-        "CONNECT" => CommandType::CONNECT,
-        "LOOK" => CommandType::LOOK,
-        "MOVE" => CommandType::MOVE,
-        "CHAT" => CommandType::CHAT,
-        "TAKE" => CommandType::TAKE,
-        "DROP" => CommandType::DROP,
-        "INVENTORY" => CommandType::INVENTORY,
-        "TALK" => CommandType::TALK,
-        "ATTACK" => CommandType::ATTACK,
-        "STATUS" => CommandType::STATUS,
-        "QUEST" => CommandType::QUEST,
-        "QUESTS" => CommandType::QUESTS,
-        "WHO" => CommandType::WHO,
-        "GROUP" => CommandType::GROUP,
-        "QUIT" => CommandType::QUIT,
+        "CONNECT" => CommandType::Connect,
+        "LOOK" => CommandType::Look,
+        "MOVE" => CommandType::Move,
+        "CHAT" => CommandType::Chat,
+        "TAKE" => CommandType::Take,
+        "DROP" => CommandType::Drop,
+        "INVENTORY" => CommandType::Inventory,
+        "TALK" => CommandType::Talk,
+        "ATTACK" => CommandType::Attack,
+        "STATUS" => CommandType::Status,
+        "QUEST" => CommandType::Quest,
+        "QUESTS" => CommandType::Quests,
+        "WHO" => CommandType::Who,
+        "GROUP" => CommandType::Group,
+        "QUIT" => CommandType::Quit,
         _ => return Err(String::from("Unknown command"))
     };
 
@@ -74,7 +68,3 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     };
     Ok(command)
 }
-
-// pub fn cmd_connect(command: Command) -> String {
-    
-// }

@@ -1,39 +1,15 @@
 mod commands;
+mod server;
+mod player;
 
 use std::io::{BufRead, BufReader, Write, Result};
 use std::net::{TcpListener, TcpStream};
 
-use commands::{parse_command, CommandType, Command, CommandResult};
+use commands::{parse_command, CommandResult};
+use server::{Server};
 
-fn handle_command(command: Command, stream: &mut TcpStream){
-    let result = match command.command_type {
-        CommandType::CONNECT => command.connect(),
-        CommandType::LOOK => command.connect(),
-        CommandType::MOVE=> command.connect(),
-        CommandType::CHAT=> command.connect(),
-        CommandType::TAKE=> command.connect(),
-        CommandType::DROP=> command.connect(),
-        CommandType::INVENTORY=> command.connect(),
-        CommandType::TALK => command.connect(),
-        CommandType::ATTACK => command.connect(),
-        CommandType::STATUS => command.connect(),
-        CommandType::QUEST => command.connect(),
-        CommandType::QUESTS => command.connect(),
-        CommandType::WHO => command.connect(),
-        CommandType::GROUP => command.connect(),
-        CommandType::QUIT => command.connect(),
-    };
-    match result {
-        CommandResult::Ok(message) => {
-            stream.write_all(message.as_bytes());
-        }
-        CommandResult::Err(message) => {
-            stream.write_all(message.as_bytes());
-        }
-    }
-}
 
-fn handle_client(mut stream: TcpStream) -> Result<()> {
+fn handle_client(mut stream: TcpStream, server: &mut Server) -> Result<()> {
 
     println!("Client connected: {:?}", stream.peer_addr());
 
@@ -47,7 +23,15 @@ fn handle_client(mut stream: TcpStream) -> Result<()> {
         match result {
             Ok(command) => {
                 println!("Command is {:?}", command.command_type);
-                handle_command(command, &mut stream);
+                let cmd_result = server.handle_command(command);
+                match cmd_result {
+                    CommandResult::Ok(message) => {
+                        stream.write_all(message.as_bytes())?;
+                    }
+                    CommandResult::Err(message) => {
+                        stream.write_all(message.as_bytes())?;
+                    }
+                }
             }
             Err(error) => {
                 eprintln!("{}", error);
@@ -60,7 +44,7 @@ fn handle_client(mut stream: TcpStream) -> Result<()> {
 }
 
 fn run_server() -> Result<()> {
-
+    let server = &mut Server::new();
     println!("Server started");
 
     let listener = TcpListener::bind("0.0.0.0:4242")?;
@@ -68,7 +52,7 @@ fn run_server() -> Result<()> {
     for result in listener.incoming(){
         match result {
             Ok(stream) => {
-                if let Err(error) = handle_client(stream){
+                if let Err(error) = handle_client(stream, &mut server){
                     eprintln!("Client handling error: {}", error)
                 }
             }
