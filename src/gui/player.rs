@@ -62,6 +62,7 @@ impl Inventory {
 #[derive(Clone)]
 pub struct Entity {
     name: String,
+	id: usize,
     inventory: Inventory,
     location: String,
 	coord: (f32, f32),
@@ -69,15 +70,17 @@ pub struct Entity {
 	playable: bool,
 	print_inventory: bool,
 	chatting: bool,
+	in_fight: bool,
 	dialogues: (Vec<String>, usize),
 	hp: i32,
 	hp_max: i32,
 }
 
 impl Entity {
-    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32) -> Entity {
+    pub fn nouvelle(name: String, id: usize, coord: (f32, f32), playable: bool, hp: i32) -> Entity {
         Entity {
             name,
+			id,
             inventory: Inventory::new(10),
             location: String::from("Marché"),
 			coord,
@@ -85,11 +88,16 @@ impl Entity {
 			playable,
 			print_inventory: false,
 			chatting: false,
+			in_fight: false,
 			dialogues: (vec![], 0),
 			hp,
 			hp_max: hp,
         }
     }
+
+	pub fn get_id(&self) -> usize {
+		self.id
+	}
 
 	pub fn modif_hp(&mut self, amount: i32) -> bool {
 		if self.hp + amount <= self.hp_max {
@@ -97,6 +105,14 @@ impl Entity {
 			return self.hp <= 0
 		}
 		return false
+	}
+
+	pub fn rev_combat(&mut self) {
+		self.in_fight = !self.in_fight
+	}
+
+	pub fn is_fighting(&self) -> bool {
+		self.in_fight
 	}
 
 	pub fn get_name(&self) -> String {

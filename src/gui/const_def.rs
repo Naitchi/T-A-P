@@ -10,3 +10,8 @@ pub const NORTH: u8 = 2;
 pub const SOUTH: u8 = 3;
 pub const WEST: u8 = 4;
 pub const EAST: u8 = 5;
+
+
+
+pub const ATTACK: u8= 1;
+pub const TALK: u8= 2;
