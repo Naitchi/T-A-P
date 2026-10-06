@@ -53,12 +53,12 @@ fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
     }
 }
 
-async fn add_entity(nom: String, id: usize, coord: (f32, f32),
+async fn add_entity(nom: String, coord: (f32, f32),
                     asset_path: &str, asset_player: Characters,
                     entities:&mut Vec<(Entity, (Texture2D, (f32, f32)))>,
                     playable: bool, hp: i32) {
     let asset_coord: (f32, f32) = asset_player.coord();
-    let player: Entity = Entity::nouvelle(nom, id,  coord, playable, hp);
+    let player: Entity = Entity::nouvelle(nom,  coord, playable, hp);
     let player_asset: Texture2D = load_texture(asset_path).await.unwrap();
     player_asset.set_filter(FilterMode::Nearest);
     entities.push((player, (player_asset, asset_coord)))
@@ -80,7 +80,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
  
     let config: Game = yaml_serde::from_str(&x)?;
     let mut coord: (f32, f32) = (1.0, 4.0);
-	let mut player: Entity = Entity::nouvelle("GigaChad".to_string(), 1, coord, true, 20);
+	let mut player: Entity = Entity::nouvelle("GigaChad".to_string(), coord, true, 20);
 	let asset_coord: (f32, f32) = Characters::KnightKnife.coord();
 	let player_asset: Texture2D = load_texture("assets/player.png").await.unwrap();
     player_asset.set_filter(FilterMode::Nearest);
@@ -120,10 +120,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
 		let mut entities: Vec<(Entity, (Texture2D, (f32, f32)))> = vec![];
-		add_entity("Bob".to_string(),2, (5.0, 6.0), "assets/player.png", Characters::PriestStick, &mut entities, false, 20).await;
-		add_entity("Bob_V2".to_string(),3, (4.0, 6.0), "assets/player.png", Characters::PriestStick, &mut entities, false, 20).await;
-		add_entity("Vampire".to_string(),4, (26.0, 9.0), "assets/player.png", Characters::VampireHair, &mut entities, false, 20).await;
-		add_entity("Death".to_string(),5, (1.0, 16.0), "assets/player.png", Characters::SquelettonSickle, &mut entities, false, 20).await;
+		add_entity("Bob".to_string(), (5.0, 6.0), "assets/player.png", Characters::PriestStick, &mut entities, false, 20).await;
+		add_entity("Bob_V2".to_string(), (4.0, 6.0), "assets/player.png", Characters::PriestStick, &mut entities, false, 20).await;
+		add_entity("Vampire".to_string(), (26.0, 9.0), "assets/player.png", Characters::VampireHair, &mut entities, false, 20).await;
+		add_entity("Death".to_string(), (1.0, 16.0), "assets/player.png", Characters::SquelettonSickle, &mut entities, false, 20).await;
 		
         
         println!("row {}    col {}", map_objects.len(), map_objects[0].len());

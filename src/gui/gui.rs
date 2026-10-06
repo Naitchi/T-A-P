@@ -237,13 +237,13 @@ fn interact_with_others(player: &mut Entity,
             }
             else if interaction == ATTACK && !player.is_fighting(){
                 player.rev_combat();
-                fight.add_in_team(player, 1);
-                fight.add_in_team(entity, 2);
+                fight.add_in_team(player.get_name(), 1);
+                fight.add_in_team(entity.get_name(), 2);
                 let text: String =  format!("{}: starts a fight against {}", player.get_name(), entity.get_name());
                 chats.push((text, Instant::now()));
             }
             else if interaction == ATTACK && player.is_fighting(){
-                fight.add_in_team(entity, 2);
+                fight.add_in_team(entity.get_name(), 2);
                 let text: String = format!("{} Joined the fight agains {}", entity.get_name(), player.get_name());
                 chats.push((text, Instant::now()));
             }
@@ -272,8 +272,9 @@ fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String) {
 
 fn key_player(player: &mut Entity, map: &mut Vec<Vec<Vec<Tile>>>,
               entities: &mut [(Entity, (Texture2D, (f32, f32)))],
-              current_message: &mut String, fight: &mut Fight) -> Vec<(String, Instant)> {
+              current_message: &mut String, fight: &mut Fight) -> (Vec<(String, Instant)>, u8) {
     let mut chats: Vec<(String, Instant)> = vec![];
+    let mut running: u8 = CONTINUE;
     if player.get_chatting() {
         if is_key_pressed(KeyCode::Enter) {
             if !current_message.is_empty(){
@@ -293,18 +294,18 @@ fn key_player(player: &mut Entity, map: &mut Vec<Vec<Vec<Tile>>>,
                 current_message.pop();
             }
         }
-        else if is_key_pressed(KeyCode::Tab) {
+        else if is_key_pressed(KeyCode::Escape) {
             current_message.clear();
             player.rev_chatting();
         }
         else {
-            while let Some(c) = get_char_pressed() {
+            if let Some(c) = get_char_pressed() {
                 if !c.is_control() {
                     current_message.push(c);
                 }
             }
         }
-        return chats;
+        return (chats, running);
     }
     if is_key_down(KeyCode::W) {
         if can_moove(player, map, "N"){
@@ -335,7 +336,6 @@ fn key_player(player: &mut Entity, map: &mut Vec<Vec<Vec<Tile>>>,
     if is_key_pressed(KeyCode::T) {
         chats.extend(interact_with_others(player, entities, TALK, fight));
     }
-
     if is_key_pressed(KeyCode::K) {
         chats.extend(interact_with_others(player, entities, ATTACK, fight));
     }
@@ -346,12 +346,22 @@ fn key_player(player: &mut Entity, map: &mut Vec<Vec<Vec<Tile>>>,
         player.rev_chatting();
         current_message.push_str(">");
         while get_char_pressed().is_some() {}
-
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        if player.is_fighting(){
+            player.rev_combat();
+            running = LEAVE_COMBAT;
+            let x: String = format!("{} leaved the fight", player.get_name());
+            chats.push((x, Instant::now()))
+        }
+        else {
+            running = QUIT;
+        }
     }
     if player.can_print_inventory() {
         chats.extend(draw_inventory(player, map));
     }
-    chats
+    (chats, running)
 }
 
 
@@ -372,11 +382,11 @@ fn draw_hud(player: &Entity) {
 }
 
 fn get_entity_asset(
-    entity: usize,
+    entity_name: &String,
     entities: &Vec<(Entity, (Texture2D, (f32, f32)))>,
 ) -> Option<(Texture2D, (f32, f32))> {
-    for (e, asset) in entities.iter() {
-        if e.get_id() == entity {
+    for (entity, asset) in entities.iter() {
+        if entity.get_name() == *entity_name {
             return Some(asset.clone());
         }
     }
@@ -400,21 +410,21 @@ fn draw_fight_scene(fight: &Fight, tw: f32, th: f32, entities: &mut Vec<(Entity,
         WHITE,
     );
     for (i, team_one_player) in fight.get_team(1).iter().enumerate() {
-        if *team_one_player == player.get_id() {
+        if *team_one_player == player.get_name() {
             draw_asset(tw, th, &player_asset, (9.0 + i as f32, 5.0 ), asset_coord, (false, false), 0.0, ZOOM + 3.0);
         }
         else {
-            if let Some((entity_asset, asset_coord)) = get_entity_asset(*team_one_player, entities){
+            if let Some((entity_asset, asset_coord)) = get_entity_asset(team_one_player, entities){
                 draw_asset(tw, th, &entity_asset, (9.0 + i as f32, 5.0 ), asset_coord, (false, false), 0.0, ZOOM + 3.0);
             }
         }
     }
     for (i, team_two_player) in fight.get_team(2).iter().enumerate() {
-        if *team_two_player == player.get_id() {
+        if *team_two_player == player.get_name() {
             draw_asset(tw, th, &player_asset, (9.0 + i as f32, 20.0 ), asset_coord, (false, false), 0.0, ZOOM + 3.0);
         }
         else {
-            if let Some((entity_asset, asset_coord)) = get_entity_asset(*team_two_player, entities){
+            if let Some((entity_asset, asset_coord)) = get_entity_asset(team_two_player, entities){
                 draw_asset(tw, th, &entity_asset, (9.0 + i as f32, 20.0 ), asset_coord, (true, false), 0.0, ZOOM + 3.0);
             }
         }
@@ -441,12 +451,16 @@ pub async fn run_gui(player_infos: (&mut Entity, (Texture2D, (f32, f32))),
             draw_dungeon(&map_objects, &texture, tile_width, tile_height,
                     entities, player, player_asset.clone(), asset_coord);
         }
-        chats.extend(key_player(player, &mut map_objects, entities, &mut current_message, &mut fight));
+        let (message_in_loop, running) = key_player(player, &mut map_objects, entities, &mut current_message, &mut fight);
+        chats.extend(message_in_loop);
         draw_chat(chats, current_message.clone());
         draw_hud(player);
-        if is_key_pressed(KeyCode::Escape) {
-            return (QUIT, player.get_coord())
+        match running {
+            QUIT => return (QUIT, player.get_coord()),
+            LEAVE_COMBAT => fight = Fight::new_fight(),
+            _ => {}
         }
+
         let (x, y) = player.get_coord();
         if x < 0.0 {
             return (WEST, (x, y))

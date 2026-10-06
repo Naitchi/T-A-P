@@ -62,7 +62,6 @@ impl Inventory {
 #[derive(Clone)]
 pub struct Entity {
     name: String,
-	id: usize,
     inventory: Inventory,
     location: String,
 	coord: (f32, f32),
@@ -77,10 +76,9 @@ pub struct Entity {
 }
 
 impl Entity {
-    pub fn nouvelle(name: String, id: usize, coord: (f32, f32), playable: bool, hp: i32) -> Entity {
+    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32) -> Entity {
         Entity {
             name,
-			id,
             inventory: Inventory::new(10),
             location: String::from("Marché"),
 			coord,
@@ -94,10 +92,6 @@ impl Entity {
 			hp_max: hp,
         }
     }
-
-	pub fn get_id(&self) -> usize {
-		self.id
-	}
 
 	pub fn modif_hp(&mut self, amount: i32) -> bool {
 		if self.hp + amount <= self.hp_max {
