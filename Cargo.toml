@@ -1,6 +1,19 @@
+[workspace]
+members = [
+    "server",
+]
+
+resolver = "2"
 [package]
 name = "t-a-p"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
 
 [dependencies]
+macroquad = "0.4.16"
+serde = { version = "1.0.229", features = ["derive"] }
+yaml_serde = "0.10.7"
+
+[[bin]]
+name = "t-a-p"
+path = "src/gui/main.rs"
