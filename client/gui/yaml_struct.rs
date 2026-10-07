@@ -2,55 +2,53 @@ use std::collections::HashMap;
 use serde::{Deserialize};#[derive(Debug, Deserialize)]
 
 pub struct Game {
-	world: Locations,
-    items: HashMap<String, Item>,
-    npcs: HashMap<String, Npc>
+	pub world: Locations,
+    pub items: HashMap<String, Item>,
+    pub npcs: HashMap<String, Npc>
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Locations {
-    locations: HashMap<String, Location>
+    pub locations: HashMap<String, Location>
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Npc {
-    name: String,
-    description: String,
-    dialogue: Vec<String>,
-    stats: Stat
+    pub name: String,
+    pub description: String,
+    pub dialogue: Vec<String>,
+    pub stats: Stat
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Stat {
-    hp: u16,
+    pub hp: u16,
 }
-
 
 #[derive(Debug, Deserialize)]
 pub struct Item {
-    name: String,
-    description: String,
-    obtainable: bool
+    pub name: String,
+    pub description: String,
+    pub obtainable: bool
 }
-
 
 #[derive(Debug, Deserialize)]
 pub struct Location {
-	name: String,
-	description: String,
-	exits: HashMap<String, String>,
+	pub name: String,
+	pub description: String,
+	pub exits: HashMap<String, String>,
 
 	#[serde(default)]
-	spawns: Vec<Spawn>,
+	pub spawns: Vec<Spawn>,
 
 	#[serde(default)]
-	items: Vec<String>,
+	pub items: Vec<String>,
 
-	seed: Vec<String>,
+	pub seed: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Spawn {
-    npc_type: String,
-    count: u32,
+    pub npc_type: String,
+    pub count: u32,
 }

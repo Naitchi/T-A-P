@@ -4,12 +4,14 @@ mod assets;
 mod const_def;
 mod pnj_behavs;
 mod yaml_struct;
+mod fight;
+
 
 use crate::assets::*;
 use crate::const_def::*;
 use crate::player::Entity;
 use crate::gui::run_gui;
-use crate::yaml_struct::Game;
+use crate::yaml_struct::*;
 use std::{fs::File, io::Read};
 use macroquad::prelude::*;
 use std::time::Instant;
@@ -56,10 +58,10 @@ async fn add_entity(nom: String, coord: (f32, f32),
                     entities:&mut Vec<(Entity, (Texture2D, (f32, f32)))>,
                     playable: bool, hp: i32) {
     let asset_coord: (f32, f32) = asset_player.coord();
-    let joueur: Entity = Entity::nouvelle(nom, coord, playable, hp);
-    let joueur_asset: Texture2D = load_texture(asset_path).await.unwrap();
-    joueur_asset.set_filter(FilterMode::Nearest);
-    entities.push((joueur, (joueur_asset, asset_coord)))
+    let player: Entity = Entity::nouvelle(nom,  coord, playable, hp);
+    let player_asset: Texture2D = load_texture(asset_path).await.unwrap();
+    player_asset.set_filter(FilterMode::Nearest);
+    entities.push((player, (player_asset, asset_coord)))
 }
 
 fn window_conf() -> Conf {
@@ -119,6 +121,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 		let mut entities: Vec<(Entity, (Texture2D, (f32, f32)))> = vec![];
 		add_entity("Bob".to_string(), (5.0, 6.0), "assets/player.png", Characters::PriestStick, &mut entities, false, 20).await;
+		add_entity("Bob_V2".to_string(), (4.0, 6.0), "assets/player.png", Characters::PriestStick, &mut entities, false, 20).await;
 		add_entity("Vampire".to_string(), (26.0, 9.0), "assets/player.png", Characters::VampireHair, &mut entities, false, 20).await;
 		add_entity("Death".to_string(), (1.0, 16.0), "assets/player.png", Characters::SquelettonSickle, &mut entities, false, 20).await;
 		

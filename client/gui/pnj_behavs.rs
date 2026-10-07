@@ -22,3 +22,5 @@ fn vamp_behaviour(entity: &mut Entity, player: &mut Entity) -> String {
 	}
 	format!("{}: {}", entity.get_name(), entity.talk())	
 }
+
+

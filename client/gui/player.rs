@@ -69,6 +69,7 @@ pub struct Entity {
 	playable: bool,
 	print_inventory: bool,
 	chatting: bool,
+	in_fight: bool,
 	dialogues: (Vec<String>, usize),
 	hp: i32,
 	hp_max: i32,
@@ -85,6 +86,7 @@ impl Entity {
 			playable,
 			print_inventory: false,
 			chatting: false,
+			in_fight: false,
 			dialogues: (vec![], 0),
 			hp,
 			hp_max: hp,
@@ -97,6 +99,14 @@ impl Entity {
 			return self.hp <= 0
 		}
 		return false
+	}
+
+	pub fn rev_combat(&mut self) {
+		self.in_fight = !self.in_fight
+	}
+
+	pub fn is_fighting(&self) -> bool {
+		self.in_fight
 	}
 
 	pub fn get_name(&self) -> String {

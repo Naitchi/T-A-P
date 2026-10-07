@@ -16,4 +16,4 @@ yaml_serde = "0.10.7"
 
 [[bin]]
 name = "t-a-p"
-path = "src/gui/main.rs"
+path = "client/gui/main.rs"

@@ -1,5 +1,6 @@
 use macroquad::prelude::*;
 
+use crate::fight::Fight;
 use crate::player::Entity;
 use crate::assets::*;
 use crate::const_def::*;
@@ -9,27 +10,27 @@ use std::time::Instant;
 
 fn draw_asset(tw: f32, th: f32, asset: &Texture2D,
               pos_map: (f32, f32), pos_asset: (f32, f32),
-              flip: (bool, bool), rotation: f32) {
+              flip: (bool, bool), rotation: f32, zoom: f32) {
     let (row, col) = pos_map;
     let (x, y) = pos_asset;
     let (flipx, flipy) = flip;
     draw_texture_ex(
         asset,
-        col as f32 * tw * ZOOM,
-        row as f32 * th * ZOOM,
+        col as f32 * tw * zoom,
+        row as f32 * th * zoom,
         WHITE,
         DrawTextureParams {
             source: Some(Rect::new(x * tw, y * th, tw, th)),
             flip_x: flipx,
             flip_y: flipy,
             rotation,
-            dest_size: Some(Vec2::new(tw * ZOOM, th * ZOOM)),
+            dest_size: Some(Vec2::new(tw * zoom, th * zoom)),
             ..Default::default()
         }
     );
 }
 
-fn draw_layer(layer: &Vec<Vec<Vec<Tile>>>, texture: &Texture2D,
+fn draw_dungeon(layer: &Vec<Vec<Vec<Tile>>>, texture: &Texture2D,
               tw: f32, th: f32, entities:&mut Vec<(Entity, (Texture2D, (f32, f32)))>,
               player: &mut Entity, player_asset: Texture2D, asset_coord: (f32, f32)) {
 
@@ -54,7 +55,7 @@ fn draw_layer(layer: &Vec<Vec<Vec<Tile>>>, texture: &Texture2D,
                     0.0 => {
                         draw_asset(tw, th, texture,
                                    (row as f32, col as f32), (x, y),
-                                   (flipx, flipy), rotation);
+                                   (flipx, flipy), rotation, ZOOM);
                     }
                     1.0 => {
                         not_printed.push((row, col, x, y, rotation, (flipx, flipy)));
@@ -79,17 +80,17 @@ fn draw_layer(layer: &Vec<Vec<Vec<Tile>>>, texture: &Texture2D,
                 let text_y = py * th * ZOOM - 5.0;
 
                 draw_text(&text, text_x, text_y, FONT_SIZE as f32, WHITE);
-                draw_asset(tw, th, asset, (py, px), *coord, (joueur.get_flip(), false), 0.0);
+                draw_asset(tw, th, asset, (py, px), *coord, (joueur.get_flip(), false), 0.0, ZOOM);
             }
         }
         for (tile_row, col, x, y, rotation, flip) in not_printed.iter() {
             if *tile_row == row {
-                draw_asset(tw, th, texture, (*tile_row as f32, *col as f32), (*x, *y), *flip, *rotation);
+                draw_asset(tw, th, texture, (*tile_row as f32, *col as f32), (*x, *y), *flip, *rotation, ZOOM);
             }
         }
     }
     for (row, col, x, y, rotation, flip) in always_last.iter() {
-        draw_asset(tw, th, texture, (*row as f32, *col as f32), (*x, *y), *flip, *rotation,);
+        draw_asset(tw, th, texture, (*row as f32, *col as f32), (*x, *y), *flip, *rotation, ZOOM);
     }
 }
 
@@ -220,7 +221,8 @@ fn grab_object(player: &mut Entity, map_objects: &mut Vec<Vec<Vec<Tile>>>) -> Ve
 }
 
 fn interact_with_others(player: &mut Entity,
-                        entities: &mut [(Entity, (Texture2D, (f32, f32)))]) -> Vec<(String, Instant)> {
+                        entities: &mut [(Entity, (Texture2D, (f32, f32)))],
+                        interaction: u8, fight: &mut Fight) -> Vec<(String, Instant)> {
     let (x, y) = player.get_coord();
     let mut chats: Vec<(String, Instant)> = vec![];
     for (entity, _) in entities.iter_mut() {
@@ -228,9 +230,23 @@ fn interact_with_others(player: &mut Entity,
         let dx: f32 = x - ex;
         let dy: f32 = y - ey;
         let dist: f32 = (dx * dx + dy * dy).sqrt();
-        if dist <= 1.0 {
-            let text: String = pnj_behaviour(entity, player);
-            chats.push((text, Instant::now()));
+        if dist <= 2.0{
+            if interaction == TALK {
+                let text: String = pnj_behaviour(entity, player);
+                chats.push((text, Instant::now()));
+            }
+            else if interaction == ATTACK && !player.is_fighting(){
+                player.rev_combat();
+                fight.add_in_team(player.get_name(), 1);
+                fight.add_in_team(entity.get_name(), 2);
+                let text: String =  format!("{}: starts a fight against {}", player.get_name(), entity.get_name());
+                chats.push((text, Instant::now()));
+            }
+            else if interaction == ATTACK && player.is_fighting(){
+                fight.add_in_team(entity.get_name(), 2);
+                let text: String = format!("{} Joined the fight agains {}", entity.get_name(), player.get_name());
+                chats.push((text, Instant::now()));
+            }
         }
     }
     return chats
@@ -254,11 +270,11 @@ fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String) {
     draw_text(&current_message, 20.0, max_height - 10.0, 30.0, GRAY);
 }
 
-
 fn key_player(player: &mut Entity, map: &mut Vec<Vec<Vec<Tile>>>,
               entities: &mut [(Entity, (Texture2D, (f32, f32)))],
-              current_message: &mut String) -> Vec<(String, Instant)> {
+              current_message: &mut String, fight: &mut Fight) -> (Vec<(String, Instant)>, u8) {
     let mut chats: Vec<(String, Instant)> = vec![];
+    let mut running: u8 = CONTINUE;
     if player.get_chatting() {
         if is_key_pressed(KeyCode::Enter) {
             if !current_message.is_empty(){
@@ -278,18 +294,18 @@ fn key_player(player: &mut Entity, map: &mut Vec<Vec<Vec<Tile>>>,
                 current_message.pop();
             }
         }
-        else if is_key_pressed(KeyCode::Tab) {
+        else if is_key_pressed(KeyCode::Escape) {
             current_message.clear();
             player.rev_chatting();
         }
         else {
-            while let Some(c) = get_char_pressed() {
+            if let Some(c) = get_char_pressed() {
                 if !c.is_control() {
                     current_message.push(c);
                 }
             }
         }
-        return chats;
+        return (chats, running);
     }
     if is_key_down(KeyCode::W) {
         if can_moove(player, map, "N"){
@@ -316,21 +332,36 @@ fn key_player(player: &mut Entity, map: &mut Vec<Vec<Vec<Tile>>>,
     }
     if is_key_pressed(KeyCode::O) {
         activate_around(player, map);
-        chats.extend(interact_with_others(player, entities));
     }
     if is_key_pressed(KeyCode::T) {
+        chats.extend(interact_with_others(player, entities, TALK, fight));
+    }
+    if is_key_pressed(KeyCode::K) {
+        chats.extend(interact_with_others(player, entities, ATTACK, fight));
+    }
+    if is_key_pressed(KeyCode::G) {
         chats.extend(grab_object(player, map));
     }
     if is_key_pressed(KeyCode::Enter) {
         player.rev_chatting();
         current_message.push_str(">");
         while get_char_pressed().is_some() {}
-
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        if player.is_fighting(){
+            player.rev_combat();
+            running = LEAVE_COMBAT;
+            let x: String = format!("{} leaved the fight", player.get_name());
+            chats.push((x, Instant::now()))
+        }
+        else {
+            running = QUIT;
+        }
     }
     if player.can_print_inventory() {
         chats.extend(draw_inventory(player, map));
     }
-    chats
+    (chats, running)
 }
 
 
@@ -350,6 +381,56 @@ fn draw_hud(player: &Entity) {
     draw_text(&text, max_width - 400.0 ,max_height - 30.0, 30.0, GRAY);
 }
 
+fn get_entity_asset(
+    entity_name: &String,
+    entities: &Vec<(Entity, (Texture2D, (f32, f32)))>,
+) -> Option<(Texture2D, (f32, f32))> {
+    for (entity, asset) in entities.iter() {
+        if entity.get_name() == *entity_name {
+            return Some(asset.clone());
+        }
+    }
+    None
+}
+
+fn draw_fight_scene(fight: &Fight, tw: f32, th: f32, entities: &mut Vec<(Entity, (Texture2D, (f32, f32)))>,
+                    player: &mut Entity, player_asset: Texture2D, asset_coord: (f32, f32)) {
+
+    let size = 800.0;
+    let scene_x = size - 20.0;
+    let scene_y = 20.0;
+
+    let title = "COMBAT";
+    let title_size = measure_text(title, None, 30, 1.0);
+    draw_text(
+        title,
+        scene_x + (size - title_size.width) / 2.0,
+        scene_y + 35.0,
+        30.0,
+        WHITE,
+    );
+    for (i, team_one_player) in fight.get_team(1).iter().enumerate() {
+        if *team_one_player == player.get_name() {
+            draw_asset(tw, th, &player_asset, (9.0 + i as f32, 5.0 ), asset_coord, (false, false), 0.0, ZOOM + 3.0);
+        }
+        else {
+            if let Some((entity_asset, asset_coord)) = get_entity_asset(team_one_player, entities){
+                draw_asset(tw, th, &entity_asset, (9.0 + i as f32, 5.0 ), asset_coord, (false, false), 0.0, ZOOM + 3.0);
+            }
+        }
+    }
+    for (i, team_two_player) in fight.get_team(2).iter().enumerate() {
+        if *team_two_player == player.get_name() {
+            draw_asset(tw, th, &player_asset, (9.0 + i as f32, 20.0 ), asset_coord, (false, false), 0.0, ZOOM + 3.0);
+        }
+        else {
+            if let Some((entity_asset, asset_coord)) = get_entity_asset(team_two_player, entities){
+                draw_asset(tw, th, &entity_asset, (9.0 + i as f32, 20.0 ), asset_coord, (true, false), 0.0, ZOOM + 3.0);
+            }
+        }
+    }
+}
+
 pub async fn run_gui(player_infos: (&mut Entity, (Texture2D, (f32, f32))),
                  chats: &mut Vec<(String, Instant)>,
                  entities: &mut Vec<(Entity, (Texture2D, (f32, f32)))>,
@@ -360,18 +441,26 @@ pub async fn run_gui(player_infos: (&mut Entity, (Texture2D, (f32, f32))),
     let tile_width: f32 = texture.width() / NB_OF_CELL;
     let tile_height: f32 = texture.height() / NB_OF_CELL;
     let (player, (player_asset, asset_coord)) = player_infos;
-
+    let mut fight: Fight = Fight::new_fight();
     loop {
         clear_background(BLACK);
-        draw_layer(&map_objects, &texture, tile_width, tile_height,
-                   entities, player, player_asset.clone(), asset_coord);
-        
-        chats.extend(key_player(player, &mut map_objects, entities, &mut current_message));
+        if player.is_fighting() {
+            draw_fight_scene(&fight, tile_width, tile_height, entities, player, player_asset.clone(), asset_coord);
+        }
+        else {
+            draw_dungeon(&map_objects, &texture, tile_width, tile_height,
+                    entities, player, player_asset.clone(), asset_coord);
+        }
+        let (message_in_loop, running) = key_player(player, &mut map_objects, entities, &mut current_message, &mut fight);
+        chats.extend(message_in_loop);
         draw_chat(chats, current_message.clone());
         draw_hud(player);
-        if is_key_pressed(KeyCode::Escape) {
-            return (QUIT, player.get_coord())
+        match running {
+            QUIT => return (QUIT, player.get_coord()),
+            LEAVE_COMBAT => fight = Fight::new_fight(),
+            _ => {}
         }
+
         let (x, y) = player.get_coord();
         if x < 0.0 {
             return (WEST, (x, y))
