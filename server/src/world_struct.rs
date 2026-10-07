@@ -1,15 +1,16 @@
+use serde::Deserialize;
 use std::collections::HashMap;
-use serde::{Deserialize};#[derive(Debug, Deserialize)]
 
+#[derive(Debug, Deserialize)]
 pub struct Game {
-	pub world: Locations,
+    pub world: Locations,
     pub items: HashMap<String, Item>,
-    pub npcs: HashMap<String, Npc>
+    pub npcs: HashMap<String, Npc>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Locations {
-    pub locations: HashMap<String, Location>
+    pub locations: HashMap<String, Location>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -17,7 +18,7 @@ pub struct Npc {
     pub name: String,
     pub description: String,
     pub dialogue: Vec<String>,
-    pub stats: Stat
+    pub stats: Stat,
 }
 
 #[derive(Debug, Deserialize)]
@@ -29,22 +30,22 @@ pub struct Stat {
 pub struct Item {
     pub name: String,
     pub description: String,
-    pub obtainable: bool
+    pub obtainable: bool,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Location {
-	pub name: String,
-	pub description: String,
-	pub exits: HashMap<String, String>,
+    pub name: String,
+    pub description: String,
+    pub exits: HashMap<String, String>,
 
-	#[serde(default)]
-	pub spawns: Vec<Spawn>,
+    #[serde(default)]
+    pub spawns: Vec<Spawn>,
 
-	#[serde(default)]
-	pub items: Vec<String>,
+    #[serde(default)]
+    pub items: Vec<String>,
 
-	pub seed: Vec<String>,
+    pub seed: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
