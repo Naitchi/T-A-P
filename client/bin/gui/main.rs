@@ -1,17 +1,12 @@
 mod gui;
-mod player;
-mod assets;
-mod const_def;
 mod pnj_behavs;
-mod yaml_struct;
-mod fight;
 
 
-use crate::assets::*;
-use crate::const_def::*;
-use crate::player::Entity;
+use shared::assets::*;
+use shared::const_def::*;
+use shared::player::Entity;
 use crate::gui::run_gui;
-use crate::yaml_struct::*;
+use shared::world_struct::*;
 use std::{fs::File, io::Read};
 use macroquad::prelude::*;
 use std::time::Instant;
@@ -31,7 +26,7 @@ fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
         for token in row_str.split_whitespace() {
             let mut cell_infos: Vec<Tile> = vec![];
             for index in token.split(',') {
-                let tile_wall = Tile::str_to_tile(index);
+                let tile_wall: Tile = Tile::str_to_tile(index);
                 if tile_wall != Tile::Empty {
                     cell_infos.push(tile_wall)
                 }
@@ -73,7 +68,7 @@ fn window_conf() -> Conf {
 }
 #[macroquad::main(window_conf)]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut fichier: File = File::open("world.yaml")?;
+    let mut fichier: File = File::open("data/world.yaml")?;
     let mut x: String = String::new();
     fichier.read_to_string(&mut x)?;
 

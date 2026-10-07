@@ -49,7 +49,7 @@ fn draw_dungeon(layer: &Vec<Vec<Vec<Tile>>>, texture: &Texture2D,
                 if *tile == Tile::Empty {
                     continue;
                 }
-                let (rotation, flipx, flipy) = Tile::rotate_tile(*tile);
+                let (rotation, flipx, flipy) = Tile::rotate_tile(tile);
                 let (x, y, _z, order) = tile.coord();
                 match order {
                     0.0 => {
@@ -187,7 +187,7 @@ fn activate_around(player: &mut Entity, map_objects: &mut Vec<Vec<Vec<Tile>>>) {
                 continue;
             }
             for (_index, tile) in map_objects[ny][nx].iter_mut().enumerate() {
-                let new_tile: Tile = Tile::activate_tile(*tile);
+                let new_tile: Tile = Tile::activate_tile(&tile);
                 if new_tile != Tile::Void {
                     *tile = new_tile
                 }

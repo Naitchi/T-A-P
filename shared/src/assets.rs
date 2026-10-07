@@ -1,4 +1,4 @@
-#[derive(Copy, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub enum Characters {
     PriestStick, Priest, PriestHat, PriestHatKnife,
     KnightStick, KnightKnife, Knight,
@@ -29,7 +29,7 @@ impl Characters {
 }
 
 
-#[derive(Copy, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub enum Tile {
     Empty,
     WWall1, WWall2, NWall1, NWall2, SeAngle, SWall, SwAngle, EWall1, EWall2, S5, S4, Void,
@@ -84,7 +84,7 @@ impl Tile {
         }
     }
 
-    pub fn activate_tile(tile: Tile) -> Tile {
+    pub fn activate_tile(tile: &Tile) -> Tile {
         match tile {
             Tile::Door => Tile::DoorOpen1,
             Tile::DoorOpen1 => Tile::Door,
@@ -102,7 +102,7 @@ impl Tile {
         }
     }
 
-    pub fn rotate_tile(tile: Tile) -> (f32, bool, bool) {
+    pub fn rotate_tile(tile: &Tile) -> (f32, bool, bool) {
         match tile {
             Tile::Doorrev => {
                 (0.0, true, false)
@@ -126,7 +126,7 @@ impl Tile {
         }
     }
 
-    pub fn coord(self) -> (f32, f32, f32, f32) {
+    pub fn coord(&self) -> (f32, f32, f32, f32) {
         match self {
             Tile::Empty      => (0.0, 0.0, 1.0, 0.0),
 
@@ -179,7 +179,7 @@ impl Tile {
     }
 
 
-    pub fn get_object(self) -> String {
+    pub fn get_object(&self) -> String {
         match self {
             Tile::Pot     => "Potion".to_string(),
             Tile::Key1    => "Silver key".to_string(),

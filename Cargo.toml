@@ -1,5 +1,7 @@
 [workspace]
 members = [
+    "shared",
+    "client",
     "server",
 ]
 
@@ -16,4 +18,4 @@ yaml_serde = "0.10.7"
 
 [[bin]]
 name = "t-a-p"
-path = "client/gui/main.rs"
+path = "client/bin/gui/main.rs"
