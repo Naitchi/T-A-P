@@ -1,4 +1,4 @@
-use crate::player::Entity;
+use shared::player::Entity;
 
 pub fn pnj_behaviour(entity: &mut Entity, player: &mut Entity) -> String {
 	match entity.get_name().as_str() {

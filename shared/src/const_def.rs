@@ -18,4 +18,3 @@ pub const EAST: u8 = 6;
 
 pub const ATTACK: u8= 1;
 pub const TALK: u8= 2;
-

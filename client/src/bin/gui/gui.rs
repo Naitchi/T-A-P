@@ -1,9 +1,9 @@
 use macroquad::prelude::*;
 
-use crate::fight::Fight;
-use crate::player::Entity;
-use crate::assets::*;
-use crate::const_def::*;
+use shared::fight::Fight;
+use shared::player::Entity;
+use shared::assets::*;
+use shared::const_def::*;
 use crate::pnj_behavs::pnj_behaviour;
 use std::time::Instant;
 
