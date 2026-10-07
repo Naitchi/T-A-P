@@ -12,13 +12,14 @@ impl Server {
     pub fn new() -> Server {
         Server {
             players: Vec::new(),
+            rooms: Vec::new(),
         }
     }
 
     pub fn handle_command(&mut self, command: Command) -> CommandResult {
         let result = match command.command_type {
             CommandType::Connect => self.connect(command.parameters),
-            CommandType::Look => self.connect(command.parameters),
+            CommandType::Look => self.look(command.parameters),
             CommandType::Move => self.connect(command.parameters),
             CommandType::Chat => self.connect(command.parameters),
             CommandType::Take => self.connect(command.parameters),
@@ -38,7 +39,7 @@ impl Server {
     }
 
     pub fn connect(&mut self, parameters: Vec<String>) -> CommandResult {
-        self.players.push(parameters[0]);
+        self.players.push(parameters[0].clone());
         CommandResult::Ok("OK connect\n".to_string())
     }
     

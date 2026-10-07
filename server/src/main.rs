@@ -2,6 +2,7 @@ mod commands;
 mod server;
 mod player;
 
+use std::fs:File;
 use std::io::{BufRead, BufReader, Write, Result};
 use std::net::{TcpListener, TcpStream};
 
@@ -47,20 +48,24 @@ fn run_server() -> Result<()> {
     let server = &mut Server::new();
     println!("Server started");
 
+    // plus tard mettre l'adress dans un .env pour la modifier
     let listener = TcpListener::bind("0.0.0.0:4242")?;
-
+    let file = File::create("logs.json")
+    let logs = Vect::new();
     for result in listener.incoming(){
         match result {
             Ok(stream) => {
-                if let Err(error) = handle_client(stream, &mut server){
+                if let Err(error) = handle_client(stream, server){
                     eprintln!("Client handling error: {}", error)
                 }
+                logs.push
             }
             Err(error) => {
                 eprintln!("Connection error: {}", error);
             }
         }
     }
+    file.write_all("")
     Ok(())
 }
 
