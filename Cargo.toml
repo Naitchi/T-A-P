@@ -6,17 +6,3 @@ members = [
 ]
 
 resolver = "2"
-
-[package]
-name = "t-a-p"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-macroquad = "0.4.16"
-shared = { version = "0.1.0", path = "shared" }
-yaml_serde = "0.10.7"
-
-[[bin]]
-name = "t-a-p"
-path = "client/src/bin/gui/main.rs"

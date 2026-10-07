@@ -1,0 +1,6 @@
+[alias]
+run-server     = "run -p server"
+run-client     = "run -p client --bin cli"
+run-client-gui = "run -p client --bin gui"
+lint           = "clippy --workspace --all-targets -- -D warnings"
+install-deps   = "fetch"

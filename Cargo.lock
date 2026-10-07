@@ -49,6 +49,7 @@ name = "client"
 version = "0.1.0"
 dependencies = [
  "macroquad",
+ "shared",
  "yaml_serde",
 ]
 
@@ -349,13 +350,14 @@ dependencies = [
 [[package]]
 name = "server"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "shared",
+]
 
 [[package]]
 name = "shared"
 version = "0.1.0"
-dependencies = [
- "serde",
-]
 
 [[package]]
 name = "simd-adler32"
@@ -372,15 +374,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
-]
-
-[[package]]
-name = "t-a-p"
-version = "0.1.0"
-dependencies = [
- "macroquad",
- "shared",
- "yaml_serde",
 ]
 
 [[package]]
