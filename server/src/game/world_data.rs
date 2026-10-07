@@ -1,8 +1,4 @@
-use crate::game;
-use crate::protocol;
-
-use player::{Entity};
-use commands::{Command, CommandResult, CommandType};
+use crate::protocol::commands::{Command, CommandType};
 
 pub struct WorldData {
     players: Vec<String>,
