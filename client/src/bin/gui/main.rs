@@ -17,15 +17,15 @@ async fn add_entity(
     coord: (f32, f32),
     asset_path: &str,
     asset_player: Characters,
-    entities: &mut Vec<(Entity, (Texture2D, (f32, f32)))>,
+    entities: &mut Vec<GraphicEntity>,
     playable: bool,
     hp: i32,
 ) {
     let asset_coord: (f32, f32) = character_coord(asset_player);
-    let player: Entity = Entity::nouvelle(nom, coord, playable, hp);
+    let player: GraphicEntity = GraphicEntity::nouvelle(nom, coord, playable, hp);
     let player_asset: Texture2D = load_texture(asset_path).await.unwrap();
     player_asset.set_filter(FilterMode::Nearest);
-    entities.push((player, (player_asset, asset_coord)))
+    entities.push(player)
 }
 
 fn window_conf() -> Conf {
