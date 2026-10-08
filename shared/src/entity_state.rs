@@ -8,4 +8,6 @@ pub struct EntityState {
     pub hp: i32,
     pub hp_max: i32,
     pub location: String,
+    pub inventory: Vec<(String, u32, u32)>,
+    pub is_fighting: bool,
 }

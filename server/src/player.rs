@@ -217,6 +217,8 @@ impl Entity {
             hp: self.hp,
             hp_max: self.hp_max,
             location: self.location.clone(),
+            inventory: self.get_inventory().clone(),
+            is_fighting: self.is_fighting(),
         }
     }
 }

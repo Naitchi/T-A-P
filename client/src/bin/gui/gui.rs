@@ -1,5 +1,7 @@
 use crate::assets::*;
+use crate::graphical_entity::GraphicEntity;
 use shared::const_def::*;
+use shared::tiles_enum::Tile;
 
 use macroquad::prelude::*;
 
@@ -39,8 +41,6 @@ fn draw_dungeon(
     th: f32,
     entities: &mut Vec<GraphicEntity>,
     player: &mut GraphicEntity,
-    player_asset: Texture2D,
-    asset_coord: (f32, f32),
 ) {
     let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
     let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
@@ -57,7 +57,7 @@ fn draw_dungeon(
                 if *tile == Tile::Empty {
                     continue;
                 }
-                let (rotation, flipx, flipy) = Tile::rotate_tile(tile);
+                let (rotation, flipx, flipy) = rotate_tile(tile);
                 let (x, y, order) = tile_coord(tile);
                 match order {
                     0.0 => {
@@ -88,7 +88,7 @@ fn draw_dungeon(
         for joueur in all_entities.iter() {
             let (px, py) = joueur.pos;
             if py.round() as usize == row {
-                let text = joueur.name;
+                let text = joueur.name.clone();
                 let text_width = measure_text(&text, None, FONT_SIZE as u16, 1.0).width;
                 let text_x = px * tw * ZOOM + (tw * ZOOM - text_width) / 2.0;
                 let text_y = py * th * ZOOM - 5.0;
@@ -97,9 +97,9 @@ fn draw_dungeon(
                 draw_asset(
                     tw,
                     th,
-                    joueur.asset,
+                    &joueur.asset,
                     (py, px),
-                    joueur.asset_cord,
+                    joueur.asset_coord,
                     (joueur.flip, false),
                     0.0,
                     ZOOM,
@@ -225,7 +225,6 @@ fn key_player(
     map: &mut Vec<Vec<Vec<Tile>>>,
     entities: &mut [(GraphicEntity, (Texture2D, (f32, f32)))],
     current_message: &mut String,
-    fight: &mut Fight,
 ) -> (Vec<(String, Instant)>, u8) {
     let mut chats: Vec<(String, Instant)> = vec![];
     let mut running: u8 = CONTINUE;
@@ -247,7 +246,7 @@ fn key_player(
             }
             player.rev_chatting();
         } else if is_key_pressed(KeyCode::Backspace) {
-            if current_message.chars() > 1 {
+            if current_message.len() > 1 {
                 current_message.pop();
             }
         } else if is_key_pressed(KeyCode::Escape) {
@@ -295,7 +294,7 @@ fn key_player(
         while get_char_pressed().is_some() {}
     }
     if is_key_pressed(KeyCode::Escape) {
-        if player.is_fighting() {
+        if player.is_fighting {
             println!("player {} leaves the fight", player.name)
             // player.rev_combat();
             // running = LEAVE_COMBAT;
@@ -312,7 +311,7 @@ fn key_player(
 }
 
 fn draw_hud(player: &GraphicEntity) {
-    let name: String = player.name;
+    let name: String = player.name.clone();
     let hp: i32 = player.hp;
     let hp_max: i32 = player.hp_max;
     let (x, y) = player.pos;
@@ -337,14 +336,14 @@ fn get_entity_asset(
 ) -> Option<(Texture2D, (f32, f32))> {
     for entity in entities.iter() {
         if entity.name == *entity_name {
-            return Some((entity.asset, entity.asset_coord));
+            return Some((entity.asset.clone(), entity.asset_coord));
         }
     }
     None
 }
 
 fn draw_fight_scene(
-    fight: &Fight,
+    fight: Vec<Vec<String>>,
     tw: f32,
     th: f32,
     entities: &mut Vec<GraphicEntity>,
@@ -365,12 +364,12 @@ fn draw_fight_scene(
         30.0,
         WHITE,
     );
-    for (i, team_one_player) in fight.get_team(1).iter().enumerate() {
+    for (i, team_one_player) in fight[0].iter().enumerate() {
         if *team_one_player == player.name {
             draw_asset(
                 tw,
                 th,
-                player.asset,
+                &player.asset,
                 (9.0 + i as f32, 5.0),
                 asset_coord,
                 (false, false),
@@ -392,7 +391,7 @@ fn draw_fight_scene(
             }
         }
     }
-    for (i, team_two_player) in fight.get_team(2).iter().enumerate() {
+    for (i, team_two_player) in fight[1].iter().enumerate() {
         if *team_two_player == player.name {
             draw_asset(
                 tw,
@@ -422,9 +421,9 @@ fn draw_fight_scene(
 }
 
 pub async fn run_gui(
-    player_infos: (&mut GraphicEntity, (Texture2D, (f32, f32))),
+    player: &mut GraphicEntity,
     chats: &mut Vec<(String, Instant)>,
-    entities: &mut Vec<(GraphicEntity, (Texture2D, (f32, f32)))>,
+    entities: &mut Vec<GraphicEntity>,
     mut map_objects: Vec<Vec<Vec<Tile>>>,
 ) -> (u8, (f32, f32)) {
     let texture: Texture2D = load_texture("data/assets/Dungeon_Tileset.png")
@@ -434,20 +433,10 @@ pub async fn run_gui(
     let mut current_message: String = "".to_string();
     let tile_width: f32 = texture.width() / NB_OF_CELL;
     let tile_height: f32 = texture.height() / NB_OF_CELL;
-    let (player, (player_asset, asset_coord)) = player_infos;
-    let mut fight: Fight = Fight::new_fight();
     loop {
         clear_background(BLACK);
-        if player.is_fighting() {
-            draw_fight_scene(
-                &fight,
-                tile_width,
-                tile_height,
-                entities,
-                player,
-                player_asset.clone(),
-                asset_coord,
-            );
+        if player.is_fighting {
+            draw_fight_scene(&fight, tile_width, tile_height, entities, player);
         } else {
             draw_dungeon(
                 &map_objects,
@@ -456,8 +445,6 @@ pub async fn run_gui(
                 tile_height,
                 entities,
                 player,
-                player_asset.clone(),
-                asset_coord,
             );
         }
         let (message_in_loop, running) = key_player(
@@ -471,12 +458,12 @@ pub async fn run_gui(
         draw_chat(chats, current_message.clone());
         draw_hud(player);
         match running {
-            QUIT => return (QUIT, player.coord),
+            QUIT => return (QUIT, player.pos),
             LEAVE_COMBAT => fight = Fight::new_fight(),
             _ => {}
         }
 
-        let (x, y) = player.coord;
+        let (x, y) = player.pos;
         if x < 0.0 {
             return (WEST, (x, y));
         }

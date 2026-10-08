@@ -1,4 +1,7 @@
-pub fn character_coord(character: &Character) -> (f32, f32) {
+use shared::characters_enum::Characters;
+use shared::tiles_enum::Tile;
+
+pub fn character_coord(character: &Characters) -> (f32, f32) {
     match character {
         Characters::PriestStick => (0.0, 0.0),
         Characters::Priest => (1.0, 0.0),
