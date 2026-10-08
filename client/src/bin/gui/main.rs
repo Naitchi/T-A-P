@@ -58,7 +58,7 @@ async fn add_entity(
     playable: bool,
     hp: i32,
 ) {
-    let asset_coord: (f32, f32) = asset_player.coord();
+    let asset_coord: (f32, f32) = character_coord(asset_player);
     let player: Entity = Entity::nouvelle(nom, coord, playable, hp);
     let player_asset: Texture2D = load_texture(asset_path).await.unwrap();
     player_asset.set_filter(FilterMode::Nearest);
@@ -81,7 +81,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config: Game = yaml_serde::from_str(&x)?;
     let mut coord: (f32, f32) = (1.0, 4.0);
     let mut player: Entity = Entity::nouvelle("GigaChad".to_string(), coord, true, 20);
-    let asset_coord: (f32, f32) = Characters::KnightKnife.coord();
+    let asset_coord: (f32, f32) = character_coord(Characters::KnightKnife);
     let player_asset: Texture2D = load_texture("data/assets/player.png").await.unwrap();
     player_asset.set_filter(FilterMode::Nearest);
 

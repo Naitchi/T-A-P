@@ -11,12 +11,10 @@ fn can_moove(player: &mut Entity, map: &Vec<Vec<Vec<Tile>>>, movement: &str) -> 
     let new_col: usize = ((x + x1).round()) as usize;
     let new_line: usize = ((y + y1).round()) as usize;
     for tile in map[new_line][new_col].iter() {
-        let (_, _, info, _) = tile.coord();
-        if info == 0.0 {
-            return false;
-        }
-    }
-    return true;
+		if !tile.is_blocking() {
+			return false
+		}
+	return true
 }
 
 fn activate_around(player: &mut Entity, map_objects: &mut Vec<Vec<Vec<Tile>>>) {

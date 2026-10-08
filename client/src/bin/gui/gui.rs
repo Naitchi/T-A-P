@@ -58,7 +58,7 @@ fn draw_dungeon(
                     continue;
                 }
                 let (rotation, flipx, flipy) = Tile::rotate_tile(tile);
-                let (x, y, _z, order) = tile.coord();
+                let (x, y, order) = tile_coord(tile);
                 match order {
                     0.0 => {
                         draw_asset(
@@ -471,12 +471,12 @@ pub async fn run_gui(
         draw_chat(chats, current_message.clone());
         draw_hud(player);
         match running {
-            QUIT => return (QUIT, player.get_coord()),
+            QUIT => return (QUIT, player.coord),
             LEAVE_COMBAT => fight = Fight::new_fight(),
             _ => {}
         }
 
-        let (x, y) = player.get_coord();
+        let (x, y) = player.coord;
         if x < 0.0 {
             return (WEST, (x, y));
         }
