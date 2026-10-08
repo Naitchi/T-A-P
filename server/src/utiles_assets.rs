@@ -1,5 +1,6 @@
 impl Tile {
     pub fn str_to_tile(index: &str) -> Tile {
+        // usefull for the passage from seed to map. convert a str to its corresponding enum
         match index {
             "DW" => Tile::DoubleWall,
             "W" => Tile::WWall1,
@@ -41,6 +42,7 @@ impl Tile {
     }
 
     pub fn activate_tile(tile: &Tile) -> Tile {
+        // gives the equivalent enum of the activated tile
         match tile {
             Tile::Door => Tile::DoorOpen1,
             Tile::DoorOpen1 => Tile::Door,
@@ -59,6 +61,7 @@ impl Tile {
     }
 
     pub fn is_blocking(&self) -> bool {
+        // tells if the given tile is blocking or not
         match self {
             Tile::WWall1
             | Tile::WWall2
@@ -80,6 +83,7 @@ impl Tile {
     }
 
     pub fn get_object(&self) -> Option<&'static str> {
+        // convert a tile into an item (useful for grab)
         match self {
             Tile::Pot => Some("Potion"),
             Tile::Key1 => Some("Silver key"),
@@ -89,6 +93,7 @@ impl Tile {
     }
 
     pub fn get_tile_from_object(name: &str) -> Tile {
+        // convert an item into a tile (useful if dropped)
         match name {
             "Potion" => Tile::Pot,
             "Silver key" => Tile::Key1,

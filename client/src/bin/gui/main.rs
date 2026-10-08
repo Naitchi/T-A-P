@@ -1,53 +1,16 @@
 mod assets;
-mod const_def;
 mod graphical_entity;
 mod gui;
 
 use crate::assets::*;
-use crate::const_def::*;
 use crate::graphical_entity::GraphicEntity;
 use crate::gui::run_gui;
 
 use macroquad::prelude::*;
+use shared::const_def::*;
 use shared::world_struct::*;
 use std::time::Instant;
 use std::{fs::File, io::Read};
-
-fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
-    let mut line: usize = 0;
-    let max_rows: usize = map_walls.len();
-    let max_cols: usize = map_walls
-        .iter()
-        .map(|row| row.split_whitespace().count())
-        .max()
-        .unwrap_or(0);
-    for row_str in map_walls {
-        let mut col: usize = 0;
-        let mut walls_row: Vec<Vec<Tile>> = vec![];
-        for token in row_str.split_whitespace() {
-            let mut cell_infos: Vec<Tile> = vec![];
-            for index in token.split(',') {
-                let tile_wall: Tile = Tile::str_to_tile(index);
-                if tile_wall != Tile::Empty {
-                    cell_infos.push(tile_wall)
-                }
-            }
-            walls_row.push(cell_infos);
-            col += 1;
-        }
-        while col < max_cols {
-            walls_row.push(vec![Tile::Void]);
-            col += 1;
-        }
-
-        map_objects.push(walls_row);
-        line += 1;
-    }
-    while line < max_rows {
-        map_objects.push(vec![vec![Tile::Void]; max_cols]);
-        line += 1;
-    }
-}
 
 async fn add_entity(
     nom: String,

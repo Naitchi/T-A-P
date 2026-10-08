@@ -1,4 +1,42 @@
+fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
+    // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
+    let mut line: usize = 0;
+    let max_rows: usize = map_walls.len();
+    let max_cols: usize = map_walls
+        .iter()
+        .map(|row| row.split_whitespace().count())
+        .max()
+        .unwrap_or(0);
+    for row_str in map_walls {
+        let mut col: usize = 0;
+        let mut walls_row: Vec<Vec<Tile>> = vec![];
+        for token in row_str.split_whitespace() {
+            let mut cell_infos: Vec<Tile> = vec![];
+            for index in token.split(',') {
+                let tile_wall: Tile = Tile::str_to_tile(index);
+                if tile_wall != Tile::Empty {
+                    cell_infos.push(tile_wall)
+                }
+            }
+            walls_row.push(cell_infos);
+            col += 1;
+        }
+        while col < max_cols {
+            walls_row.push(vec![Tile::Void]);
+            col += 1;
+        }
+
+        map_objects.push(walls_row);
+        line += 1;
+    }
+    while line < max_rows {
+        map_objects.push(vec![vec![Tile::Void]; max_cols]);
+        line += 1;
+    }
+}
+
 fn can_moove(player: &mut Entity, map: &Vec<Vec<Vec<Tile>>>, movement: &str) -> bool {
+    // checks if the player tries to moove in a blocked area
     let deplacement: (f32, f32) = match movement {
         "N" => (0.0, -0.1),
         "S" => (0.0, 0.1),
@@ -11,13 +49,16 @@ fn can_moove(player: &mut Entity, map: &Vec<Vec<Vec<Tile>>>, movement: &str) -> 
     let new_col: usize = ((x + x1).round()) as usize;
     let new_line: usize = ((y + y1).round()) as usize;
     for tile in map[new_line][new_col].iter() {
-		if !tile.is_blocking() {
-			return false
-		}
-	return true
+        if !tile.is_blocking() {
+            return false;
+        }
+        return true;
+    }
 }
 
 fn activate_around(player: &mut Entity, map_objects: &mut Vec<Vec<Vec<Tile>>>) {
+    // checks around the player if he can activate a tile around him
+    // if he can, change the tile in the map
     let (px, py) = player.get_pos();
     let x: isize = px.round() as isize;
     let y: isize = py.round() as isize;
@@ -50,6 +91,7 @@ fn grab_object(
     player: &mut Entity,
     map_objects: &mut Vec<Vec<Vec<Tile>>>,
 ) -> Vec<(String, Instant)> {
+    // player tries to grab an object. if he can, place it in his inventory and remove it from the map
     let (px, py) = player.get_pos();
     let x: usize = px.round() as usize;
     let y: usize = py.round() as usize;
@@ -78,6 +120,8 @@ fn interact_with_others(
     interaction: u8,
     fight: &mut Fight,
 ) -> Vec<(String, Instant)> {
+    // player tries to interact with pnj. if interation == TALK, talks to the pnj,
+    // if interaction == FIGHT, tries to fight against the pnj
     let (x, y) = player.get_pos();
     let mut chats: Vec<(String, Instant)> = vec![];
     for (entity, _) in entities.iter_mut() {
