@@ -1,5 +1,5 @@
 use crate::assets::*;
-use crate::const_def::*;
+use shared::const_def::*;
 
 use macroquad::prelude::*;
 

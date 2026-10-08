@@ -7,13 +7,12 @@ use crate::graphical_entity::GraphicEntity;
 use crate::gui::run_gui;
 
 use macroquad::prelude::*;
+use shared::characters_enum::*;
 use shared::const_def::*;
-use shared::world_struct::*;
 use std::time::Instant;
-use std::{fs::File, io::Read};
 
 async fn add_entity(
-    nom: String,
+    name: String,
     coord: (f32, f32),
     asset_path: &str,
     asset_player: Characters,
@@ -22,9 +21,17 @@ async fn add_entity(
     hp: i32,
 ) {
     let asset_coord: (f32, f32) = character_coord(asset_player);
-    let player: GraphicEntity = GraphicEntity::nouvelle(nom, coord, playable, hp);
     let player_asset: Texture2D = load_texture(asset_path).await.unwrap();
     player_asset.set_filter(FilterMode::Nearest);
+    let player: GraphicEntity = GraphicEntity::new(
+        name,
+        player_asset,
+        asset_coord,
+        coord,
+        false,
+        hp,
+        "Somewhere".to_string(),
+    );
     entities.push(player)
 }
 
@@ -36,135 +43,4 @@ fn window_conf() -> Conf {
     }
 }
 #[macroquad::main(window_conf)]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut fichier: File = File::open("data/world.yaml")?;
-    let mut x: String = String::new();
-    fichier.read_to_string(&mut x)?;
-
-    let config: Game = yaml_serde::from_str(&x)?;
-    let mut coord: (f32, f32) = (1.0, 4.0);
-    let mut player: Entity = Entity::nouvelle("GigaChad".to_string(), coord, true, 20);
-    let asset_coord: (f32, f32) = character_coord(Characters::KnightKnife);
-    let player_asset: Texture2D = load_texture("data/assets/player.png").await.unwrap();
-    player_asset.set_filter(FilterMode::Nearest);
-
-    let mut current_location_name: String = "start".to_string();
-    let mut ran: u8 = 1;
-
-    loop {
-        let location: &Location = match config.world.locations.get(&current_location_name) {
-            Some(location) => location,
-            None => {
-                eprintln!("Location inconnue : {}", current_location_name);
-                break;
-            }
-        };
-        let mut chats: Vec<(String, Instant)> = vec![(String::new(), Instant::now())];
-        let mut map_objects: Vec<Vec<Vec<Tile>>> = vec![];
-        fill_walls(&mut map_objects, &location.seed);
-        let (x, y) = player.get_coord();
-        match ran {
-            NORTH => {
-                player.set_coord((x, (map_objects.len() - 2) as f32));
-                println!(
-                    "exited north from ({},{}), arrived in {:#?}",
-                    x,
-                    y,
-                    player.get_coord()
-                )
-            }
-            SOUTH => {
-                player.set_coord((x, 1.0));
-            }
-            WEST => {
-                player.set_coord(((map_objects[0].len() - 2) as f32, y));
-            }
-            EAST => {
-                player.set_coord((1.0, y));
-            }
-            _ => {
-                player.set_coord((3.0, 4.0));
-            }
-        }
-        let mut entities: Vec<(Entity, (Texture2D, (f32, f32)))> = vec![];
-        add_entity(
-            "Bob".to_string(),
-            (5.0, 6.0),
-            "data/assets/player.png",
-            Characters::PriestStick,
-            &mut entities,
-            false,
-            20,
-        )
-        .await;
-        add_entity(
-            "Bob_V2".to_string(),
-            (4.0, 6.0),
-            "data/assets/player.png",
-            Characters::PriestStick,
-            &mut entities,
-            false,
-            20,
-        )
-        .await;
-        add_entity(
-            "Vampire".to_string(),
-            (26.0, 9.0),
-            "data/assets/player.png",
-            Characters::VampireHair,
-            &mut entities,
-            false,
-            20,
-        )
-        .await;
-        add_entity(
-            "Death".to_string(),
-            (1.0, 16.0),
-            "data/assets/player.png",
-            Characters::SquelettonSickle,
-            &mut entities,
-            false,
-            20,
-        )
-        .await;
-
-        println!("row {}    col {}", map_objects.len(), map_objects[0].len());
-
-        (ran, coord) = run_gui(
-            (&mut player, (player_asset.clone(), asset_coord)),
-            &mut chats,
-            &mut entities,
-            map_objects,
-        )
-        .await;
-        println!("{}", ran);
-        match ran {
-            NORTH => {
-                if let Some(next_location) = location.exits.get("north") {
-                    current_location_name = next_location.clone();
-                }
-            }
-            SOUTH => {
-                if let Some(next_location) = location.exits.get("south") {
-                    current_location_name = next_location.clone();
-                }
-            }
-            EAST => {
-                if let Some(next_location) = location.exits.get("east") {
-                    current_location_name = next_location.clone();
-                }
-            }
-            WEST => {
-                if let Some(next_location) = location.exits.get("west") {
-                    current_location_name = next_location.clone();
-                }
-            }
-            QUIT => {
-                return Ok(());
-            }
-            _ => {}
-        }
-    }
-
-    Ok(())
-}
+async fn main() {}

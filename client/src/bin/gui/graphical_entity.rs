@@ -2,7 +2,6 @@ use macroquad::texture::Texture2D;
 
 pub struct GraphicEntity {
     pub name: String,
-    pub asset_path: String,
     pub asset: Texture2D,
     pub asset_coord: (f32, f32),
 
@@ -21,7 +20,6 @@ pub struct GraphicEntity {
 impl GraphicEntity {
     pub fn new(
         name: String,
-        asset_path: String,
         asset: Texture2D,
         asset_coord: (f32, f32),
         pos: (f32, f32),
@@ -31,7 +29,6 @@ impl GraphicEntity {
     ) -> GraphicEntity {
         GraphicEntity {
             name,
-            asset_path,
             asset,
             asset_coord,
             pos,

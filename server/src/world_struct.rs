@@ -1,5 +1,9 @@
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    fs::File,
+    io::{self, Read},
+};
 
 #[derive(Debug, Deserialize)]
 pub struct Game {
@@ -52,4 +56,12 @@ pub struct Location {
 pub struct Spawn {
     pub npc_type: String,
     pub count: u32,
+}
+
+impl Game {
+    pub fn game_from_yaml(yaml_path: String) -> Result<Game, Box<dyn std::error::Error>> {
+        let content = std::fs::read_to_string(yaml_path)?;
+        let game = yaml_serde::from_str(&content)?;
+        Ok(game)
+    }
 }
