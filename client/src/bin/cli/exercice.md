@@ -16,6 +16,40 @@ Piste : un match ou un if qui renvoie le texte déjà coloré (.green(), .red()�
 Niveau 2 : la mise en page
 4. Couper l'écran en deux. Le compteur en haut, et en bas un bloc vide de 3 lignes avec le titre « Log ».
 
+```rust
+use ratatui::{
+    crossterm::event::{self, Event, KeyCode},
+    layout::{Constraint, Layout},
+    widgets::{Block, Paragraph},
+    Frame,
+};
+
+fn main() -> std::io::Result<()> {
+    ratatui::run(|terminal| loop {
+        terminal.draw(draw)?;
+        if let Event::Key(key) = event::read()? {
+            if key.code == KeyCode::Char('q') {
+                return Ok(());
+            }
+        }
+    })
+}
+
+fn draw(frame: &mut Frame) {
+    let [gauche, droite] =
+        Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
+            .areas(frame.area());
+
+    frame.render_widget(
+        Paragraph::new("Bonjour !").block(Block::bordered().title("Gauche")),
+        gauche,
+    );
+    frame.render_widget(
+        Paragraph::new("Appuie sur q pour quitter").block(Block::bordered().title("Droite")),
+        droite,
+    );
+}
+```
 Piste : Layout::vertical([Constraint::Min(1), Constraint::Length(3)]), puis .areas(area).
 5. Un historique. Ajoute un log: Vec<String> dans App. Chaque action y ajoute une ligne, par exemple "+1 → 4" ou "reset". Affiche le log dans la grande zone et déplace le compteur dans le titre.
 
