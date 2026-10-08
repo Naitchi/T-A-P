@@ -247,7 +247,7 @@ fn key_player(
             }
             player.rev_chatting();
         } else if is_key_pressed(KeyCode::Backspace) {
-            if current_message.len() > 1 {
+            if current_message.chars() > 1 {
                 current_message.pop();
             }
         } else if is_key_pressed(KeyCode::Escape) {
