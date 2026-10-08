@@ -2,7 +2,7 @@ use crate::assets::*;
 use crate::graphical_entity::GraphicEntity;
 use shared::const_def::*;
 use shared::tiles_enum::Tile;
-
+use std::time::Instant;
 use macroquad::prelude::*;
 
 fn draw_asset(
@@ -157,11 +157,10 @@ fn draw_button(x: f32, y: f32, width: f32, height: f32, text: &str) -> bool {
 
 fn draw_inventory(
     player: &mut GraphicEntity,
-    map_objects: &mut Vec<Vec<Vec<Tile>>>,
 ) -> Vec<(String, Instant)> {
     let (x, y) = player.pos;
-    let mut chat: Vec<(String, Instant)> = vec![];
-    let inventory_tab: Vec<(String, u32, u32)> = player.inventory;
+    let chat: Vec<(String, Instant)> = vec![];
+    let inventory_tab: Vec<(String, u32, u32)> = player.inventory.clone();
     let text_x: f32 = (x + 1.0) * PIX_PER_CELL * ZOOM;
     for (index, (name, qtt, cost)) in inventory_tab.iter().enumerate() {
         let text: String = format!("{} x{} - {}$", name, qtt, cost);
@@ -222,8 +221,6 @@ fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String) {
 
 fn key_player(
     player: &mut GraphicEntity,
-    map: &mut Vec<Vec<Vec<Tile>>>,
-    entities: &mut [(GraphicEntity, (Texture2D, (f32, f32)))],
     current_message: &mut String,
 ) -> (Vec<(String, Instant)>, u8) {
     let mut chats: Vec<(String, Instant)> = vec![];
@@ -305,7 +302,7 @@ fn key_player(
         }
     }
     if player.print_inventory {
-        chats.extend(draw_inventory(player, map));
+        chats.extend(draw_inventory(player));
     }
     (chats, running)
 }
@@ -447,19 +444,14 @@ pub async fn run_gui(
                 player,
             );
         }
-        let (message_in_loop, running) = key_player(
-            player,
-            &mut map_objects,
-            entities,
-            &mut current_message,
-            &mut fight,
-        );
+        let (message_in_loop, running) =
+            key_player(player,  &mut current_message);
         chats.extend(message_in_loop);
         draw_chat(chats, current_message.clone());
         draw_hud(player);
         match running {
             QUIT => return (QUIT, player.pos),
-            LEAVE_COMBAT => fight = Fight::new_fight(),
+            LEAVE_COMBAT => println!("Player ran away from combat")
             _ => {}
         }
 
