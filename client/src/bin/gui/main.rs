@@ -1,11 +1,14 @@
+mod assets;
+mod const_def;
+mod graphical_entity;
 mod gui;
-mod pnj_behavs;
 
+use crate::assets::*;
+use crate::const_def::*;
+use crate::graphical_entity::GraphicEntity;
 use crate::gui::run_gui;
+
 use macroquad::prelude::*;
-use shared::assets::*;
-use shared::const_def::*;
-use shared::player::Entity;
 use shared::world_struct::*;
 use std::time::Instant;
 use std::{fs::File, io::Read};
