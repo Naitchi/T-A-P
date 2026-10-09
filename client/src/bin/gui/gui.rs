@@ -258,6 +258,11 @@ fn key_player(
         }
         return (chats, running);
     }
+    if is_key_pressed(KeyCode::Enter) {
+        player.rev_chatting();
+        current_message.push_str(">");
+        while get_char_pressed().is_some() {}
+    }
     if is_key_down(KeyCode::W) {
         println!("Player {} try to move N", player.name)
     }
@@ -284,11 +289,6 @@ fn key_player(
     }
     if is_key_pressed(KeyCode::G) {
         println!("Player {} tries to grab an object", player.name);
-    }
-    if is_key_pressed(KeyCode::Enter) {
-        player.rev_chatting();
-        current_message.push_str(">");
-        while get_char_pressed().is_some() {}
     }
     if is_key_pressed(KeyCode::Escape) {
         if player.is_fighting {
