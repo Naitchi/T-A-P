@@ -2,7 +2,7 @@ use std::io::{Result, Write, BufReader, BufRead};
 use std::net::{TcpListener, TcpStream};
 
 use crate::game::world_data::{WorldData, CommandResult};
-use crate::protocol::commands::{parse_command};
+use crate::protocol::decoder::{decode};
 enum ConnectionState {
     Connected,
     Authenticated { username: String },
@@ -59,7 +59,7 @@ pub fn handle_connection(stream: &mut TcpStream, server: &mut WorldData) -> Resu
 
     for line in reader.lines() {
         let line = line?;
-        let result = parse_command(&line);
+        let result = decode(&line);
         println!("Received: {}", line);
         match result {
             Ok(command) => {
@@ -75,7 +75,7 @@ pub fn handle_connection(stream: &mut TcpStream, server: &mut WorldData) -> Resu
                 }
             }
             Err(error) => {
-                eprintln!("{}", error);
+                eprintln!("{:?}", error);
             }
         }
     }

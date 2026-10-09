@@ -1,7 +1,10 @@
 use crate::protocol::commands::{Command, CommandType};
+use super::player::Entity;
+use super::world_config::WorldConfig;
 
 pub struct WorldData {
-    players: Vec<String>,
+    world_config: WorldConfig,
+    players: Vec<Entity>,
 }
 
 pub enum CommandResult {
@@ -10,8 +13,9 @@ pub enum CommandResult {
 }
 
 impl WorldData {
-    pub fn new() -> WorldData {
+    pub fn new(world_config: WorldConfig) -> WorldData {
         WorldData {
+            world_config,
             players: Vec::new(),
         }
     }
@@ -40,12 +44,12 @@ impl WorldData {
 
     pub fn connect(&mut self, parameters: Vec<String>) -> CommandResult {
         if parameters.len() != 1 {
-            return CommandResult::Err("Error parameter for cmd CONNECT: invalid argument number\n".to_string());
+            return CommandResult::Err("Error parameter for cmd CONNECT: missing arg\n".to_string());
         }
-        if self.players.contains(&parameters[0]) {
+        if self.players.iter().any(|player| player.get_name() == parameters[0]) {
             return CommandResult::Err("Error parameter for cmd CONNECT: name already used.\n".to_string());
         }
-        self.players.push(parameters[0].clone());
+        self.players.push(Entity::nouvelle(parameters[0], coord, true, 100).clone());
         CommandResult::Ok("OK connect\n".to_string())
     }
     

@@ -65,6 +65,7 @@ pub struct AttackResult {
     pub damage: u32,
 }
 
+#[derive(Debug)]
 pub enum ProtocolError {
     InvalidCommand,
     InvalidArguments,
