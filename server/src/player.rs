@@ -1,3 +1,5 @@
+use shared::entity_state::*;
+
 #[derive(Clone)]
 struct Item {
     cost: u32,
@@ -66,8 +68,6 @@ pub struct Entity {
     coord: (f32, f32),
     flip: bool,
     playable: bool,
-    print_inventory: bool,
-    chatting: bool,
     in_fight: bool,
     dialogues: (Vec<String>, usize),
     hp: i32,
@@ -83,8 +83,6 @@ impl Entity {
             coord,
             flip: false,
             playable,
-            print_inventory: false,
-            chatting: false,
             in_fight: false,
             dialogues: (vec![], 0),
             hp,
@@ -162,22 +160,6 @@ impl Entity {
         self.hp_max
     }
 
-    pub fn rev_print_inventory(&mut self) {
-        self.print_inventory = !self.print_inventory
-    }
-
-    pub fn rev_chatting(&mut self) {
-        self.chatting = !self.chatting
-    }
-
-    pub fn get_chatting(&mut self) -> bool {
-        self.chatting
-    }
-
-    pub fn can_print_inventory(&self) -> bool {
-        self.print_inventory
-    }
-
     pub fn get_inventory(&self) -> Vec<(String, u32, u32)> {
         let mut output = vec![];
         for x in &self.inventory.items {
@@ -224,6 +206,19 @@ impl Entity {
                 true
             }
             _ => false,
+        }
+    }
+
+    pub fn get_state(&self) -> EntityState {
+        EntityState {
+            name: self.name.clone(),
+            coord: self.coord,
+            flip: self.flip,
+            hp: self.hp,
+            hp_max: self.hp_max,
+            location: self.location.clone(),
+            inventory: self.get_inventory().clone(),
+            is_fighting: self.is_fighting(),
         }
     }
 }
