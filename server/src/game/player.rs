@@ -1,3 +1,5 @@
+use shared::entity_state::*;
+
 #[derive(Clone)]
 struct Item {
     cost: u32,
@@ -9,7 +11,6 @@ struct ItemStack {
     item: Item,
     quantity: u32,
 }
-
 
 #[derive(Clone)]
 struct Inventory {
@@ -26,37 +27,37 @@ impl Inventory {
     }
 
     fn add_item(&mut self, cost: u32, name: String) {
-		for stack in &mut self.items {
-			if stack.item.name == name {
-				stack.quantity += 1;
-				return;
-			}
-		}
-		if self.items.len() < self.size as usize {
-			self.items.push(ItemStack {
-				item: Item { cost, name },
-				quantity: 1,
-			});
-		}
-	}
+        for stack in &mut self.items {
+            if stack.item.name == name {
+                stack.quantity += 1;
+                return;
+            }
+        }
+        if self.items.len() < self.size as usize {
+            self.items.push(ItemStack {
+                item: Item { cost, name },
+                quantity: 1,
+            });
+        }
+    }
 
-	fn remove_item(&mut self, name: String) {
-		let mut removed: i32 = -1;
-		for (index, stack) in self.items.iter_mut().enumerate() {
-			if stack.item.name == name {
-				if stack.quantity > 0 {
-					stack.quantity -= 1;
-				}
-				if stack.quantity == 0 {
-					removed = index as i32;
-				}
-				break;
-			}
-		}
-		if removed != -1 {
-			self.items.remove(removed as usize);
-		}
-	}
+    fn remove_item(&mut self, name: String) {
+        let mut removed: i32 = -1;
+        for (index, stack) in self.items.iter_mut().enumerate() {
+            if stack.item.name == name {
+                if stack.quantity > 0 {
+                    stack.quantity -= 1;
+                }
+                if stack.quantity == 0 {
+                    removed = index as i32;
+                }
+                break;
+            }
+        }
+        if removed != -1 {
+            self.items.remove(removed as usize);
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -64,159 +65,160 @@ pub struct Entity {
     name: String,
     inventory: Inventory,
     location: String,
-	coord: (f32, f32),
-	flip: bool,
-	playable: bool,
-	print_inventory: bool,
-	chatting: bool,
-	dialogues: (Vec<String>, usize),
-	hp: i32,
-	hp_max: i32,
+    coord: (f32, f32),
+    flip: bool,
+    playable: bool,
+    in_fight: bool,
+    dialogues: (Vec<String>, usize),
+    hp: i32,
+    hp_max: i32,
 }
 
 impl Entity {
-    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32) -> Entity {
+    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32, spawn_name: String) -> Entity {
         Entity {
             name,
             inventory: Inventory::new(10),
-            location: String::from("Marché"),
-			coord,
-			flip: false,
-			playable,
-			print_inventory: false,
-			chatting: false,
-			dialogues: (vec![], 0),
-			hp,
-			hp_max: hp,
+            location: spawn_name,
+            coord,
+            flip: false,
+            playable,
+            in_fight: false,
+            dialogues: (vec![], 0),
+            hp,
+            hp_max: hp,
         }
     }
 
-	pub fn modif_hp(&mut self, amount: i32) -> bool {
-		if self.hp + amount <= self.hp_max {
-			self.hp += amount;
-			return self.hp <= 0
-		}
-		return false
-	}
+    pub fn modif_hp(&mut self, amount: i32) -> bool {
+        if self.hp + amount <= self.hp_max {
+            self.hp += amount;
+            return self.hp <= 0;
+        }
+        return false;
+    }
 
-	pub fn get_name(&self) -> String {
-		self.name.clone()
-	}
+    pub fn rev_combat(&mut self) {
+        self.in_fight = !self.in_fight
+    }
 
-	pub fn get_location(&self) -> String {
-		self.location.clone()
-	}
+    pub fn is_fighting(&self) -> bool {
+        self.in_fight
+    }
 
-	pub fn add_dialogue(&mut self, new_dialogue: String) {
-		self.dialogues.0.push(new_dialogue)
-	}
+    pub fn get_name(&self) -> String {
+        self.name.clone()
+    }
 
-	pub fn is_playable(&self) -> bool {
-		self.playable
-	}
+    pub fn get_location(&self) -> String {
+        self.location.clone()
+    }
 
-	pub fn set_coord(&mut self, coord:(f32, f32)) {
-		self.coord = coord;
-	}
+    pub fn add_dialogue(&mut self, new_dialogue: String) {
+        self.dialogues.0.push(new_dialogue)
+    }
 
-	pub fn get_coord(&self) -> (f32, f32){
+    pub fn is_playable(&self) -> bool {
+        self.playable
+    }
+
+    pub fn set_coord(&mut self, coord: (f32, f32)) {
+        self.coord = coord;
+    }
+
+    pub fn get_coord(&self) -> (f32, f32) {
         self.coord
     }
 
-	pub fn get_flip(&self) -> bool {
-		self.flip
-	}
+    pub fn get_flip(&self) -> bool {
+        self.flip
+    }
 
-	pub fn add_inventory(&mut self, cost: u32, name: String) {
-		self.inventory.add_item(cost, name);
-	}
+    pub fn add_inventory(&mut self, cost: u32, name: String) {
+        self.inventory.add_item(cost, name);
+    }
 
-	pub fn drop_inventory (&mut self, name: String) -> String {
-		self.inventory.remove_item(name.clone());
-		name.clone()
-	}
+    pub fn drop_inventory(&mut self, name: String) -> String {
+        self.inventory.remove_item(name.clone());
+        name.clone()
+    }
 
-	pub fn talk(&mut self) -> String {
-		let (text, index) = &mut self.dialogues;
-		if text.is_empty() {
-			return "I have nothing to tell you".to_string();
-		}
-		*index = (*index % text.len()) + 1;
-		text[*index - 1].clone()
-	}
+    pub fn talk(&mut self) -> String {
+        let (text, index) = &mut self.dialogues;
+        if text.is_empty() {
+            return "I have nothing to tell you".to_string();
+        }
+        *index = (*index % text.len()) + 1;
+        text[*index - 1].clone()
+    }
 
-	pub fn get_hp(&self) -> i32{
-		self.hp
-	}
+    pub fn get_hp(&self) -> i32 {
+        self.hp
+    }
 
-	pub fn get_hp_max(&self) -> i32 {
-		self.hp_max
-	}
+    pub fn get_hp_max(&self) -> i32 {
+        self.hp_max
+    }
 
-	pub fn rev_print_inventory(&mut self) {
-		self.print_inventory = !self.print_inventory
-	}
+    pub fn get_inventory(&self) -> Vec<(String, u32, u32)> {
+        let mut output = vec![];
+        for x in &self.inventory.items {
+            output.push((x.item.name.clone(), x.quantity, x.item.cost));
+        }
+        output
+    }
 
-	pub fn rev_chatting(&mut self) {
-		self.chatting = !self.chatting
-	}
+    pub fn moove(&mut self, movement: &str) {
+        let (x2, y2) = match movement {
+            "N" => (0.0, -0.1),
+            "S" => (0.0, 0.1),
+            "E" => {
+                self.flip = false;
+                (0.1, 0.0)
+            }
+            "W" => {
+                self.flip = true;
+                (-0.1, 0.0)
+            }
+            _ => (0.0, 0.0),
+        };
+        self.coord.0 += x2;
+        self.coord.1 += y2;
+    }
 
-	pub fn get_chatting(&mut self) -> bool {
-		self.chatting
-	}
+    pub fn use_items(&mut self, name: &str) -> String {
+        let mut text = format!("{} can't use {}", self.name, name);
+        if self.items_behaviour(name) {
+            self.drop_inventory(name.to_string());
+            text = format!("{} used 1x{}", self.name, name);
+        }
+        text
+    }
 
-	pub fn can_print_inventory(&self) -> bool {
-		self.print_inventory
-	}
+    fn items_behaviour(&mut self, name: &str) -> bool {
+        match name {
+            "Potion" => {
+                self.modif_hp(5);
+                true
+            }
+            "Poison" => {
+                self.modif_hp(-5);
+                true
+            }
+            _ => false,
+        }
+    }
 
-	pub fn get_inventory(&self) -> Vec<(String, u32, u32)> {
-		let mut output = vec![];
-		for x in &self.inventory.items {
-			output.push((x.item.name.clone(), x.quantity, x.item.cost));
-		}
-		output
-	}
-
-	pub fn moove(&mut self, movement: &str) {
-		let (x2, y2) = match movement {
-			"N" => (0.0, -0.1),
-			"S" => (0.0, 0.1),
-			"E" => {
-				self.flip = false;
-				(0.1, 0.0)
-			}
-			"W" => {
-				self.flip = true;
-				(-0.1, 0.0)
-			}
-			_ => (0.0, 0.0),
-		};
-		self.coord.0 += x2;
-		self.coord.1 += y2;
-	}
-
-	pub fn use_items(&mut self, name: &str) -> String {
-		let mut text = format!("{} can't use {}", self.name, name);
-		if self.items_behaviour(name) {
-			self.drop_inventory(name.to_string());
-			text = format!("{} used 1x{}", self.name, name);
-		}
-		text
-	}
-
-	fn items_behaviour(&mut self, name: &str) -> bool {
-		match name {
-			"Potion" => {
-				self.modif_hp(5);
-				true
-			}
-			"Poison" => {
-				self.modif_hp(-5);
-				true
-			}
-			_       => {
-				false
-			}
-		}
-	}
+    pub fn get_state(&self) -> EntityState {
+        EntityState {
+            name: self.name.clone(),
+            coord: self.coord,
+            flip: self.flip,
+            hp: self.hp,
+            hp_max: self.hp_max,
+            location: self.location.clone(),
+            inventory: self.get_inventory().clone(),
+            is_fighting: self.is_fighting(),
+        }
+    }
 }

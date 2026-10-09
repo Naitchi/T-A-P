@@ -20,6 +20,12 @@ impl WorldData {
         }
     }
 
+    pub fn add_player(&mut self, to_add: Entity) {
+        if !self.players.iter().any(|player| player.get_name() == to_add.get_name()) {
+            self.players.push(to_add);
+        }
+    }
+
     pub fn handle_command(&mut self, command: Command) -> CommandResult {
         let result = match command.command_type {
             CommandType::Connect => self.connect(command.parameters),
@@ -49,7 +55,13 @@ impl WorldData {
         if self.players.iter().any(|player| player.get_name() == parameters[0]) {
             return CommandResult::Err("Error parameter for cmd CONNECT: name already used.\n".to_string());
         }
-        self.players.push(Entity::nouvelle(parameters[0], coord, true, 100).clone());
+        // modif coord from self.world_config
+        let spawn_coord: (f32, f32) = (1.0, 4.0);
+        println!("world.locations {:?}", self.world_config.world.locations.keys());
+        let spawn_name: String = self.world_config.world.locations.get("start").unwrap().name.clone();
+        let player_name: String = parameters[0].clone();
+        let to_add: Entity  = Entity::nouvelle(player_name, spawn_coord, true, 100, spawn_name);
+        self.add_player(to_add);
         CommandResult::Ok("OK connect\n".to_string())
     }
     
