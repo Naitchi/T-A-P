@@ -1,10 +1,15 @@
+use std::collections::HashMap;
+
+use shared::protocol::Position;
+
 use crate::protocol::commands::{Command, CommandType};
 use super::player::Entity;
-use super::world_config::WorldConfig;
+use super::world_config::{WorldConfig, LocationConfig};
 
 pub struct WorldData {
     world_config: WorldConfig,
     players: Vec<Entity>,
+    locations: HashMap<String, LocationConfig>
 }
 
 pub enum CommandResult {
@@ -14,9 +19,11 @@ pub enum CommandResult {
 
 impl WorldData {
     pub fn new(world_config: WorldConfig) -> WorldData {
+        let mut locations = world_config.world.locations.iter().clone().collect();
         WorldData {
             world_config,
             players: Vec::new(),
+            locations
         }
     }
 
@@ -26,10 +33,16 @@ impl WorldData {
         }
     }
 
+    pub fn remove_player(&mut self, to_remove: String) {
+        if let Some(index) = self.players.iter().position(|player| player.get_name() == to_remove) {
+            self.players.remove(index);
+        }
+    }
+
     pub fn handle_command(&mut self, command: Command) -> CommandResult {
         let result = match command.command_type {
             CommandType::Connect => self.connect(command.parameters),
-            CommandType::Look => self.connect(command.parameters),
+            CommandType::Look => self.look(command.username.unwrap_or_default(), command.parameters),
             CommandType::Move => self.connect(command.parameters),
             CommandType::Chat => self.connect(command.parameters),
             CommandType::Take => self.connect(command.parameters),
@@ -65,7 +78,18 @@ impl WorldData {
         CommandResult::Ok("OK connect\n".to_string())
     }
     
-    // pub fn look(&mut self, parameters: Vec<String>) -> CommandResult {
-    //     CommandResult::Ok("Ok look\n".to_string())
-    // }
+    pub fn look(&mut self, username: String, parameters: Vec<String>) -> CommandResult {
+        if parameters.len() != 0 {
+            return CommandResult::Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string());
+        }
+        if username == "" {
+            return CommandResult::Err("Error username unknown.\n".to_string());
+        }
+        if let Some(index) = self.players.iter().position(|player| player.get_name() == username) {
+            let room_name = self.players.get(index).unwrap().get_location();
+            let location = self.locations.get(&room_name).clone();
+            let test: String = format!("{:?}, location")
+        }
+
+    }
 }

@@ -21,7 +21,8 @@ pub enum CommandType {
 
 pub struct Command {
     pub command_type: CommandType,
-    pub parameters: Vec<String>
+    pub parameters: Vec<String>,
+    pub username: Option<String>
 }
 
 

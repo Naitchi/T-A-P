@@ -35,10 +35,11 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     for param in &vec_line[1..] {
         parameters.push(String::from(*param))
     }
-
+    parameters[1] = "".to_string();
     let command = Command {
         command_type,
-        parameters
+        parameters,
+        username: None
     };
     Ok(command)
 }

@@ -14,29 +14,10 @@ use crate::game::world_data::{WorldData, CommandResult};
 use crate::network::client_connections::{ClientConnections};
 use crate::protocol::commands::CommandType;
 use crate::protocol::decoder::{decode};
-// enum ConnectionState {
-//     Connected,
-//     Authenticated { username: String },
-// }
-
-// struct ClientConnection {
-//     stream: TcpStream,
-//     state: ConnectionState,
-// }
-
-// impl ClientConnection {
-//     pub fn new(stream: TcpStream, state: ConnectionState) -> ClientConnection {
-//         ClientConnection {
-//             stream: (stream),
-//             state: (state),
-//         }
-//     }
-// }
 
 pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     let world_config: WorldConfig = load_world_config()?;
     let world_data:Arc<Mutex<WorldData>> = Arc::new(Mutex::new(WorldData::new(world_config)));
-    // let client_connections = ClientConnections::new();
     println!("Server started");
 
     // plus tard mettre l'adress dans un .env pour la modifier
@@ -55,19 +36,6 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
                         eprintln!("Client handler error: {error}");
                     }
                 });
-                // let world: Arc<Mutex<WorldData>> = Arc::clone(&world_data);
-                // thread::spawn(move || {
-                //     let mut stream = stream;
-                //     let result = {
-                //         let mut world = match world.lock() {
-                //             Ok(world) => world,
-                //             Err(error) => {
-                //                 eprintln!("World lock error: {error}");
-                //                 return;
-                //             }
-                //         };
-                //     };
-                // });
             }
             Err(error) => {
                 eprintln!("Connection error: {error}");
@@ -113,10 +81,10 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
             }
         };
 
-        let is_connect = matches!(
-            &command.command_type,
-            CommandType::Connect
-        );
+        let is_connect = match &command.command_type {
+            CommandType::Connect => true,
+            _ => false,
+        };
 
         if username.is_none() && !is_connect {
             tx.send("ERR not connected\n".to_string()).map_err(|error| {
@@ -130,6 +98,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         } else {
             None
         };
+        command.username = requested_name.clone();
 
         let result = {
             let mut world = world_data.lock().map_err(|_| {
@@ -165,34 +134,16 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         }
     }
 
-    if let Some(name) = username {
+    if let Some(ref name) = username {
         let mut connections = client_connections.lock().map_err(|_| {
             std::io::Error::other("Error mutex connections")
         })?;
-        connections.remove(name);
+        connections.remove(name.clone());
+        let mut world = world_data.lock().map_err(|_| {
+            std::io::Error::other("Error mutex world")
+        })?;
+        world.remove_player(name.clone());
     }
-
-        // let result = decode(&line);
-        // println!("Received: {}", line);
-        // match result {
-        //     Ok(command) => {
-        //         println!("Command is {:?}", command.command_type);
-        //         world_data.lock();
-        //         let cmd_result = world_data.handle_command(command);
-        //         match cmd_result {
-        //             CommandResult::Ok(message) => {
-        //                 stream.write_all(message.as_bytes())?;
-        //             }
-        //             CommandResult::Err(message) => {
-        //                 stream.write_all(message.as_bytes())?;
-        //             }
-        //         }
-        //     }
-        //     Err(error) => {
-        //         eprintln!("{:?}", error);
-        //     }
-        // }
-    // }
     println!("Client disconnected");
 
     Ok(())
