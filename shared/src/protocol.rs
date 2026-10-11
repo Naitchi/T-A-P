@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+use serde::Serialize;
+
 // Messages envoyés par le client
 pub enum ClientMessage {
     Connect(String),
@@ -7,21 +10,37 @@ pub enum ClientMessage {
 }
 
 // Messages envoyés par le serveur
+#[derive(Debug, Serialize)]
 pub enum ServerMessage {
-    Response(ServerResponse),
+    Response(CommandResult),
     Event(ServerEvent),
+    Err(String)
 }
 
 // Réponse du server liée a une commande client
-pub enum ServerResponse {
-    Connected,
-    Look(LookResponse),
-    Moved,
-    AttackResult(AttackResult),
-    Error(String),
+// #[derive(Debug, Serialize)]
+// pub enum ServerResponse {
+//     Connected,
+//     Look(Room),
+//     Moved,
+//     AttackResult(AttackResult),
+//     Error(String),
+// }
+
+#[derive(Debug, Serialize)]
+pub enum CommandValue {
+    LookValue(Room),
+    Success,
+}
+
+#[derive(Debug, Serialize)]
+pub enum CommandResult {
+    Ok(CommandValue),
+    Err(String)
 }
 
 // Événement qui peut être envoyé par le server
+#[derive(Debug, Serialize)]
 pub enum ServerEvent {
     PlayerJoined {
         name: String,
@@ -29,8 +48,8 @@ pub enum ServerEvent {
 
     PlayerMoved {
         name: String,
-        x: i32,
-        y: i32,
+        from: (i32, i32),
+        to: (i32, i32)
     },
 
     PlayerLeft {
@@ -45,9 +64,23 @@ pub enum ServerEvent {
 
 
 // Données utilisées par les messages
-pub struct LookResponse {
-    pub players: Vec<PlayerInfo>,
-    pub position: Position,
+// #[derive(Debug, Clone, Serialize)]
+// pub struct LookResponse {
+//     pub room: Room,
+//     pub players: Vec<String>,
+//     pub items: Vec<String>,
+//     pub npcs: Vec<String>,
+// }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Room {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub exits: HashMap<String, String>,
+    pub players: Vec<String>,
+    pub items: Vec<String>,
+    pub npcs: Vec<String>
 }
 
 pub struct PlayerInfo {
@@ -60,6 +93,7 @@ pub struct Position {
     pub y: i32,
 }
 
+#[derive(Debug, Serialize)]
 pub struct AttackResult {
     pub success: bool,
     pub damage: u32,
@@ -70,4 +104,17 @@ pub enum ProtocolError {
     InvalidCommand,
     InvalidArguments,
     InvalidUtf8,
+}
+
+impl CommandResult {
+    pub fn create_serv_message(self) -> ServerMessage {
+        match self {
+            CommandResult::Ok(value) => {
+                ServerMessage::Response(CommandResult::Ok(value))
+            }
+            CommandResult::Err(error) => {
+                ServerMessage::Err(error)
+            }
+        }
+    }
 }

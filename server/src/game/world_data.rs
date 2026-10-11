@@ -1,46 +1,46 @@
-use std::collections::HashMap;
 
-use shared::protocol::Position;
+// use shared::protocol::Position;
 
+use serde::Serialize;
+use shared::protocol::{Room, ServerMessage, CommandResult, CommandValue};
+
+use crate::game::world_state::WorldState;
 use crate::protocol::commands::{Command, CommandType};
 use super::player::Entity;
-use super::world_config::{WorldConfig, LocationConfig};
+use super::world_config::{WorldConfig};
+use std::result::Result;
 
 pub struct WorldData {
-    world_config: WorldConfig,
-    players: Vec<Entity>,
-    locations: HashMap<String, LocationConfig>
+    pub world_config: WorldConfig,
+    pub world_state: WorldState,
 }
 
-pub enum CommandResult {
-    Ok(String),
-    Err(String)
-}
+
 
 impl WorldData {
     pub fn new(world_config: WorldConfig) -> WorldData {
-        let mut locations = world_config.world.locations.iter().clone().collect();
+        let world_state = WorldState::new(&world_config);
+
         WorldData {
             world_config,
-            players: Vec::new(),
-            locations
+            world_state,
         }
     }
 
     pub fn add_player(&mut self, to_add: Entity) {
-        if !self.players.iter().any(|player| player.get_name() == to_add.get_name()) {
-            self.players.push(to_add);
+        if !self.world_state.players.keys().any(|player| *player == to_add.get_name()) {
+            self.world_state.players.insert(to_add.get_name(), to_add);
         }
     }
 
     pub fn remove_player(&mut self, to_remove: String) {
-        if let Some(index) = self.players.iter().position(|player| player.get_name() == to_remove) {
-            self.players.remove(index);
+        if self.world_state.players.contains_key(&to_remove) {
+            self.world_state.players.remove(&to_remove);
         }
     }
 
     pub fn handle_command(&mut self, command: Command) -> CommandResult {
-        let result = match command.command_type {
+        let result: Result<CommandValue, String> = match command.command_type {
             CommandType::Connect => self.connect(command.parameters),
             CommandType::Look => self.look(command.username.unwrap_or_default(), command.parameters),
             CommandType::Move => self.connect(command.parameters),
@@ -57,16 +57,19 @@ impl WorldData {
             CommandType::Group => self.connect(command.parameters),
             CommandType::Quit => self.connect(command.parameters),
         };
-        result
-
-    }
-
-    pub fn connect(&mut self, parameters: Vec<String>) -> CommandResult {
-        if parameters.len() != 1 {
-            return CommandResult::Err("Error parameter for cmd CONNECT: missing arg\n".to_string());
+        match result {
+            Ok(value) => CommandResult::Ok(value),
+            Err(message) => CommandResult::Err(message)
         }
-        if self.players.iter().any(|player| player.get_name() == parameters[0]) {
-            return CommandResult::Err("Error parameter for cmd CONNECT: name already used.\n".to_string());
+}
+
+    pub fn connect(&mut self, parameters: Vec<String>) -> Result<CommandValue, String> {
+        if parameters.len() != 1 {
+            return Err("Error parameter for cmd CONNECT: missing arg\n".to_string())
+        }
+        if self.world_state.players.contains_key(&parameters[0]) {
+            eprint!("{}", format!("{:?}", self.world_state.players));
+            return Err("Error parameter for cmd CONNECT: name already used.\n".to_string())
         }
         // modif coord from self.world_config
         let spawn_coord: (f32, f32) = (1.0, 4.0);
@@ -75,21 +78,26 @@ impl WorldData {
         let player_name: String = parameters[0].clone();
         let to_add: Entity  = Entity::nouvelle(player_name, spawn_coord, true, 100, spawn_name);
         self.add_player(to_add);
-        CommandResult::Ok("OK connect\n".to_string())
+        return Ok(CommandValue::Success)
     }
     
-    pub fn look(&mut self, username: String, parameters: Vec<String>) -> CommandResult {
+    pub fn look(&mut self, username: String, parameters: Vec<String>) -> Result<CommandValue, String> {
         if parameters.len() != 0 {
-            return CommandResult::Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string());
+            return Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string())
         }
         if username == "" {
-            return CommandResult::Err("Error username unknown.\n".to_string());
+            return Err("Error username unknown.\n".to_string());
         }
-        if let Some(index) = self.players.iter().position(|player| player.get_name() == username) {
-            let room_name = self.players.get(index).unwrap().get_location();
-            let location = self.locations.get(&room_name).clone();
-            let test: String = format!("{:?}, location")
+        let entity_player = self.world_state.players.get(&username).unwrap();
+        if self.world_state.locations.contains_key(&entity_player.get_location()) {
+            let room = self.world_state.locations.get(&entity_player.get_location()).unwrap();
+            return Ok(CommandValue::LookValue(room.clone()))
         }
-
+        else {
+            return Err("Error location not found".to_string());
+        }
     }
 }
+
+
+

@@ -48,12 +48,3 @@ pub struct WorldConfig {
     pub items: HashMap<String, ItemDefinition>,
     pub npcs: HashMap<String, NpcDefinition>,
 }
-// impl WorldConfig {
-//     pub fn new(spawn_coord: (f32, f32), spawn_location: String, starting_hp: i32) -> Self {
-//         Self {
-//             spawn_coord,
-//             spawn_location,
-//             starting_hp,
-//         }
-//     }
-// }

@@ -1,5 +1,6 @@
 // use std::fs::read;
 use std::io::{Write, BufReader, BufRead};
+use std::os::linux::raw::stat;
 use std::result::Result;
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
@@ -9,8 +10,9 @@ use std::sync::mpsc;
 // use serde::de::value::Error;
 
 use crate::game::config_loader::load_world_config;
+use crate::game::player::Entity;
 use crate::game::world_config::WorldConfig;
-use crate::game::world_data::{WorldData, CommandResult};
+use crate::game::world_data::{WorldData};
 use crate::network::client_connections::{ClientConnections};
 use crate::protocol::commands::CommandType;
 use crate::protocol::decoder::{decode};
@@ -68,37 +70,59 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
     let reader_stream = stream.try_clone()?;
     let reader = BufReader::new(reader_stream);
     let mut username: Option<String> = None;
-
+    let mut is_connect: bool = false;
 
     for line in reader.lines() {
         let line = line?;
 
-        let command = match decode(&line) {
+        let mut command = match decode(&line) {
             Ok(command) => command,
             Err(error) => {
                 eprintln!("Invalid command from {address}: {error:?}");
                 continue;
             }
         };
+        
+        if command.command_type == CommandType::Connect {
+            let mut connections = client_connections.lock()
+            .map_err(|_| std::io::Error::other("Error mutex connection"))?;
+            let mut state = world_data.lock()
+                .map_err(|_| std::io::Error::other("Error mutex world data"))?;
+            if !is_connect {
+                is_connect = true;
+                username = command.parameters.first().clone().cloned();
 
-        let is_connect = match &command.command_type {
-            CommandType::Connect => true,
-            _ => false,
-        };
-
-        if username.is_none() && !is_connect {
-            tx.send("ERR not connected\n".to_string()).map_err(|error| {
-                std::io::Error::other(error.to_string())
-            })?;
-            continue;
+                if let Some(username_connec) = username.clone() {
+                    connections.add(username_connec.clone(), tx.clone());
+                    let coord: (f32, f32) = (1.0, 4.0);
+                    let spawn: String = state.world_config.world.locations.get("start").unwrap().name.clone();
+                    let player_entity: Entity = Entity::nouvelle(username_connec, coord,true, 20, spawn);
+                    state.add_player(player_entity);
+                }
+            }
+            else {
+                if let Some(username_connec) = username.clone() {
+                    tx.send(format!("Err already connected as {}", username_connec)).map_err(|error| std::io::Error::other(error.to_string()))?;
+                }
+                continue;
+            }
+        }
+        else {
+            if !is_connect {
+                tx.send("Err not connected\n".to_string()).map_err(|error| std::io::Error::other(error.to_string()))?;
+                continue;
+            }
         }
 
-        let requested_name = if is_connect {
-            command.parameters.first().cloned()
-        } else {
-            None
-        };
-        command.username = requested_name.clone();
+
+        // if username.is_none() && !is_connect {
+        //     tx.send("ERR not connected\n".to_string()).map_err(|error| {
+        //         std::io::Error::other(error.to_string())
+        //     })?;
+        //     continue;
+        // }
+
+        command.username = username.clone();
 
         let result = {
             let mut world = world_data.lock().map_err(|_| {
@@ -106,31 +130,10 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
             })?;
             world.handle_command(command)
         };
-
-        match result {
-            CommandResult::Ok(message) => {
-                if is_connect {
-                    if let Some(name) = requested_name {
-                        let mut connections = client_connections.lock().map_err(|_| {
-                            std::io::Error::other(
-                                "Error mutex connection"
-                            )
-                        })?;
-
-                        connections.add(name.clone(), tx.clone());
-                        username = Some(name);
-                    }
-                }
-
-                tx.send(message).map_err(|error| {
-                    std::io::Error::other(error.to_string())
-                })?;
-            }
-            CommandResult::Err(message) => {
-                tx.send(message).map_err(|error| {
-                    std::io::Error::other(error.to_string())
-                })?;
-            }
+        // let message: String = serde_json::to_string(&result)?;
+        if let Some(username_connect) = username.clone() {
+            let connection = client_connections.lock().map_err(|_| std::io::Error::other("Error mutex connection"))?;
+            let _ = connection.send_message(&username_connect, result);
         }
     }
 

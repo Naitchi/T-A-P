@@ -1,18 +1,18 @@
 use shared::entity_state::*;
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct Item {
     cost: u32,
     name: String,
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct ItemStack {
     item: Item,
     quantity: u32,
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct Inventory {
     size: u32,
     items: Vec<ItemStack>,
@@ -60,7 +60,7 @@ impl Inventory {
     }
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Entity {
     name: String,
     inventory: Inventory,
