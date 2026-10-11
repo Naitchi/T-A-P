@@ -92,13 +92,13 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 is_connect = true;
                 username = command.parameters.first().clone().cloned();
 
-                if let Some(username_connec) = username.clone() {
-                    connections.add(username_connec.clone(), tx.clone());
-                    let coord: (f32, f32) = (1.0, 4.0);
-                    let spawn: String = state.world_config.world.locations.get("start").unwrap().name.clone();
-                    let player_entity: Entity = Entity::nouvelle(username_connec, coord,true, 20, spawn);
-                    state.add_player(player_entity);
-                }
+                // if let Some(username_connec) = username.clone() {
+                //     connections.add(username_connec.clone(), tx.clone());
+                //     let coord: (f32, f32) = (1.0, 4.0);
+                //     let spawn: String = state.world_config.world.locations.get("start").unwrap().name.clone();
+                //     let player_entity: Entity = Entity::nouvelle(username_connec, coord,true, 20, spawn);
+                //     state.add_player(player_entity);
+                // }
             }
             else {
                 if let Some(username_connec) = username.clone() {
