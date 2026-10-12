@@ -1,0 +1,82 @@
+use crate::app::App;
+
+#[derive(Debug, Clone)]
+pub enum Actions {
+    Look,
+    Move,
+    Chat,
+    Take,
+    Drop,
+    Inventory,
+    Talk,
+    Attack,
+    Status,
+    Quest,
+    Quests,
+    Who,
+    Group,
+    Quit,
+}
+
+impl Actions {
+    pub const ALL: [Actions; 14] = [
+        Actions::Look,
+        Actions::Move,
+        Actions::Chat,
+        Actions::Take,
+        Actions::Drop,
+        Actions::Inventory,
+        Actions::Talk,
+        Actions::Attack,
+        Actions::Status,
+        Actions::Quest,
+        Actions::Quests,
+        Actions::Who,
+        Actions::Group,
+        Actions::Quit,
+    ];
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            Actions::Look => "Look",
+            Actions::Move => "Move",
+            Actions::Chat => "Chat",
+            Actions::Take => "Take",
+            Actions::Drop => "Drop",
+            Actions::Inventory => "Inventory",
+            Actions::Talk => "Talk",
+            Actions::Attack => "Attack",
+            Actions::Status => "Status",
+            Actions::Quest => "Quest",
+            Actions::Quests => "Quests",
+            Actions::Who => "Who",
+            Actions::Group => "Group",
+            Actions::Quit => "Quit",
+        }
+    }
+}
+
+impl App {
+    pub fn select_option(&mut self) {
+        let action: &Actions = &Actions::ALL[self.selected_option];
+        match action {
+            Actions::Quit => self.exit(),
+            Actions::Look
+            | Actions::Move
+            | Actions::Chat
+            | Actions::Take
+            | Actions::Drop
+            | Actions::Inventory
+            | Actions::Talk
+            | Actions::Attack
+            | Actions::Status
+            | Actions::Quest
+            | Actions::Quests
+            | Actions::Who
+            | Actions::Group => self.log(&format!(
+                "{}: No action defined for this option",
+                action.label()
+            )),
+        }
+    }
+}
