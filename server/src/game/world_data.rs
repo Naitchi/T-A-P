@@ -45,10 +45,11 @@ impl WorldData {
     }
 
     pub fn handle_command(&mut self, command: Command) -> CommandResult {
+        let name = command.username.unwrap().clone();
         let result: Result<CommandValue, String> = match command.command_type {
             CommandType::Connect => self.connect(command.parameters),
-            CommandType::Look => self.look(command.username.unwrap_or_default(), command.parameters),
-            CommandType::Move => self.cmd_move(command.username.unwrap_or_default(), command.parameters),
+            CommandType::Look => self.look(name, command.parameters),
+            CommandType::Move => self.cmd_move(name, command.parameters),
             CommandType::Chat => self.connect(command.parameters),
             CommandType::Take => self.connect(command.parameters),
             CommandType::Drop => self.connect(command.parameters),
@@ -78,7 +79,6 @@ impl WorldData {
         }
         // modif coord from self.world_config
         let spawn_coord: (f32, f32) = (1.0, 4.0);
-        println!("world.locations {:?}", self.world_config.world.locations.keys());
         let spawn_name: String = self.world_config.world.locations.get("start").unwrap().name.clone();
         let player_name: String = parameters[0].clone();
         let to_add: Entity  = Entity::nouvelle(player_name, spawn_coord, true, 100, spawn_name);
@@ -149,9 +149,6 @@ impl WorldData {
             .and_then(|room| room.exits.get(direction.as_str()))
             .cloned()
             else {
-                println!("actual room id {:?}", actual_room_id);
-                println!("actual room {:?}", actual_room);
-                println!("{:?}", self.world_config.world.locations.get(actual_room_id));
                 return Err("Exit unknown".to_string())
             };
             let Some(next_room_id) = self.map_location_name_id.get(&next_room)
