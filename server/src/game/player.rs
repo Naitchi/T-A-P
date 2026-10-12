@@ -114,6 +114,10 @@ impl Entity {
         self.location.clone()
     }
 
+    pub fn set_location(&mut self, location_name: &str) {
+        self.location = location_name.to_string()
+    }
+
     pub fn add_dialogue(&mut self, new_dialogue: String) {
         self.dialogues.0.push(new_dialogue)
     }

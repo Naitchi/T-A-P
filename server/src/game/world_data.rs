@@ -1,34 +1,34 @@
 
 // use shared::protocol::Position;
 
-use serde::Serialize;
-use shared::protocol::{Room, ServerMessage, CommandResult, CommandValue};
+use shared::protocol::{Room, CommandResult, CommandValue};
 
-use crate::game::player;
-use crate::game::world_state::WorldState;
 use crate::protocol::commands::{Command, CommandType};
 use super::player::Entity;
 use super::world_config::{WorldConfig};
 use std::collections::HashMap;
-use std::hash::Hash;
 use std::result::Result;
 
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>,
-    // pub world_state: WorldState,
+    pub map_location_name_id: HashMap<String, String>
 }
 
 
 
 impl WorldData {
     pub fn new(world_config: WorldConfig) -> WorldData {
-        // let world_state = WorldState::new(&world_config);
         let players_state = HashMap::new();
+        let mut map_location_name_id = HashMap::new();
+        for (k, v) in world_config.world.locations.iter() {
+            map_location_name_id.insert(v.name.clone(), k.clone());
+        }
 
         WorldData {
             world_config,
             players_state,
+            map_location_name_id,
         }
     }
 
@@ -48,7 +48,7 @@ impl WorldData {
         let result: Result<CommandValue, String> = match command.command_type {
             CommandType::Connect => self.connect(command.parameters),
             CommandType::Look => self.look(command.username.unwrap_or_default(), command.parameters),
-            CommandType::Move => self.connect(command.parameters),
+            CommandType::Move => self.cmd_move(command.username.unwrap_or_default(), command.parameters),
             CommandType::Chat => self.connect(command.parameters),
             CommandType::Take => self.connect(command.parameters),
             CommandType::Drop => self.connect(command.parameters),
@@ -129,7 +129,43 @@ impl WorldData {
             return Err("Error location not found".to_string());
         }
     }
+
+    pub fn cmd_move (&mut self, username: String, parameters: Vec<String>) -> Result<CommandValue, String> {
+        if parameters.len() != 1 {
+            return Err("Invalid argument for command MOVE".to_string())
+        }
+        let direction = parameters[0].clone();
+        if !vec!["north","south","east","west"].contains(&direction.as_str()) {
+            Err("Error, direction unknown".to_string())
+        }
+        else {
+            let actual_room =
+                self.players_state.get(&username).unwrap().get_location();
+            let actual_room_id =
+                self.map_location_name_id.get(&actual_room).unwrap();
+
+            let Some(next_room) = self.world_config.world.locations
+            .get(actual_room_id)
+            .and_then(|room| room.exits.get(direction.as_str()))
+            .cloned()
+            else {
+                println!("actual room id {:?}", actual_room_id);
+                println!("actual room {:?}", actual_room);
+                println!("{:?}", self.world_config.world.locations.get(actual_room_id));
+                return Err("Exit unknown".to_string())
+            };
+            let Some(next_room_id) = self.map_location_name_id.get(&next_room)
+            else{
+                return Err("Next room unknown".to_string())
+            };
+            self.players_state.get_mut(&username).unwrap().set_location(&next_room);
+            let Some(o_next_room) =
+            self.world_config.world.locations.get(next_room_id)
+            else {
+                return Err("Next room unknown".to_string())
+            };
+            let result = CommandValue::MoveValue(o_next_room.seed.clone());
+            Ok(result)
+        }
+    }
 }
-
-
-

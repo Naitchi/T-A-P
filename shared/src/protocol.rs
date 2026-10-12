@@ -29,8 +29,9 @@ pub enum ServerMessage {
 
 #[derive(Debug, Serialize)]
 pub enum CommandValue {
-    LookValue(Room),
     Success,
+    LookValue(Room),
+    MoveValue(Vec<String>) //seed map
 }
 
 #[derive(Debug, Serialize)]

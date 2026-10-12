@@ -84,14 +84,6 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         };
         
         if command.command_type == CommandType::Connect {
-            // if command.parameters.len() != 1 {
-            //     tx.send("Missing name\n".to_string());
-            //     continue;
-            // }
-            // else {
-            //     username = Some(command.parameters[0].clone());
-            //     let player_name = command.parameters[0].clone();
-            // }
             let mut connections = client_connections.lock()
             .map_err(|_| std::io::Error::other("Error mutex connection"))?;
             if !is_connect {
@@ -103,18 +95,6 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                     username = Some(command.parameters[0].clone());
                     connections.add(command.parameters[0].clone(), tx.clone());
                 }
-                // is_connect = true;
-                // username = Some(command.parameters.first().clone().cloned().ok_or("Missing name")?);
-                // let player_name = username.ok_or("Missing name")?;
-                // connections.add(player_name, tx.clone());
-
-                // if let Some(username_connec) = username.clone() {
-                //     connections.add(username_connec.clone(), tx.clone());
-                //     let coord: (f32, f32) = (1.0, 4.0);
-                //     let spawn: String = state.world_config.world.locations.get("start").unwrap().name.clone();
-                //     let player_entity: Entity = Entity::nouvelle(username_connec, coord,true, 20, spawn);
-                //     state.add_player(player_entity);
-                // }
             }
             else {
                 if let Some(username_connec) = username.clone() {
@@ -129,14 +109,6 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 continue;
             }
         }
-
-
-        // if username.is_none() && !is_connect {
-        //     tx.send("ERR not connected\n".to_string()).map_err(|error| {
-        //         std::io::Error::other(error.to_string())
-        //     })?;
-        //     continue;
-        // }
 
         command.username = username.clone();
 
