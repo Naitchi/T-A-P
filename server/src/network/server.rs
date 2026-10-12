@@ -84,13 +84,29 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         };
         
         if command.command_type == CommandType::Connect {
+            // if command.parameters.len() != 1 {
+            //     tx.send("Missing name\n".to_string());
+            //     continue;
+            // }
+            // else {
+            //     username = Some(command.parameters[0].clone());
+            //     let player_name = command.parameters[0].clone();
+            // }
             let mut connections = client_connections.lock()
             .map_err(|_| std::io::Error::other("Error mutex connection"))?;
-            let mut state = world_data.lock()
-                .map_err(|_| std::io::Error::other("Error mutex world data"))?;
             if !is_connect {
-                is_connect = true;
-                username = command.parameters.first().clone().cloned();
+                if command.parameters.len() != 1 {
+                    let _ = tx.send("Missing name\n".to_string());
+                }
+                else {
+                    is_connect = true;
+                    username = Some(command.parameters[0].clone());
+                    connections.add(command.parameters[0].clone(), tx.clone());
+                }
+                // is_connect = true;
+                // username = Some(command.parameters.first().clone().cloned().ok_or("Missing name")?);
+                // let player_name = username.ok_or("Missing name")?;
+                // connections.add(player_name, tx.clone());
 
                 // if let Some(username_connec) = username.clone() {
                 //     connections.add(username_connec.clone(), tx.clone());

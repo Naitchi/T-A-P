@@ -4,38 +4,43 @@
 use serde::Serialize;
 use shared::protocol::{Room, ServerMessage, CommandResult, CommandValue};
 
+use crate::game::player;
 use crate::game::world_state::WorldState;
 use crate::protocol::commands::{Command, CommandType};
 use super::player::Entity;
 use super::world_config::{WorldConfig};
+use std::collections::HashMap;
+use std::hash::Hash;
 use std::result::Result;
 
 pub struct WorldData {
     pub world_config: WorldConfig,
-    pub world_state: WorldState,
+    pub players_state: HashMap<String, Entity>,
+    // pub world_state: WorldState,
 }
 
 
 
 impl WorldData {
     pub fn new(world_config: WorldConfig) -> WorldData {
-        let world_state = WorldState::new(&world_config);
+        // let world_state = WorldState::new(&world_config);
+        let players_state = HashMap::new();
 
         WorldData {
             world_config,
-            world_state,
+            players_state,
         }
     }
 
     pub fn add_player(&mut self, to_add: Entity) {
-        if !self.world_state.players.keys().any(|player| *player == to_add.get_name()) {
-            self.world_state.players.insert(to_add.get_name(), to_add);
+        if !self.players_state.keys().any(|player| *player == to_add.get_name()) {
+            self.players_state.insert(to_add.get_name(), to_add);
         }
     }
 
     pub fn remove_player(&mut self, to_remove: String) {
-        if self.world_state.players.contains_key(&to_remove) {
-            self.world_state.players.remove(&to_remove);
+        if self.players_state.contains_key(&to_remove) {
+            self.players_state.remove(&to_remove);
         }
     }
 
@@ -67,8 +72,8 @@ impl WorldData {
         if parameters.len() != 1 {
             return Err("Error parameter for cmd CONNECT: missing arg\n".to_string())
         }
-        if self.world_state.players.contains_key(&parameters[0]) {
-            eprint!("{}", format!("{:?}", self.world_state.players));
+        if self.players_state.contains_key(&parameters[0]) {
+            eprint!("{}", format!("{:?}", self.players_state));
             return Err("Error parameter for cmd CONNECT: name already used.\n".to_string())
         }
         // modif coord from self.world_config
@@ -88,10 +93,37 @@ impl WorldData {
         if username == "" {
             return Err("Error username unknown.\n".to_string());
         }
-        let entity_player = self.world_state.players.get(&username).unwrap();
-        if self.world_state.locations.contains_key(&entity_player.get_location()) {
-            let room = self.world_state.locations.get(&entity_player.get_location()).unwrap();
-            return Ok(CommandValue::LookValue(room.clone()))
+        let entity_player = self.players_state.get(&username).unwrap();
+        if self.world_config.world.locations.values().any(|location| location.name == entity_player.get_location()) {
+            let room_name = self.players_state.get(&username).unwrap().get_location();
+            let id_room = self.world_config.world.locations
+                .iter()
+                .find(|(_, loc)| loc.name == room_name)
+                .map(|(key, _)| key.clone())
+                .ok_or("Room not found")?;
+
+            // let location = self.world_config.world.locations.get(&room_name).ok_or("Location not found")?;
+            let location = self.world_config.world.locations.values().find(|location| location.name == room_name).clone().unwrap();
+
+            let lst_players = self.players_state.iter().filter(|(_, player)| player.get_location() == room_name).map(|(name, _)| name.clone()).collect();
+            let mut lst_npcs: Vec<String> = Vec::new();
+            for spawn_config in location.spawns.clone() {
+                let npc: String = self.world_config.npcs.get(&spawn_config.npc_type).unwrap().name.clone();
+                for _ in 1..spawn_config.count {
+                    lst_npcs.push(npc.clone());
+                }
+            }
+
+            let room = Room {
+                id:id_room,
+                name:room_name,
+                description:location.description.clone(),
+                exits:location.exits.clone(),
+                players:lst_players,
+                items:location.items.clone(),
+                npcs:lst_npcs
+            };
+            return Ok(CommandValue::LookValue(room))
         }
         else {
             return Err("Error location not found".to_string());

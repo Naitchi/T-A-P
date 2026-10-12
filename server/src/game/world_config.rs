@@ -6,7 +6,7 @@ pub struct WorldDefinition {
     pub locations: HashMap<String, LocationConfig>
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct SpawnConfig {
     pub npc_type: String,
     pub count: usize,
@@ -37,7 +37,7 @@ pub struct NpcStats {
 
 #[derive(Debug, Deserialize)]
 pub struct NpcDefinition {
-    name: String,
+    pub name: String,
     description: String,
     dialogue: Vec<String>,
     stats: NpcStats,
