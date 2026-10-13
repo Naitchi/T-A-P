@@ -9,6 +9,8 @@ use std::sync::mpsc;
 
 // use serde::de::value::Error;
 
+use shared::protocol::{CommandResult, CommandValue};
+
 use crate::game::config_loader::load_world_config;
 use crate::game::struct_player::Entity;
 use crate::game::struct_world_config::WorldConfig;
@@ -84,21 +86,40 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         };
         
         if command.command_type == CommandType::Connect {
-            let mut connections = client_connections.lock()
-            .map_err(|_| std::io::Error::other("Error mutex connection"))?;
             if !is_connect {
                 if command.parameters.len() != 1 {
                     let _ = tx.send("Missing name\n".to_string());
+                    continue;
                 }
                 else {
+                    let result = {
+                        let mut world = world_data.lock().map_err(|_| {
+                            std::io::Error::other("Error mutex world")
+                        })?;
+                        username = Some(command.parameters[0].clone());
+                        command.username = username.clone();
+                        world.handle_command(command)
+                    };
+                    let mut connection = client_connections.lock()
+                    .map_err(|_| std::io::Error::other("Error mutex connection"))?;
+                    if matches!(result, CommandResult::Ok(_)) {
+                        if let Some(username_connect) = username.clone() {
+                            connection.add(username_connect.clone(), tx.clone());
+                            let _ = connection.send_message(&username_connect, result);
+                        }
+                    }
+                    else {
+                        if let Some(username_connect) = username.clone() {
+                            let _ = connection.send_message(&username_connect, result);
+                        }
+                    }
                     is_connect = true;
-                    username = Some(command.parameters[0].clone());
-                    connections.add(command.parameters[0].clone(), tx.clone());
+                    continue;
                 }
             }
             else {
                 if let Some(username_connec) = username.clone() {
-                    tx.send(format!("Err already connected as {}", username_connec)).map_err(|error| std::io::Error::other(error.to_string()))?;
+                    tx.send(format!("Err already connected as {}\n", username_connec)).map_err(|error| std::io::Error::other(error.to_string()))?;
                 }
                 continue;
             }

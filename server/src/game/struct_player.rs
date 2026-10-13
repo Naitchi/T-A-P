@@ -217,7 +217,6 @@ impl Entity {
         EntityState {
             name: self.name.clone(),
             coord: self.coord,
-            flip: self.flip,
             hp: self.hp,
             hp_max: self.hp_max,
             location: self.location.clone(),
