@@ -1,18 +1,18 @@
 use shared::entity_state::*;
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct Item {
     cost: u32,
     name: String,
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct ItemStack {
     item: Item,
     quantity: u32,
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct Inventory {
     size: u32,
     items: Vec<ItemStack>,
@@ -60,7 +60,7 @@ impl Inventory {
     }
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Entity {
     name: String,
     inventory: Inventory,
@@ -75,11 +75,11 @@ pub struct Entity {
 }
 
 impl Entity {
-    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32) -> Entity {
+    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32, spawn_name: String) -> Entity {
         Entity {
             name,
             inventory: Inventory::new(10),
-            location: String::from("Marché"),
+            location: spawn_name,
             coord,
             flip: false,
             playable,
@@ -112,6 +112,10 @@ impl Entity {
 
     pub fn get_location(&self) -> String {
         self.location.clone()
+    }
+
+    pub fn set_location(&mut self, location_name: &str) {
+        self.location = location_name.to_string()
     }
 
     pub fn add_dialogue(&mut self, new_dialogue: String) {
@@ -213,7 +217,6 @@ impl Entity {
         EntityState {
             name: self.name.clone(),
             coord: self.coord,
-            flip: self.flip,
             hp: self.hp,
             hp_max: self.hp_max,
             location: self.location.clone(),
