@@ -1,9 +1,11 @@
+use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
 use shared::entity_state::EntityState;
 
 pub struct GraphicEntity {
     pub name: String,
     pub asset: Texture2D,
+    pub stuff: Vec<(Texture2D, (f32, f32))>,
     pub asset_coord: (f32, f32),
 
     // from server
@@ -24,6 +26,7 @@ impl GraphicEntity {
     pub fn new(
         name: String,
         asset: Texture2D,
+        stuff: Vec<(Texture2D, (f32, f32))>,
         asset_coord: (f32, f32),
         pos: (f32, f32),
         flip: bool,
@@ -35,6 +38,7 @@ impl GraphicEntity {
         GraphicEntity {
             name,
             asset,
+            stuff,
             asset_coord,
             pos,
             flip,
@@ -65,5 +69,31 @@ impl GraphicEntity {
         self.location = entity.location.clone();
         self.inventory = entity.inventory.clone();
         self.is_fighting = entity.is_fighting;
+    }
+
+    pub fn change_asset(&mut self, new_asset: Texture2D) {
+        self.asset = new_asset
+    }
+
+    pub fn add_stuff(&mut self, new_stuff_asset: Texture2D, new_asset_coord: (f32, f32)) {
+        self.stuff.push((new_stuff_asset, new_asset_coord))
+    }
+
+    pub fn draw_entity(&self, tw: f32, th: f32, pos_map: (f32, f32), zoom: f32) {
+        let mut assets_to_print: Vec<(Texture2D, (f32, f32))> =
+            vec![(self.asset.clone(), self.asset_coord)];
+        assets_to_print.extend(self.stuff.clone());
+        for (asset, pos_asset) in assets_to_print.iter() {
+            draw_asset(
+                tw,
+                th,
+                asset,
+                pos_map,
+                *pos_asset,
+                (self.flip, false),
+                0.0,
+                zoom,
+            );
+        }
     }
 }

@@ -1,4 +1,5 @@
 mod assets;
+mod drawing_utils;
 mod graphical_entity;
 mod gui;
 
