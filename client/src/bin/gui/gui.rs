@@ -1,11 +1,9 @@
-use macroquad::prelude::*;
-
-use crate::pnj_behavs::pnj_behaviour;
-use shared::assets::*;
+use crate::assets::*;
+use crate::graphical_entity::GraphicEntity;
 use shared::const_def::*;
-use shared::fight::Fight;
-use shared::player::Entity;
+use shared::tiles_enum::Tile;
 use std::time::Instant;
+use macroquad::prelude::*;
 
 fn draw_asset(
     tw: f32,
@@ -41,19 +39,17 @@ fn draw_dungeon(
     texture: &Texture2D,
     tw: f32,
     th: f32,
-    entities: &mut Vec<(Entity, (Texture2D, (f32, f32)))>,
-    player: &mut Entity,
-    player_asset: Texture2D,
-    asset_coord: (f32, f32),
+    entities: &mut Vec<GraphicEntity>,
+    player: &mut GraphicEntity,
 ) {
     let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
     let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
-    let mut all_entities: Vec<(&Entity, (Texture2D, (f32, f32)))> = Vec::new();
+    let mut all_entities: Vec<&GraphicEntity> = Vec::new();
 
-    all_entities.push((player, (player_asset.clone(), asset_coord)));
+    all_entities.push(player);
 
-    for (entity, asset) in entities.iter() {
-        all_entities.push((entity, asset.clone()));
+    for entity in entities.iter() {
+        all_entities.push(entity);
     }
     for (row, line) in layer.iter().enumerate() {
         for (col, cell) in line.iter().enumerate() {
@@ -61,8 +57,8 @@ fn draw_dungeon(
                 if *tile == Tile::Empty {
                     continue;
                 }
-                let (rotation, flipx, flipy) = Tile::rotate_tile(tile);
-                let (x, y, _z, order) = tile.coord();
+                let (rotation, flipx, flipy) = rotate_tile(tile);
+                let (x, y, order) = tile_coord(tile);
                 match order {
                     0.0 => {
                         draw_asset(
@@ -89,10 +85,10 @@ fn draw_dungeon(
         }
     }
     for row in 0..layer.len() {
-        for (joueur, (asset, coord)) in all_entities.iter() {
-            let (px, py) = joueur.get_coord();
+        for joueur in all_entities.iter() {
+            let (px, py) = joueur.pos;
             if py.round() as usize == row {
-                let text = joueur.get_name();
+                let text = joueur.name.clone();
                 let text_width = measure_text(&text, None, FONT_SIZE as u16, 1.0).width;
                 let text_x = px * tw * ZOOM + (tw * ZOOM - text_width) / 2.0;
                 let text_y = py * th * ZOOM - 5.0;
@@ -101,10 +97,10 @@ fn draw_dungeon(
                 draw_asset(
                     tw,
                     th,
-                    asset,
+                    &joueur.asset,
                     (py, px),
-                    *coord,
-                    (joueur.get_flip(), false),
+                    joueur.asset_coord,
+                    (joueur.flip, false),
                     0.0,
                     ZOOM,
                 );
@@ -159,34 +155,12 @@ fn draw_button(x: f32, y: f32, width: f32, height: f32, text: &str) -> bool {
     hovered && is_mouse_button_pressed(MouseButton::Left)
 }
 
-fn can_moove(player: &mut Entity, map: &Vec<Vec<Vec<Tile>>>, movement: &str) -> bool {
-    let deplacement: (f32, f32) = match movement {
-        "N" => (0.0, -0.1),
-        "S" => (0.0, 0.1),
-        "E" => (0.1, 0.0),
-        "W" => (-0.1, 0.0),
-        _ => (0.0, 0.0),
-    };
-    let (x, y) = player.get_coord();
-    let (x1, y1) = deplacement;
-    let new_col: usize = ((x + x1).round()) as usize;
-    let new_line: usize = ((y + y1).round()) as usize;
-    for tile in map[new_line][new_col].iter() {
-        let (_, _, info, _) = tile.coord();
-        if info == 0.0 {
-            return false;
-        }
-    }
-    return true;
-}
-
 fn draw_inventory(
-    player: &mut Entity,
-    map_objects: &mut Vec<Vec<Vec<Tile>>>,
+    player: &mut GraphicEntity,
 ) -> Vec<(String, Instant)> {
-    let (x, y) = player.get_coord();
-    let mut chat: Vec<(String, Instant)> = vec![];
-    let inventory_tab: Vec<(String, u32, u32)> = player.get_inventory();
+    let (x, y) = player.pos;
+    let chat: Vec<(String, Instant)> = vec![];
+    let inventory_tab: Vec<(String, u32, u32)> = player.inventory.clone();
     let text_x: f32 = (x + 1.0) * PIX_PER_CELL * ZOOM;
     for (index, (name, qtt, cost)) in inventory_tab.iter().enumerate() {
         let text: String = format!("{} x{} - {}$", name, qtt, cost);
@@ -200,11 +174,12 @@ fn draw_inventory(
             FONT_SIZE,
             "DROP",
         ) {
-            let dropped: String = player.drop_inventory(name.to_string());
-            let tile: Tile = Tile::get_tile_from_object(name);
-            map_objects[y.round() as usize][x.round() as usize].push(tile);
-            let text: String = format!("{} dropped 1x{}", player.get_name(), dropped);
-            chat.push((text, Instant::now()))
+            println!("player dropped {}", player.name);
+            // let dropped: String = player.drop_inventory(name.to_string());
+            // let tile: Tile = Tile::get_tile_from_object(name);
+            // map_objects[y.round() as usize][x.round() as usize].push(tile);
+            // let text: String = format!("{} dropped 1x{}", player.get_name(), dropped);
+            // chat.push((text, Instant::now()))
         }
         if draw_button(
             text_x + text_width + 60.0,
@@ -213,106 +188,11 @@ fn draw_inventory(
             FONT_SIZE,
             "USE",
         ) {
-            chat.push((player.use_items(name), Instant::now()))
+            println!("Player {} use {}", player.name, name)
+            // chat.push((player.use_items(name), Instant::now()))
         }
     }
     chat
-}
-
-fn activate_around(player: &mut Entity, map_objects: &mut Vec<Vec<Vec<Tile>>>) {
-    let (px, py) = player.get_coord();
-    let x: isize = px.round() as isize;
-    let y: isize = py.round() as isize;
-    for dy in -1..=1 {
-        for dx in -1..=1 {
-            if dx == 0 && dy == 0 {
-                continue;
-            }
-            let nx: isize = x + dx;
-            let ny: isize = y + dy;
-            if nx < 0 || ny < 0 {
-                continue;
-            }
-            let nx: usize = nx as usize;
-            let ny: usize = ny as usize;
-            if ny >= map_objects.len() || nx >= map_objects[ny].len() {
-                continue;
-            }
-            for (_index, tile) in map_objects[ny][nx].iter_mut().enumerate() {
-                let new_tile: Tile = Tile::activate_tile(&tile);
-                if new_tile != Tile::Void {
-                    *tile = new_tile
-                }
-            }
-        }
-    }
-}
-
-fn grab_object(
-    player: &mut Entity,
-    map_objects: &mut Vec<Vec<Vec<Tile>>>,
-) -> Vec<(String, Instant)> {
-    let (px, py) = player.get_coord();
-    let x: usize = px.round() as usize;
-    let y: usize = py.round() as usize;
-    let mut destroy: Vec<(usize, usize, usize)> = vec![];
-    let mut chat: Vec<(String, Instant)> = vec![];
-
-    for (index, tile) in map_objects[y][x].iter().enumerate() {
-        let item: String = tile.get_object();
-        if !item.is_empty() {
-            let text: String = format!("{} grabbed the item {}", player.get_name(), item);
-            chat.push((text, Instant::now()));
-            player.add_inventory(10, item.to_string());
-            destroy.push((y, x, index));
-            break;
-        }
-    }
-    for (y, x, index) in destroy.into_iter().rev() {
-        map_objects[y][x].remove(index);
-    }
-    chat
-}
-
-fn interact_with_others(
-    player: &mut Entity,
-    entities: &mut [(Entity, (Texture2D, (f32, f32)))],
-    interaction: u8,
-    fight: &mut Fight,
-) -> Vec<(String, Instant)> {
-    let (x, y) = player.get_coord();
-    let mut chats: Vec<(String, Instant)> = vec![];
-    for (entity, _) in entities.iter_mut() {
-        let (ex, ey) = entity.get_coord();
-        let dx: f32 = x - ex;
-        let dy: f32 = y - ey;
-        let dist: f32 = (dx * dx + dy * dy).sqrt();
-        if dist <= 2.0 {
-            if interaction == TALK {
-                let text: String = pnj_behaviour(entity, player);
-                chats.push((text, Instant::now()));
-            } else if interaction == ATTACK && !player.is_fighting() {
-                player.rev_combat();
-                fight.add_in_team(player.get_name(), 1);
-                fight.add_in_team(entity.get_name(), 2);
-                let text: String = format!(
-                    "{}: starts a fight against {}",
-                    player.get_name(),
-                    entity.get_name()
-                );
-                chats.push((text, Instant::now()));
-            } else if interaction == ATTACK && player.is_fighting() {
-                fight.add_in_team(entity.get_name(), 2);
-                let text: String = format!(
-                    "{} Joined the fight agains {}",
-                    entity.get_name(),
-                    player.get_name()
-                );
-                chats.push((text, Instant::now()));
-            }
-        }
-    }
-    return chats;
 }
 
 fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String) {
@@ -340,23 +220,24 @@ fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String) {
 }
 
 fn key_player(
-    player: &mut Entity,
-    map: &mut Vec<Vec<Vec<Tile>>>,
-    entities: &mut [(Entity, (Texture2D, (f32, f32)))],
+    player: &mut GraphicEntity,
     current_message: &mut String,
-    fight: &mut Fight,
 ) -> (Vec<(String, Instant)>, u8) {
     let mut chats: Vec<(String, Instant)> = vec![];
     let mut running: u8 = CONTINUE;
-    if player.get_chatting() {
+    if player.is_chatting {
         if is_key_pressed(KeyCode::Enter) {
             if !current_message.is_empty() {
                 if current_message.starts_with('>') {
                     current_message.remove(0);
                 }
                 if !current_message.is_empty() {
-                    let text: String = format!("{}: {}", player.get_name(), current_message);
-                    chats.push((text, Instant::now()));
+                    println!(
+                        "player {} sends the message: {}",
+                        player.name, current_message
+                    )
+                    // let text: String = format!("{}: {}", player.get_name(), current_message);
+                    // chats.push((text, Instant::now()));
                 }
                 current_message.clear();
             }
@@ -377,67 +258,60 @@ fn key_player(
         }
         return (chats, running);
     }
-    if is_key_down(KeyCode::W) {
-        if can_moove(player, map, "N") {
-            player.moove("N")
-        }
-    }
-    if is_key_down(KeyCode::A) {
-        if can_moove(player, map, "W") {
-            player.moove("W")
-        }
-    }
-    if is_key_down(KeyCode::S) {
-        if can_moove(player, map, "S") {
-            player.moove("S")
-        }
-    }
-    if is_key_down(KeyCode::D) {
-        if can_moove(player, map, "E") {
-            player.moove("E")
-        }
-    }
-    if is_key_pressed(KeyCode::I) {
-        player.rev_print_inventory()
-    }
-    if is_key_pressed(KeyCode::O) {
-        activate_around(player, map);
-    }
-    if is_key_pressed(KeyCode::T) {
-        chats.extend(interact_with_others(player, entities, TALK, fight));
-    }
-    if is_key_pressed(KeyCode::K) {
-        chats.extend(interact_with_others(player, entities, ATTACK, fight));
-    }
-    if is_key_pressed(KeyCode::G) {
-        chats.extend(grab_object(player, map));
-    }
     if is_key_pressed(KeyCode::Enter) {
         player.rev_chatting();
         current_message.push_str(">");
         while get_char_pressed().is_some() {}
     }
+    if is_key_down(KeyCode::W) {
+        println!("Player {} try to move N", player.name)
+    }
+    if is_key_down(KeyCode::A) {
+        println!("Player {} try to move W", player.name)
+    }
+    if is_key_down(KeyCode::S) {
+        println!("Player {} try to move S", player.name)
+    }
+    if is_key_down(KeyCode::D) {
+        println!("Player {} try to move E", player.name)
+    }
+    if is_key_pressed(KeyCode::I) {
+        player.rev_print_inventory()
+    }
+    if is_key_pressed(KeyCode::O) {
+        println!("Player {} tries to grab an object", player.name);
+    }
+    if is_key_pressed(KeyCode::T) {
+        println!("Player {} tries to talk to someone", player.name);
+    }
+    if is_key_pressed(KeyCode::K) {
+        println!("Player {} tries to fight against someone", player.name);
+    }
+    if is_key_pressed(KeyCode::G) {
+        println!("Player {} tries to grab an object", player.name);
+    }
     if is_key_pressed(KeyCode::Escape) {
-        if player.is_fighting() {
-            player.rev_combat();
-            running = LEAVE_COMBAT;
-            let x: String = format!("{} leaved the fight", player.get_name());
-            chats.push((x, Instant::now()))
+        if player.is_fighting {
+            println!("player {} leaves the fight", player.name)
+            // player.rev_combat();
+            // running = LEAVE_COMBAT;
+            // let x: String = format!("{} leaved the fight", player.get_name());
+            // chats.push((x, Instant::now()))
         } else {
             running = QUIT;
         }
     }
-    if player.can_print_inventory() {
-        chats.extend(draw_inventory(player, map));
+    if player.print_inventory {
+        chats.extend(draw_inventory(player));
     }
     (chats, running)
 }
 
-fn draw_hud(player: &Entity) {
-    let name: String = player.get_name();
-    let hp: i32 = player.get_hp();
-    let hp_max: i32 = player.get_hp_max();
-    let (x, y) = player.get_coord();
+fn draw_hud(player: &GraphicEntity) {
+    let name: String = player.name.clone();
+    let hp: i32 = player.hp;
+    let hp_max: i32 = player.hp_max;
+    let (x, y) = player.pos;
     let max_height: f32 = screen_height();
     let max_width: f32 = screen_width();
     let mut text: String = format!("player: {}", name);
@@ -446,7 +320,7 @@ fn draw_hud(player: &Entity) {
     draw_text(&text, max_width - 400.0, max_height - 60.0, 30.0, GRAY);
     text = format!(
         "room: {} (x: {}, y: {})",
-        player.get_location(),
+        player.location,
         x.round(),
         y.round()
     );
@@ -455,22 +329,22 @@ fn draw_hud(player: &Entity) {
 
 fn get_entity_asset(
     entity_name: &String,
-    entities: &Vec<(Entity, (Texture2D, (f32, f32)))>,
+    entities: &Vec<GraphicEntity>,
 ) -> Option<(Texture2D, (f32, f32))> {
-    for (entity, asset) in entities.iter() {
-        if entity.get_name() == *entity_name {
-            return Some(asset.clone());
+    for entity in entities.iter() {
+        if entity.name == *entity_name {
+            return Some((entity.asset.clone(), entity.asset_coord));
         }
     }
     None
 }
 
 fn draw_fight_scene(
-    fight: &Fight,
+    fight: Vec<Vec<String>>,
     tw: f32,
     th: f32,
-    entities: &mut Vec<(Entity, (Texture2D, (f32, f32)))>,
-    player: &mut Entity,
+    entities: &mut Vec<GraphicEntity>,
+    player: &mut GraphicEntity,
     player_asset: Texture2D,
     asset_coord: (f32, f32),
 ) {
@@ -487,12 +361,12 @@ fn draw_fight_scene(
         30.0,
         WHITE,
     );
-    for (i, team_one_player) in fight.get_team(1).iter().enumerate() {
-        if *team_one_player == player.get_name() {
+    for (i, team_one_player) in fight[0].iter().enumerate() {
+        if *team_one_player == player.name {
             draw_asset(
                 tw,
                 th,
-                &player_asset,
+                &player.asset,
                 (9.0 + i as f32, 5.0),
                 asset_coord,
                 (false, false),
@@ -514,8 +388,8 @@ fn draw_fight_scene(
             }
         }
     }
-    for (i, team_two_player) in fight.get_team(2).iter().enumerate() {
-        if *team_two_player == player.get_name() {
+    for (i, team_two_player) in fight[1].iter().enumerate() {
+        if *team_two_player == player.name {
             draw_asset(
                 tw,
                 th,
@@ -544,30 +418,22 @@ fn draw_fight_scene(
 }
 
 pub async fn run_gui(
-    player_infos: (&mut Entity, (Texture2D, (f32, f32))),
+    player: &mut GraphicEntity,
     chats: &mut Vec<(String, Instant)>,
-    entities: &mut Vec<(Entity, (Texture2D, (f32, f32)))>,
+    entities: &mut Vec<GraphicEntity>,
     mut map_objects: Vec<Vec<Vec<Tile>>>,
 ) -> (u8, (f32, f32)) {
-    let texture: Texture2D = load_texture("data/assets/Dungeon_Tileset.png").await.unwrap();
+    let texture: Texture2D = load_texture("data/assets/Dungeon_Tileset.png")
+        .await
+        .unwrap();
     texture.set_filter(FilterMode::Nearest);
     let mut current_message: String = "".to_string();
     let tile_width: f32 = texture.width() / NB_OF_CELL;
     let tile_height: f32 = texture.height() / NB_OF_CELL;
-    let (player, (player_asset, asset_coord)) = player_infos;
-    let mut fight: Fight = Fight::new_fight();
     loop {
         clear_background(BLACK);
-        if player.is_fighting() {
-            draw_fight_scene(
-                &fight,
-                tile_width,
-                tile_height,
-                entities,
-                player,
-                player_asset.clone(),
-                asset_coord,
-            );
+        if player.is_fighting {
+            draw_fight_scene(&fight, tile_width, tile_height, entities, player);
         } else {
             draw_dungeon(
                 &map_objects,
@@ -576,27 +442,20 @@ pub async fn run_gui(
                 tile_height,
                 entities,
                 player,
-                player_asset.clone(),
-                asset_coord,
             );
         }
-        let (message_in_loop, running) = key_player(
-            player,
-            &mut map_objects,
-            entities,
-            &mut current_message,
-            &mut fight,
-        );
+        let (message_in_loop, running) =
+            key_player(player,  &mut current_message);
         chats.extend(message_in_loop);
         draw_chat(chats, current_message.clone());
         draw_hud(player);
         match running {
-            QUIT => return (QUIT, player.get_coord()),
-            LEAVE_COMBAT => fight = Fight::new_fight(),
+            QUIT => return (QUIT, player.pos),
+            LEAVE_COMBAT => println!("Player ran away from combat")
             _ => {}
         }
 
-        let (x, y) = player.get_coord();
+        let (x, y) = player.pos;
         if x < 0.0 {
             return (WEST, (x, y));
         }

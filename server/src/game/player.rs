@@ -1,6 +1,10 @@
 use shared::entity_state::*;
 
+<<<<<<< HEAD:server/src/game/player.rs
 #[derive(Debug, Clone)]
+=======
+#[derive(Clone)]
+>>>>>>> origin:server/src/player.rs
 struct Item {
     cost: u32,
     name: String,

@@ -11,4 +11,8 @@ pub struct EntityState {
     pub location: String,
     pub inventory: Vec<(String, u32, u32)>,
     pub is_fighting: bool,
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin
