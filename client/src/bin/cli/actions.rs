@@ -58,16 +58,16 @@ impl Actions {
 
 impl App {
     pub fn select_option(&mut self) {
-        let action: &Actions = &Actions::ALL[self.selected_option];
+        let action: &Actions = &Actions::ALL[self.selected_option_menu];
         match action {
             Actions::Quit => self.exit(),
-            Actions::Look
+            Actions::Talk => self.fn_talk("".to_string()),
+            Actions::Chat
+            | Actions::Look
             | Actions::Move
-            | Actions::Chat
             | Actions::Take
             | Actions::Drop
             | Actions::Inventory
-            | Actions::Talk
             | Actions::Attack
             | Actions::Status
             | Actions::Quest

@@ -3,7 +3,7 @@ use crate::app::App;
 use ratatui::{
     layout::{Constraint, Layout},
     style::Style,
-    widgets::{Block, Paragraph, Tabs},
+    widgets::{Block, List, ListState, Paragraph, Tabs},
     Frame,
 };
 
@@ -15,24 +15,35 @@ impl App {
         self.logs_height = logs_area.height.saturating_sub(2);
         let first_line = self.max_scroll().saturating_sub(self.scroll);
 
-        let logs = Paragraph::new(format!(
-            "{}",
-            self.logs
-                .as_slice()
-                .iter()
-                .map(|s| s.clone())
-                .collect::<Vec<_>>()
-                .join("\n")
-        ))
-        .block(Block::bordered().title(" Logs "))
-        .scroll((first_line, 0));
-        frame.render_widget(logs, logs_area);
+        if !self.show_select {
+            let logs = Paragraph::new(format!(
+                "{}",
+                self.logs
+                    .as_slice()
+                    .iter()
+                    .map(|s| s.clone())
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            ))
+            .block(Block::bordered().title(" Logs "))
+            .scroll((first_line, 0));
+
+            frame.render_widget(logs, logs_area);
+        } else {
+            let list = List::new(self.select_options.iter().map(|option| option.as_str()))
+                .highlight_symbol("▶ ")
+                .highlight_style(Style::new().blue().bold())
+                .block(Block::bordered().title(format!(" Select {}", self.select_title)));
+            let mut state = ListState::default().with_selected(Some(self.selected_option));
+            eprintln!("{}", self.selected_option);
+            frame.render_stateful_widget(list, logs_area, &mut state);
+        }
 
         let labels = Actions::ALL
             .iter()
             .enumerate()
             .map(|(index, action)| {
-                if index == self.selected_option {
+                if index == self.selected_option_menu {
                     format!("▶ {} ", action.label())
                 } else {
                     format!("  {} ", action.label())
@@ -41,7 +52,7 @@ impl App {
             .collect::<Vec<_>>();
 
         let menu = Tabs::new(labels)
-            .select(self.selected_option)
+            .select(self.selected_option_menu)
             .highlight_style(Style::new().yellow().bold())
             .block(Block::bordered().title(" Actions "));
 
