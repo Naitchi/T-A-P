@@ -1,40 +1,14 @@
-pub enum CommandResult {
-    Ok(String),
-    Err(String)
-}
+use shared::protocol::{ProtocolError};
+use std::result::Result;
+use super::struct_commands::{CommandType, Command};
 
-#[derive(Debug)]
-pub enum CommandType {
-    Connect,
-    Look,
-    Move,
-    Chat,
-    Take,
-    Drop,
-    Inventory,
-    Talk,
-    Attack,
-    Status,
-    Quest,
-    Quests,
-    Who,
-    Group,
-    Quit,
-}
-
-pub struct Command {
-    pub command_type: CommandType,
-    pub parameters: Vec<String>
-}
-
-pub fn parse_command(line: &str) -> Result<Command, String> {
-
+pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     let vec_line: Vec<&str>;
 
-    vec_line = line.split_whitespace().collect();
+    vec_line = input.split_whitespace().collect();
 
     if vec_line.is_empty(){
-        return Err(String::from("Empty command"));
+        return Err(ProtocolError::InvalidCommand);
     }
 
     let command_type = match vec_line[0] {
@@ -53,7 +27,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
         "WHO" => CommandType::Who,
         "GROUP" => CommandType::Group,
         "QUIT" => CommandType::Quit,
-        _ => return Err(String::from("Unknown command"))
+        _ => return Err(ProtocolError::InvalidCommand)
     };
 
     let mut parameters = Vec::new();
@@ -61,10 +35,10 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     for param in &vec_line[1..] {
         parameters.push(String::from(*param))
     }
-
     let command = Command {
         command_type,
-        parameters
+        parameters,
+        username: None
     };
     Ok(command)
 }

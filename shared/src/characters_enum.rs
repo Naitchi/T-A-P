@@ -1,0 +1,26 @@
+#[derive(Clone, PartialEq)]
+pub enum Characters {
+    CharPriest,
+    CharGreenKnight,
+    CharRedKnight,
+    CharBlueKnight,
+    CharPriestFight,
+    CharGreenKnightFight,
+    CharRedKnightFight,
+    CharBlueKnightFight,
+
+    PnjHoodCharacter,
+    PnjPriest,
+    PnjPrisoner,
+    PnjOldMan,
+    PnjKnightStick,
+    PnjCat,
+    PnjRockHitter,
+    PnjOrc,
+    PnjBlueSkull,
+    PnjZombie,
+    PnjVampire,
+    PnjNackedGuy,
+    PnjAbsoluteGuy,
+    PnjSquelettonSickle,
+}

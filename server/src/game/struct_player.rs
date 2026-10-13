@@ -1,16 +1,18 @@
-#[derive(Clone)]
+use shared::entity_state::*;
+
+#[derive(Debug, Clone)]
 struct Item {
     cost: u32,
     name: String,
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct ItemStack {
     item: Item,
     quantity: u32,
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct Inventory {
     size: u32,
     items: Vec<ItemStack>,
@@ -58,7 +60,7 @@ impl Inventory {
     }
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Entity {
     name: String,
     inventory: Inventory,
@@ -66,8 +68,6 @@ pub struct Entity {
     coord: (f32, f32),
     flip: bool,
     playable: bool,
-    print_inventory: bool,
-    chatting: bool,
     in_fight: bool,
     dialogues: (Vec<String>, usize),
     hp: i32,
@@ -75,16 +75,14 @@ pub struct Entity {
 }
 
 impl Entity {
-    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32) -> Entity {
+    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32, spawn_name: String) -> Entity {
         Entity {
             name,
             inventory: Inventory::new(10),
-            location: String::from("Marché"),
+            location: spawn_name,
             coord,
             flip: false,
             playable,
-            print_inventory: false,
-            chatting: false,
             in_fight: false,
             dialogues: (vec![], 0),
             hp,
@@ -114,6 +112,10 @@ impl Entity {
 
     pub fn get_location(&self) -> String {
         self.location.clone()
+    }
+
+    pub fn set_location(&mut self, location_name: &str) {
+        self.location = location_name.to_string()
     }
 
     pub fn add_dialogue(&mut self, new_dialogue: String) {
@@ -162,22 +164,6 @@ impl Entity {
         self.hp_max
     }
 
-    pub fn rev_print_inventory(&mut self) {
-        self.print_inventory = !self.print_inventory
-    }
-
-    pub fn rev_chatting(&mut self) {
-        self.chatting = !self.chatting
-    }
-
-    pub fn get_chatting(&mut self) -> bool {
-        self.chatting
-    }
-
-    pub fn can_print_inventory(&self) -> bool {
-        self.print_inventory
-    }
-
     pub fn get_inventory(&self) -> Vec<(String, u32, u32)> {
         let mut output = vec![];
         for x in &self.inventory.items {
@@ -224,6 +210,18 @@ impl Entity {
                 true
             }
             _ => false,
+        }
+    }
+
+    pub fn get_state(&self) -> EntityState {
+        EntityState {
+            name: self.name.clone(),
+            coord: self.coord,
+            hp: self.hp,
+            hp_max: self.hp_max,
+            location: self.location.clone(),
+            inventory: self.get_inventory().clone(),
+            is_fighting: self.is_fighting(),
         }
     }
 }
