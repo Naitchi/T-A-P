@@ -10,11 +10,11 @@ use std::sync::mpsc;
 // use serde::de::value::Error;
 
 use crate::game::config_loader::load_world_config;
-use crate::game::player::Entity;
-use crate::game::world_config::WorldConfig;
-use crate::game::world_data::{WorldData};
-use crate::network::client_connections::{ClientConnections};
-use crate::protocol::commands::CommandType;
+use crate::game::struct_player::Entity;
+use crate::game::struct_world_config::WorldConfig;
+use crate::game::struct_world_data::{WorldData};
+use crate::network::struct_client_connections::{ClientConnections};
+use crate::protocol::struct_commands::CommandType;
 use crate::protocol::decoder::{decode};
 
 pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {

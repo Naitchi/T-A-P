@@ -1,2 +1,2 @@
 pub mod server;
-pub mod client_connections;
+pub mod struct_client_connections;

@@ -1,6 +1,6 @@
 use shared::protocol::{ProtocolError};
 use std::result::Result;
-use super::commands::{CommandType, Command};
+use super::struct_commands::{CommandType, Command};
 
 pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     let vec_line: Vec<&str>;

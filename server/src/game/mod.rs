@@ -1,6 +1,7 @@
-pub mod fight;
-pub mod player;
+pub mod struct_fight;
+pub mod struct_player;
 pub mod pnj_behavs;
-pub mod world_data;
-pub mod world_config;
+pub mod struct_world_data;
+pub mod struct_world_config;
 pub mod config_loader;
+pub mod world_data_cmd;
