@@ -4,6 +4,10 @@ pub enum Characters {
     CharGreenKnight,
     CharRedKnight,
     CharBlueKnight,
+    CharPriestFight,
+    CharGreenKnightFight,
+    CharRedKnightFight,
+    CharBlueKnightFight,
 
     PnjHoodCharacter,
     PnjPriest,

@@ -3,20 +3,29 @@ use shared::tiles_enum::Tile;
 
 pub fn character_coord(character: &Characters) -> (f32, f32) {
     match character {
-        Characters::PriestStick => (0.0, 0.0),
-        Characters::Priest => (1.0, 0.0),
-        Characters::PriestHat => (2.0, 0.0),
-        Characters::PriestHatKnife => (3.0, 0.0),
-        Characters::KnightStick => (4.0, 0.0),
-        Characters::KnightKnife => (5.0, 0.0),
-        Characters::Knight => (6.0, 1.0),
-        Characters::BlueSoul => (0.0, 1.0),
-        Characters::BlueSkull => (1.0, 1.0),
-        Characters::VampireHair => (2.0, 1.0),
-        Characters::Vampire => (3.0, 1.0),
-        Characters::SquelettonKnife => (4.0, 1.0),
-        Characters::SquelettonStick => (5.0, 1.0),
-        Characters::SquelettonSickle => (6.0, 1.0),
+        Characters::CharPriest => (0.0, 0.0),
+        Characters::CharGreenKnight => (0.0, 1.0),
+        Characters::CharRedKnight => (0.0, 2.0),
+        Characters::CharBlueKnight => (0.0, 3.0),
+        Characters::CharPriestFight => (1.0, 0.0),
+        Characters::CharGreenKnightFight => (1.0, 1.0),
+        Characters::CharRedKnightFight => (1.0, 2.0),
+        Characters::CharBlueKnightFight => (1.0, 3.0),
+
+        Characters::PnjHoodCharacter => (0.0, 0.0),
+        Characters::PnjPriest => (1.0, 0.0),
+        Characters::PnjPrisoner => (2.0, 0.0),
+        Characters::PnjOldMan => (3.0, 0.0),
+        Characters::PnjKnightStick => (4.0, 0.0),
+        Characters::PnjCat => (5.0, 0.0),
+        Characters::PnjRockHitter => (6.0, 1.0),
+        Characters::PnjOrc => (0.0, 1.0),
+        Characters::PnjBlueSkull => (1.0, 1.0),
+        Characters::PnjZombie => (2.0, 1.0),
+        Characters::PnjVampire => (3.0, 1.0),
+        Characters::PnjNackedGuy => (4.0, 1.0),
+        Characters::PnjAbsoluteGuy => (5.0, 1.0),
+        Characters::PnjSquelettonSickle => (6.0, 1.0),
     }
 }
 
