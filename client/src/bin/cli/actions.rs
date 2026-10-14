@@ -63,12 +63,12 @@ impl App {
             Actions::Move => self.fn_move(vec![]),
             Actions::Chat => self.fn_chat(vec![]),
             Actions::Take => self.fn_take(vec![]),
+            Actions::Who => self.fn_who(),
             Actions::Inventory // TODO DROP dans inventory
             | Actions::Attack
             | Actions::Status
             | Actions::Quest
             | Actions::Quests
-            | Actions::Who
             | Actions::Group => self.log(&format!(
                 "{}: No action defined for this option",
                 action.label()

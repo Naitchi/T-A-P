@@ -1,6 +1,6 @@
 use crate::libs::timestamp;
 use ratatui::DefaultTerminal;
-use std::io::Result;
+use std::{fmt::format, io::Result};
 
 #[derive(Debug, Default)]
 pub struct App {
@@ -155,5 +155,16 @@ impl App {
         self.log(
             "LOOK: You look around you and see only colorless void. No warmth, no cold only. Void.",
         );
+    }
+
+    pub fn fn_who(&mut self) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur) et les traites pour avoir un affichage cool
+        // Pour l'instant utilisation de donnees en dur
+        let players_nb = 5;
+
+        self.log(&format!(
+            "WHO: You look around you and see {} players.",
+            players_nb,
+        ));
     }
 }
