@@ -1,10 +1,10 @@
-use std::collections::HashMap;
 use serde::Deserialize;
+use std::collections::HashMap;
 use std::result::Result;
 
 #[derive(Debug, Deserialize)]
 pub struct WorldDefinition {
-    pub locations: HashMap<String, LocationConfig>
+    pub locations: HashMap<String, LocationConfig>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -25,11 +25,11 @@ pub struct LocationConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct ItemDefinition {
-    name: String,
-    description: String,
-    obtainable: bool,
+    pub name: String,
+    pub description: String,
+    pub obtainable: bool,
+    pub cost: u32,
 }
-
 
 #[derive(Debug, Deserialize)]
 pub struct NpcStats {

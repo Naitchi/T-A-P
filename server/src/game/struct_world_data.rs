@@ -52,7 +52,7 @@ impl WorldData {
             CommandType::Look => self.look(name, command.parameters),
             CommandType::Move => self.cmd_move(name, command.parameters),
             CommandType::Chat => self.connect(command.parameters),
-            CommandType::Take => self.connect(command.parameters),
+            CommandType::Take => self.take(name, command.parameters),
             CommandType::Drop => self.connect(command.parameters),
             CommandType::Inventory => self.connect(command.parameters),
             CommandType::Talk => self.connect(command.parameters),
