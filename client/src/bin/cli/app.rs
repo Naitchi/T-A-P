@@ -12,6 +12,9 @@ pub struct App {
     pub select_title: String,
     pub selected_option: usize,
     pub select_options: Vec<String>,
+    pub select_fn: Option<fn(&mut App, Vec<String>)>,
+    pub show_input: bool,
+    pub input: String,
     exit: bool,
 }
 
@@ -25,15 +28,18 @@ impl App {
     }
 
     pub fn exit(&mut self) {
-        if self.show_select {
+        if self.show_select || self.show_input {
             self.reset_select_options();
         } else {
+            // TODO fermer proprement la connection au serveur
             self.exit = true;
         }
     }
 
     pub fn log(&mut self, message: &str) {
+        // TODO limiter a 50 gl hf moi du futur
         self.logs.push(format!("[{}] {}", timestamp(), message));
+        self.scroll = 0;
     }
 
     pub fn max_scroll(&self) -> u16 {
@@ -45,57 +51,109 @@ impl App {
         self.selected_option = 0;
         self.select_options = [].to_vec();
         self.show_select = false;
+        self.select_fn = None;
+        self.input.clear();
+        self.show_input = false;
     }
 
-    pub fn fn_talk(&mut self, name: String) {
+    pub fn fn_talk(&mut self, name: Vec<String>) {
         // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
         // Pour l'instant utilisation de donnees en dur
-        let pnj = [
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-            "test".to_string(),
-            "test1".to_string(),
-            "test2".to_string(),
-        ];
+        let pnj = ["test".to_string()];
 
-        if name.len() > 0 {
+        if !name.is_empty() {
             // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-            self.log(&format!("{}: Hello Wanderer and the world.", name))
-        } else if pnj.len() > 1 {
+            self.log(&format!("{}: Hello Wanderer and the world.", name[0]));
+        } else if !pnj.is_empty() {
             self.show_select = true;
             self.select_options = pnj.to_vec();
-            // TODO voir pour changer le nom
+            self.select_fn = Some(App::fn_talk);
             self.select_title = "the PNJ you want to talk to: ".to_string();
-        } else if pnj.len() == 1 {
-            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-            self.log("NAME: Hello Wanderer and the world.")
         } else {
-            self.log("No PNJ to talk to.")
+            self.log("No PNJ to talk to.");
         }
+    }
+
+    pub fn fn_move(&mut self, direction: Vec<String>) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+        // Pour l'instant utilisation de donnees en dur
+        let directions = [
+            "north".to_string(),
+            "east".to_string(),
+            "south".to_string(),
+            "west".to_string(),
+        ];
+
+        if !direction.is_empty() {
+            // TODO faire la demande au serveur pour pouvoir bouger dans cette direction et si tout s'est bien passe on affiche le message
+            self.log(&format!(
+                "MOVE: You walk to the {} and arrive into a new room.",
+                direction[0]
+            ));
+        } else if !directions.is_empty() {
+            self.show_select = true;
+            self.select_options = directions.to_vec();
+            self.select_fn = Some(App::fn_move);
+            self.select_title = "the direction you want to head to: ".to_string();
+        } else {
+            self.log("MOVE: There is no escape. You are trapped.");
+        }
+    }
+
+    pub fn fn_chat(&mut self, args: Vec<String>) {
+        let scopes = [
+            "GLOBAL".to_string(),
+            "ROOM".to_string(),
+            "GROUP".to_string(),
+            "PRIVATE".to_string(),
+        ];
+
+        if !args.is_empty() {
+            if args.len() > 1 {
+                eprintln!("dans le if de merde, args[1]: {}", args[1]);
+                // TODO faire la demande au serveur pour pouvoir bouger dans cette direction et si tout s'est bien passe on affiche le message
+                self.log(&format!("[{}] Username: {}", args[0], args[1]));
+            } else {
+                self.show_input = true;
+                self.show_select = false;
+            }
+        } else {
+            self.show_select = true;
+            self.select_options = scopes.to_vec();
+            self.select_fn = Some(App::fn_chat);
+            self.select_title = "the scope to chat with: ".to_string();
+        }
+    }
+
+    pub fn fn_take(&mut self, item: Vec<String>) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+        // Pour l'instant utilisation de donnees en dur
+        let items = [
+            "sword".to_string(),
+            "stick".to_string(),
+            "scroll".to_string(),
+            "potion".to_string(),
+            "A Strange Idol".to_string(),
+        ];
+
+        if !item.is_empty() {
+            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+            self.log(&format!("Take: You took {}.", item[0]));
+        } else if !items.is_empty() {
+            self.show_select = true;
+            self.select_options = items.to_vec();
+            self.select_fn = Some(App::fn_talk);
+            self.select_title = "the PNJ you want to talk to: ".to_string();
+        } else {
+            self.log("No Items laying around.");
+        }
+    }
+
+    pub fn fn_look(&mut self) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur) et les traites pour avoir un affichage cool
+        // Pour l'instant utilisation de donnees en dur
+        self.log(
+            "LOOK: You look around you and see only colorless void. No warmth, no cold only. Void.",
+        );
     }
 }

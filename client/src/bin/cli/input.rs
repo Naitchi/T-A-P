@@ -16,10 +16,39 @@ impl App {
 
     fn handle_key_event(&mut self, key_event: KeyEvent) {
         match key_event.code {
+            KeyCode::Char(c) => {
+                if self.show_input {
+                    self.input.push(c)
+                }
+            }
+            KeyCode::Backspace => {
+                self.input.pop();
+            }
             KeyCode::Esc => self.exit(),
             KeyCode::Left => self.change_selected_option_menu(-1),
             KeyCode::Right => self.change_selected_option_menu(1),
-            KeyCode::Enter => self.select_option(), // TODO: handle select option
+            KeyCode::Enter => {
+                if !self.show_select && !self.show_input {
+                    self.select_option()
+                } else if self.show_input {
+                    if let Some(callback) = self.select_fn {
+                        let choice = self.select_options[self.selected_option].clone();
+                        eprintln!(
+                            "les args avant le callback: {:#?},{:#?}",
+                            choice,
+                            self.input.clone()
+                        );
+                        callback(self, vec![choice, self.input.clone()]);
+                        self.reset_select_options();
+                    }
+                } else if let Some(callback) = self.select_fn {
+                    let choice = self.select_options[self.selected_option].clone();
+                    callback(self, vec![choice]);
+                    if !self.show_input {
+                        self.reset_select_options();
+                    }
+                }
+            }
             KeyCode::Up => self.scroll_up(),
             KeyCode::Down => self.scroll_down(),
             _ => {}

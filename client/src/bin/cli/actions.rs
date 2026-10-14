@@ -6,7 +6,6 @@ pub enum Actions {
     Move,
     Chat,
     Take,
-    Drop,
     Inventory,
     Talk,
     Attack,
@@ -19,12 +18,11 @@ pub enum Actions {
 }
 
 impl Actions {
-    pub const ALL: [Actions; 14] = [
+    pub const ALL: [Actions; 13] = [
         Actions::Look,
         Actions::Move,
         Actions::Chat,
         Actions::Take,
-        Actions::Drop,
         Actions::Inventory,
         Actions::Talk,
         Actions::Attack,
@@ -42,7 +40,6 @@ impl Actions {
             Actions::Move => "Move",
             Actions::Chat => "Chat",
             Actions::Take => "Take",
-            Actions::Drop => "Drop",
             Actions::Inventory => "Inventory",
             Actions::Talk => "Talk",
             Actions::Attack => "Attack",
@@ -61,13 +58,12 @@ impl App {
         let action: &Actions = &Actions::ALL[self.selected_option_menu];
         match action {
             Actions::Quit => self.exit(),
-            Actions::Talk => self.fn_talk("".to_string()),
-            Actions::Chat
-            | Actions::Look
-            | Actions::Move
-            | Actions::Take
-            | Actions::Drop
-            | Actions::Inventory
+            Actions::Talk => self.fn_talk(vec![]),
+            Actions::Look => self.fn_look(),
+            Actions::Move => self.fn_move(vec![]),
+            Actions::Chat => self.fn_chat(vec![]),
+            Actions::Take => self.fn_take(vec![]),
+            Actions::Inventory // TODO DROP dans inventory
             | Actions::Attack
             | Actions::Status
             | Actions::Quest

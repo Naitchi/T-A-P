@@ -33,29 +33,39 @@ impl App {
             let list = List::new(self.select_options.iter().map(|option| option.as_str()))
                 .highlight_symbol("▶ ")
                 .highlight_style(Style::new().blue().bold())
-                .block(Block::bordered().title(format!(" Select {}", self.select_title)));
+                .block(
+                    Block::bordered()
+                        .title(format!(" Select {}", self.select_title))
+                        .title_bottom(" <Esc> to cancel, <Up> & <Down> to navigate, <Enter> to select your choice "),
+                );
             let mut state = ListState::default().with_selected(Some(self.selected_option));
-            eprintln!("{}", self.selected_option);
             frame.render_stateful_widget(list, logs_area, &mut state);
         }
 
-        let labels = Actions::ALL
-            .iter()
-            .enumerate()
-            .map(|(index, action)| {
-                if index == self.selected_option_menu {
-                    format!("▶ {} ", action.label())
-                } else {
-                    format!("  {} ", action.label())
-                }
-            })
-            .collect::<Vec<_>>();
+        if !self.show_input {
+            let labels = Actions::ALL
+                .iter()
+                .enumerate()
+                .map(|(index, action)| {
+                    if index == self.selected_option_menu {
+                        format!("▶ {} ", action.label())
+                    } else {
+                        format!("  {} ", action.label())
+                    }
+                })
+                .collect::<Vec<_>>();
 
-        let menu = Tabs::new(labels)
-            .select(self.selected_option_menu)
-            .highlight_style(Style::new().yellow().bold())
-            .block(Block::bordered().title(" Actions "));
+            let menu = Tabs::new(labels)
+                .select(self.selected_option_menu)
+                .highlight_style(Style::new().yellow().bold())
+                .block(Block::bordered().title(" Actions "));
 
-        frame.render_widget(menu, menu_area);
+            frame.render_widget(menu, menu_area);
+        } else {
+            let menu = Paragraph::new(self.input.as_str())
+                .block(Block::bordered().title(" Enter your message: "));
+
+            frame.render_widget(menu, menu_area);
+        }
     }
 }
