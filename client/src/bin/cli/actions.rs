@@ -65,11 +65,11 @@ impl App {
             Actions::Take => self.fn_take(vec![]),
             Actions::Who => self.fn_who(),
             Actions::Quest => self.fn_quest(vec![]),
-            Actions::Inventory // TODO DROP dans inventory
-            | Actions::Attack
-            | Actions::Status
-            | Actions::Quests
-            | Actions::Group => self.log(&format!(
+            Actions::Inventory // TODO faire un menu sinde en deux horizontalement, gauche les trucs sur ton equipement a la fallout et a droite la listes de tes items quand on clique sur un item on a le choix entre le desequiper si il est sur nous ou l'equiper , ou de le DROP
+            | Actions::Attack // TODO une liste de choix de qui attaquer puis tour par tour tu en mode pokemon.
+            | Actions::Status // TODO un petit menu en mode avec des barres colore pour donner le status du joueur
+            | Actions::Quests // Faire un truc comme logs mais avec des quests dans des ascii de parchemins ?
+            | Actions::Group => self.log(&format!( // TODO faure toutes les fonctions de merde ou personnes en a rien a branler des groupes de con :)
                 "{}: No action defined for this option",
                 action.label()
             )),
