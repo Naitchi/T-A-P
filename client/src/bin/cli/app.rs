@@ -157,6 +157,24 @@ impl App {
         );
     }
 
+    pub fn fn_quest(&mut self, name: Vec<String>) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+        // Pour l'instant utilisation de donnees en dur
+        let pnj = ["test".to_string()];
+
+        if !name.is_empty() {
+            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+            self.log(&format!("{}: I need you to kill X skeleton", name[0]));
+        } else if !pnj.is_empty() {
+            self.show_select = true;
+            self.select_options = pnj.to_vec();
+            self.select_fn = Some(App::fn_talk);
+            self.select_title = "the PNJ you want to talk to: ".to_string();
+        } else {
+            self.log("No PNJ to talk to.");
+        }
+    }
+
     pub fn fn_who(&mut self) {
         // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur) et les traites pour avoir un affichage cool
         // Pour l'instant utilisation de donnees en dur

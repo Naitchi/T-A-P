@@ -64,10 +64,10 @@ impl App {
             Actions::Chat => self.fn_chat(vec![]),
             Actions::Take => self.fn_take(vec![]),
             Actions::Who => self.fn_who(),
+            Actions::Quest => self.fn_quest(vec![]),
             Actions::Inventory // TODO DROP dans inventory
             | Actions::Attack
             | Actions::Status
-            | Actions::Quest
             | Actions::Quests
             | Actions::Group => self.log(&format!(
                 "{}: No action defined for this option",
