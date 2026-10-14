@@ -65,6 +65,7 @@ pub struct Entity {
     name: String,
     inventory: Inventory,
     location: String,
+    location_id: String,
     coord: (f32, f32),
     flip: bool,
     playable: bool,
@@ -75,11 +76,19 @@ pub struct Entity {
 }
 
 impl Entity {
-    pub fn nouvelle(name: String, coord: (f32, f32), playable: bool, hp: i32, spawn_name: String) -> Entity {
+    pub fn nouvelle(
+        name: String,
+        coord: (f32, f32),
+        playable: bool,
+        hp: i32,
+        spawn_name: String,
+        location_id: String,
+    ) -> Entity {
         Entity {
             name,
             inventory: Inventory::new(10),
             location: spawn_name,
+            location_id,
             coord,
             flip: false,
             playable,
@@ -110,12 +119,17 @@ impl Entity {
         self.name.clone()
     }
 
+    pub fn get_location_id(&self) -> String {
+        self.location_id.clone()
+    }
+
     pub fn get_location(&self) -> String {
         self.location.clone()
     }
 
-    pub fn set_location(&mut self, location_name: &str) {
-        self.location = location_name.to_string()
+    pub fn set_location(&mut self, location_name: &str, location_id: &str) {
+        self.location = location_name.to_string();
+        self.location_id = location_id.to_string()
     }
 
     pub fn add_dialogue(&mut self, new_dialogue: String) {
