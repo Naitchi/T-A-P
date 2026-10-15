@@ -1,5 +1,5 @@
-use std::collections::HashMap;
 use serde::Serialize;
+use std::collections::HashMap;
 
 // Messages envoyés par le client
 pub enum ClientMessage {
@@ -14,7 +14,7 @@ pub enum ClientMessage {
 pub enum ServerMessage {
     Response(CommandResult),
     Event(ServerEvent),
-    Err(String)
+    Err(String),
 }
 
 // Réponse du server liée a une commande client
@@ -33,12 +33,13 @@ pub enum CommandValue {
     LookValue(Room),
     MoveValue(Vec<String>), //seed map
     InventoryValue(Vec<(String, u32, u32)>),
+    TalkValue(String, String),
 }
 
 #[derive(Debug, Serialize)]
 pub enum CommandResult {
     Ok(CommandValue),
-    Err(String)
+    Err(String),
 }
 
 // Événement qui peut être envoyé par le server
@@ -51,7 +52,7 @@ pub enum ServerEvent {
     PlayerMoved {
         name: String,
         from: (i32, i32),
-        to: (i32, i32)
+        to: (i32, i32),
     },
 
     PlayerLeft {
@@ -63,7 +64,6 @@ pub enum ServerEvent {
         target: String,
     },
 }
-
 
 // Données utilisées par les messages
 // #[derive(Debug, Clone, Serialize)]
@@ -82,7 +82,7 @@ pub struct Room {
     pub exits: HashMap<String, String>,
     pub players: Vec<String>,
     pub items: Vec<String>,
-    pub npcs: Vec<String>
+    pub npcs: Vec<String>,
 }
 
 pub struct PlayerInfo {
@@ -111,12 +111,8 @@ pub enum ProtocolError {
 impl CommandResult {
     pub fn create_serv_message(self) -> ServerMessage {
         match self {
-            CommandResult::Ok(value) => {
-                ServerMessage::Response(CommandResult::Ok(value))
-            }
-            CommandResult::Err(error) => {
-                ServerMessage::Err(error)
-            }
+            CommandResult::Ok(value) => ServerMessage::Response(CommandResult::Ok(value)),
+            CommandResult::Err(error) => ServerMessage::Err(error),
         }
     }
 }

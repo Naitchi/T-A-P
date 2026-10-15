@@ -40,8 +40,8 @@ pub struct NpcStats {
 pub struct NpcDefinition {
     pub name: String,
     description: String,
-    dialogue: Vec<String>,
-    stats: NpcStats,
+    pub dialogue: Vec<String>,
+    pub stats: NpcStats,
 }
 #[derive(Debug, Deserialize)]
 pub struct WorldConfig {

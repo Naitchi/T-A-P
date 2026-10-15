@@ -11,20 +11,37 @@ use std::result::Result;
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>,
+    pub pnj_state: HashMap<String, Entity>,
     pub map_location_name_id: HashMap<String, String>,
 }
 
 impl WorldData {
     pub fn new(world_config: WorldConfig) -> WorldData {
         let players_state = HashMap::new();
+        let mut pnj_state = HashMap::new();
         let mut map_location_name_id = HashMap::new();
         for (k, v) in world_config.world.locations.iter() {
             map_location_name_id.insert(k.clone(), v.name.clone());
+        }
+        for (pnj_type, pnj_infos) in world_config.npcs.iter() {
+            let mut pnj_entity = Entity::nouvelle(
+                pnj_infos.name.clone(),
+                (0.0, 0.0),
+                false,
+                pnj_infos.stats.hp,
+                "pnj".to_string(),
+                "pnj".to_string(),
+            );
+            for dialogues in pnj_infos.dialogue.iter() {
+                pnj_entity.add_dialogue(dialogues.to_string())
+            }
+            pnj_state.insert(pnj_type.clone(), pnj_entity);
         }
 
         WorldData {
             world_config,
             players_state,
+            pnj_state,
             map_location_name_id,
         }
     }
@@ -55,7 +72,7 @@ impl WorldData {
             CommandType::Take => self.take(command),
             CommandType::Drop => self.drop(command),
             CommandType::Inventory => self.inventory(command),
-            CommandType::Talk => self.connect(command),
+            CommandType::Talk => self.cmd_talk(command),
             CommandType::Attack => self.connect(command),
             CommandType::Status => self.connect(command),
             CommandType::Quest => self.connect(command),
