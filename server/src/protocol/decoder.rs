@@ -38,7 +38,7 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     let command = Command {
         command_type,
         parameters,
-        username: None
+        username: "".to_string()
     };
     Ok(command)
 }

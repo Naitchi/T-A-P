@@ -45,24 +45,24 @@ impl WorldData {
         }
     }
 
-    pub fn handle_command(&mut self, command: Command) -> CommandResult {
-        let name = command.username.unwrap().clone();
+    pub fn handle_command(&mut self, command: &mut Command) -> CommandResult {
+        // let name = command.username.unwrap().clone();
         let result: Result<CommandValue, String> = match command.command_type {
-            CommandType::Connect => self.connect(command.parameters),
-            CommandType::Look => self.look(name, command.parameters),
-            CommandType::Move => self.cmd_move(name, command.parameters),
-            CommandType::Chat => self.connect(command.parameters),
-            CommandType::Take => self.take(name, command.parameters),
-            CommandType::Drop => self.connect(command.parameters),
-            CommandType::Inventory => self.connect(command.parameters),
-            CommandType::Talk => self.connect(command.parameters),
-            CommandType::Attack => self.connect(command.parameters),
-            CommandType::Status => self.connect(command.parameters),
-            CommandType::Quest => self.connect(command.parameters),
-            CommandType::Quests => self.connect(command.parameters),
-            CommandType::Who => self.connect(command.parameters),
-            CommandType::Group => self.connect(command.parameters),
-            CommandType::Quit => self.connect(command.parameters),
+            CommandType::Connect => self.connect(command),
+            CommandType::Look => self.look(command),
+            CommandType::Move => self.cmd_move(command),
+            CommandType::Chat => self.connect(command),
+            CommandType::Take => self.take(command),
+            CommandType::Drop => self.drop(command),
+            CommandType::Inventory => self.inventory(command),
+            CommandType::Talk => self.connect(command),
+            CommandType::Attack => self.connect(command),
+            CommandType::Status => self.connect(command),
+            CommandType::Quest => self.connect(command),
+            CommandType::Quests => self.connect(command),
+            CommandType::Who => self.connect(command),
+            CommandType::Group => self.connect(command),
+            CommandType::Quit => self.connect(command),
         };
         match result {
             Ok(value) => CommandResult::Ok(value),

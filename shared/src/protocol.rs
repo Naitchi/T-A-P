@@ -31,7 +31,8 @@ pub enum ServerMessage {
 pub enum CommandValue {
     Success,
     LookValue(Room),
-    MoveValue(Vec<String>) //seed map
+    MoveValue(Vec<String>), //seed map
+    InventoryValue(Vec<(String, u32, u32)>),
 }
 
 #[derive(Debug, Serialize)]
