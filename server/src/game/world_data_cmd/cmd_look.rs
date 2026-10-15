@@ -5,10 +5,7 @@ use shared::protocol::Room;
 use std::collections::HashMap;
 
 impl WorldData {
-    pub fn cmd_look(
-        &mut self,
-        command: &Command
-    ) -> Result<CommandValue, String> {
+    pub fn cmd_look(&mut self, command: &Command) -> Result<CommandValue, String> {
         if command.parameters.len() != 0 {
             return Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string());
         }
@@ -23,7 +20,11 @@ impl WorldData {
             .values()
             .any(|location| location.name == entity_player.get_location())
         {
-            let room_name = self.players_state.get(&command.username).unwrap().get_location();
+            let room_name = self
+                .players_state
+                .get(&command.username)
+                .unwrap()
+                .get_location();
             let id_room = self
                 .world_config
                 .world
@@ -50,7 +51,7 @@ impl WorldData {
                 .map(|(name, _)| name.clone())
                 .collect();
             let mut lst_npcs: Vec<String> = Vec::new();
-            for spawn_config in location.spawns.clone() {
+            for spawn_config in location.spawns.iter() {
                 let npc: String = self
                     .world_config
                     .npcs
@@ -58,7 +59,7 @@ impl WorldData {
                     .unwrap()
                     .name
                     .clone();
-                for _ in 1..spawn_config.count {
+                for _ in 0..spawn_config.count {
                     lst_npcs.push(npc.clone());
                 }
             }
