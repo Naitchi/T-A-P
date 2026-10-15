@@ -1,4 +1,5 @@
 use super::super::struct_world_data::WorldData;
+use crate::protocol::struct_commands::Command;
 use shared::protocol::CommandValue;
 use shared::protocol::Room;
 use std::collections::HashMap;
@@ -6,16 +7,15 @@ use std::collections::HashMap;
 impl WorldData {
     pub fn look(
         &mut self,
-        username: String,
-        parameters: Vec<String>,
+        command: Command
     ) -> Result<CommandValue, String> {
-        if parameters.len() != 0 {
+        if command.parameters.len() != 0 {
             return Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string());
         }
-        if username == "" {
+        if command.username == "" {
             return Err("Error username unknown.\n".to_string());
         }
-        let entity_player = self.players_state.get(&username).unwrap();
+        let entity_player = self.players_state.get(&command.username).unwrap();
         if self
             .world_config
             .world
@@ -23,7 +23,7 @@ impl WorldData {
             .values()
             .any(|location| location.name == entity_player.get_location())
         {
-            let room_name = self.players_state.get(&username).unwrap().get_location();
+            let room_name = self.players_state.get(&command.username).unwrap().get_location();
             let id_room = self
                 .world_config
                 .world

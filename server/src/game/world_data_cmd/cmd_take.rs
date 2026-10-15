@@ -1,5 +1,4 @@
-use std::process::Command;
-
+use crate::protocol::struct_commands::Command;
 use super::super::struct_player::Entity;
 use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
@@ -8,14 +7,13 @@ use shared::protocol::CommandValue;
 impl WorldData {
     pub fn take(
         &mut self,
-        username: String,
-        parameters: Vec<String>,
+        command: Command
     ) -> Result<CommandValue, String> {
-        if parameters.len() != 1 {
+        if command.parameters.len() != 1 {
             return Err("Invalid argument for command TAKE".to_string());
         }
-        let object = parameters[0].clone();
-        let player: &mut Entity = self.players_state.get_mut(&username).unwrap();
+        let object = command.parameters[0].clone();
+        let player: &mut Entity = self.players_state.get_mut(&command.username).unwrap();
         let room: &mut LocationConfig = self
             .world_config
             .world

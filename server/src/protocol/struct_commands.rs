@@ -1,6 +1,6 @@
 
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub enum CommandType {
     Connect,
     Look,
@@ -19,10 +19,11 @@ pub enum CommandType {
     Quit,
 }
 
+#[derive(Clone)]
 pub struct Command {
     pub command_type: CommandType,
     pub parameters: Vec<String>,
-    pub username: Option<String>
+    pub username: String
 }
 
 

@@ -1,5 +1,5 @@
 // use std::fs::read;
-use std::io::{Write, BufReader, BufRead};
+use std::io::{BufRead, BufReader, Error, Write};
 use std::os::linux::raw::stat;
 use std::result::Result;
 use std::net::{TcpListener, TcpStream};
@@ -84,62 +84,73 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 continue;
             }
         };
-        
-        if command.command_type == CommandType::Connect {
-            if !is_connect {
-                if command.parameters.len() != 1 {
-                    let _ = tx.send("Missing name\n".to_string());
-                    continue;
-                }
-                else {
-                    let result = {
-                        let mut world = world_data.lock().map_err(|_| {
-                            std::io::Error::other("Error mutex world")
-                        })?;
-                        username = Some(command.parameters[0].clone());
-                        command.username = username.clone();
-                        world.handle_command(command)
-                    };
-                    let mut connection = client_connections.lock()
-                    .map_err(|_| std::io::Error::other("Error mutex connection"))?;
-                    if matches!(result, CommandResult::Ok(_)) {
-                        if let Some(username_connect) = username.clone() {
-                            connection.add(username_connect.clone(), tx.clone());
-                            let _ = connection.send_message(&username_connect, result);
-                        }
-                    }
-                    else {
-                        if let Some(username_connect) = username.clone() {
-                            let _ = connection.send_message(&username_connect, result);
-                        }
-                    }
-                    is_connect = true;
-                    continue;
-                }
-            }
-            else {
-                if let Some(username_connec) = username.clone() {
-                    tx.send(format!("Err already connected as {}\n", username_connec)).map_err(|error| std::io::Error::other(error.to_string()))?;
-                }
+        if !(command.command_type == CommandType::Connect)
+            && !is_connect {
                 continue;
             }
-        }
-        else {
-            if !is_connect {
-                tx.send("Err not connected\n".to_string()).map_err(|error| std::io::Error::other(error.to_string()))?;
-                continue;
-            }
-        }
+        // if command.command_type == CommandType::Connect {
+        //     if !is_connect {
+        //         if command.parameters.len() != 1 {
+        //             let _ = tx.send("Missing name\n".to_string());
+        //             continue;
+        //         }
+        //         else {
+        //             let result = {
+        //                 let mut world = world_data.lock().map_err(|_| {
+        //                     std::io::Error::other("Error mutex world")
+        //                 })?;
+        //                 username = Some(command.parameters[0].clone());
+        //                 command.username = username.clone();
+        //                 world.handle_command(command)
+        //             };
+        //             let mut connection = client_connections.lock()
+        //             .map_err(|_| std::io::Error::other("Error mutex connection"))?;
+        //             if matches!(result, CommandResult::Ok(_)) {
+        //                 if let Some(username_connect) = username.clone() {
+        //                     connection.add(username_connect.clone(), tx.clone());
+        //                     let _ = connection.send_message(&username_connect, result);
+        //                 }
+        //             }
+        //             else {
+        //                 if let Some(username_connect) = username.clone() {
+        //                     let _ = connection.send_message(&username_connect, result);
+        //                 }
+        //             }
+        //             is_connect = true;
+        //             continue;
+        //         }
+        //     }
+        //     else {
+        //         if let Some(username_connec) = username.clone() {
+        //             tx.send(format!("Err already connected as {}\n", username_connec)).map_err(|error| std::io::Error::other(error.to_string()))?;
+        //         }
+        //         continue;
+        //     }
+        // }
+        // else {
+        //     if !is_connect {
+        //         tx.send("Err not connected\n".to_string()).map_err(|error| std::io::Error::other(error.to_string()))?;
+        //         continue;
+        //     }
+        // }
 
-        command.username = username.clone();
+        // command.username = username.clone();
 
         let result = {
             let mut world = world_data.lock().map_err(|_| {
                 std::io::Error::other("Error mutex world")
             })?;
-            world.handle_command(command)
+            world.handle_command(command.clone())
         };
-        // let message: String = serde_json::to_string(&result)?;
+        if [CommandType::Connect, CommandType::Quit].contains(&command.command_type) {
+            if matches!(result, CommandResult::Ok(_)) {
+                let mut connection = client_connections
+                .lock()
+                .map_err(|_| Error::other("Error mutex connection".to_string()))?;
+                let _ = connection.handle_command(command.clone(), &mut is_connect, tx.clone());
+            }
+
+        }
         if let Some(username_connect) = username.clone() {
             let connection = client_connections.lock().map_err(|_| std::io::Error::other("Error mutex connection"))?;
             let _ = connection.send_message(&username_connect, result);

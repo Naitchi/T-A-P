@@ -1,15 +1,16 @@
 use super::super::struct_player::Entity;
 use super::super::struct_world_data::WorldData;
 use shared::protocol::CommandValue;
+use crate::protocol::struct_commands::Command;
 
 impl WorldData {
-    pub fn connect(&mut self, parameters: Vec<String>) -> Result<CommandValue, String> {
-        if parameters.len() != 1 {
+    pub fn connect(&mut self, mut command: Command) -> Result<CommandValue, String> {
+        if command.parameters.len() != 1 {
             return Err("Error parameter for cmd CONNECT: missing arg\n".to_string());
         }
-        if self.players_state.contains_key(&parameters[0]) {
+        if self.players_state.contains_key(&command.parameters[0]) {
             eprint!("{}", format!("{:?}", self.players_state));
-            return Err("Error parameter for cmd CONNECT: name already used.\n".to_string());
+            return Err("ERR 201 NAME_IN_USE\n".to_string());
         }
         // modif coord from self.world_config
         let spawn_coord: (f32, f32) = (1.0, 4.0);
@@ -21,7 +22,8 @@ impl WorldData {
             .unwrap()
             .name
             .clone();
-        let player_name: String = parameters[0].clone();
+        let player_name: String = command.parameters[0].clone();
+        command.username = player_name.clone();
         let to_add: Entity = Entity::nouvelle(
             player_name,
             spawn_coord,

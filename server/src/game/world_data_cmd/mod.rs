@@ -2,3 +2,4 @@ mod cmd_connect;
 mod cmd_look;
 mod cmd_move;
 mod cmd_take;
+mod cmd
