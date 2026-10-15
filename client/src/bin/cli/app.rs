@@ -1,9 +1,10 @@
 use crate::libs::timestamp;
 use ratatui::DefaultTerminal;
-use std::{fmt::format, io::Result};
+use std::io::Result;
 
 #[derive(Debug, Default)]
 pub struct App {
+    pub connected: bool, // TODO changer ca et stocker le thread ou un truc du style idk encore
     pub selected_option_menu: usize,
     pub scroll: u16,
     pub logs_height: u16,
@@ -13,6 +14,7 @@ pub struct App {
     pub selected_option: usize,
     pub select_options: Vec<String>,
     pub select_fn: Option<fn(&mut App, Vec<String>)>,
+    pub title_input: String,
     pub show_input: bool,
     pub input: String,
     exit: bool,
@@ -53,6 +55,7 @@ impl App {
         self.show_select = false;
         self.select_fn = None;
         self.input.clear();
+        self.title_input.clear();
         self.show_input = false;
     }
 
@@ -110,11 +113,11 @@ impl App {
 
         if !args.is_empty() {
             if args.len() > 1 {
-                eprintln!("dans le if de merde, args[1]: {}", args[1]);
                 // TODO faire la demande au serveur pour pouvoir bouger dans cette direction et si tout s'est bien passe on affiche le message
                 self.log(&format!("[{}] Username: {}", args[0], args[1]));
             } else {
                 self.show_input = true;
+                self.title_input = " Enter your message: ".to_string();
                 self.show_select = false;
             }
         } else {
@@ -184,5 +187,20 @@ impl App {
             "WHO: You look around you and see {} players.",
             players_nb,
         ));
+    }
+
+    pub fn fn_connect(&mut self, message: String) {
+        if !self.connected {
+            if message.is_empty() {
+                self.show_input = true;
+                self.title_input = " Enter your Username: ".to_string()
+            } else {
+                // TODO faire la demande de connections au serveur avec l'input
+                self.connected = true;
+                self.log(&format!("You are connected to the server {}!", message));
+                // TODO ou push un message dans le log en mode impossible de se connecter avec ce pseudo whatever
+                self.reset_select_options();
+            }
+        }
     }
 }

@@ -42,7 +42,31 @@ impl App {
             frame.render_stateful_widget(list, logs_area, &mut state);
         }
 
-        if !self.show_input {
+        if self.show_input {
+            let menu = Paragraph::new(self.input.as_str())
+                .block(Block::bordered().title(self.title_input.clone()));
+
+            frame.render_widget(menu, menu_area);
+        } else if !self.connected {
+            let labels = vec!["Connect", "Quit"]
+                .iter()
+                .enumerate()
+                .map(|(index, action)| {
+                    if index == self.selected_option_menu {
+                        format!("▶ {} ", action)
+                    } else {
+                        format!("  {} ", action)
+                    }
+                })
+                .collect::<Vec<_>>();
+
+            let menu = Tabs::new(labels)
+                .select(self.selected_option_menu)
+                .highlight_style(Style::new().yellow().bold())
+                .block(Block::bordered().title(" Actions "));
+
+            frame.render_widget(menu, menu_area);
+        } else {
             let labels = Actions::ALL
                 .iter()
                 .enumerate()
@@ -59,11 +83,6 @@ impl App {
                 .select(self.selected_option_menu)
                 .highlight_style(Style::new().yellow().bold())
                 .block(Block::bordered().title(" Actions "));
-
-            frame.render_widget(menu, menu_area);
-        } else {
-            let menu = Paragraph::new(self.input.as_str())
-                .block(Block::bordered().title(" Enter your message: "));
 
             frame.render_widget(menu, menu_area);
         }

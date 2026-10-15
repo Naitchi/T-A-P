@@ -28,16 +28,17 @@ impl App {
             KeyCode::Left => self.change_selected_option_menu(-1),
             KeyCode::Right => self.change_selected_option_menu(1),
             KeyCode::Enter => {
-                if !self.show_select && !self.show_input {
+                if !self.connected {
+                    if self.selected_option_menu == 0 {
+                        self.fn_connect(self.input.clone());
+                    } else {
+                        self.exit()
+                    }
+                } else if !self.show_select && !self.show_input {
                     self.select_option()
                 } else if self.show_input {
                     if let Some(callback) = self.select_fn {
                         let choice = self.select_options[self.selected_option].clone();
-                        eprintln!(
-                            "les args avant le callback: {:#?},{:#?}",
-                            choice,
-                            self.input.clone()
-                        );
                         callback(self, vec![choice, self.input.clone()]);
                         self.reset_select_options();
                     }
