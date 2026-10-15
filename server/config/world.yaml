@@ -29,7 +29,7 @@ world:
       spawns:
 
     room_1:
-      name: "room_1"
+      name: "test1"
       description: "une sombre salle toute humide avec zombie"
       exits:
           south: "start"
@@ -57,7 +57,7 @@ world:
             count: 5
 
     room_2:
-      name: "room_2"
+      name: "test2"
       description: "zone avec un marchant au sol"
       exits:
           west: "start"
@@ -84,6 +84,7 @@ items:
     name: "Frothy Ale"
     description: "A refreshing drink that restores energy."
     obtainable: true
+    cost: 16
 
 npcs:
   zombie:
