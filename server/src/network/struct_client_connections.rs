@@ -64,5 +64,6 @@ impl ClientConnections {
         self.remove(command.username.clone());
         *is_connect = false;
         *quit = true;
+
     }
 }
