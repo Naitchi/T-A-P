@@ -5,7 +5,7 @@ use crate::protocol::struct_commands::Command;
 impl WorldData {
     pub fn cmd_move(
         &mut self,
-        command: Command
+        command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command MOVE".to_string());

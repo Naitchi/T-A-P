@@ -1,13 +1,15 @@
 use super::super::struct_world_data::WorldData;
 use shared::protocol::CommandValue;
-
+use crate::protocol::struct_commands::Command;
 impl WorldData {
-    pub fn inventory(&self, name: String, parameters: Vec<String>) -> Result<CommandValue, String> {
-        if parameters.len() == 0 {
+    pub fn inventory(&self,
+        command: &Command
+        ) -> Result<CommandValue, String> {
+        if command.parameters.len() == 0 {
             return Err("Invalid argument for command TAKE".to_string());
         }
-        let Some(player) = self.players_state.get(&name) else {
-            let txt: String = format!("Error Player {} not recognised", name);
+        let Some(player) = self.players_state.get(&command.username.clone()) else {
+            let txt: String = format!("Error Player {} not recognised", command.username.clone());
             return Err(txt);
         };
         return Ok(CommandValue::InventoryValue(player.get_inventory()));

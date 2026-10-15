@@ -7,7 +7,7 @@ use std::collections::HashMap;
 impl WorldData {
     pub fn look(
         &mut self,
-        command: Command
+        command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 0 {
             return Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string());

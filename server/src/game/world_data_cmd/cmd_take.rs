@@ -7,7 +7,7 @@ use shared::protocol::CommandValue;
 impl WorldData {
     pub fn take(
         &mut self,
-        command: Command
+        command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command TAKE".to_string());

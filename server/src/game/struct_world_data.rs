@@ -45,7 +45,7 @@ impl WorldData {
         }
     }
 
-    pub fn handle_command(&mut self, command: Command) -> CommandResult {
+    pub fn handle_command(&mut self, command: &mut Command) -> CommandResult {
         // let name = command.username.unwrap().clone();
         let result: Result<CommandValue, String> = match command.command_type {
             CommandType::Connect => self.connect(command),

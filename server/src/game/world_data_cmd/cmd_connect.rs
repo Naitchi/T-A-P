@@ -4,7 +4,7 @@ use shared::protocol::CommandValue;
 use crate::protocol::struct_commands::Command;
 
 impl WorldData {
-    pub fn connect(&mut self, mut command: Command) -> Result<CommandValue, String> {
+    pub fn connect(&mut self, command: &mut Command) -> Result<CommandValue, String> {
         if command.parameters.len() != 1 {
             return Err("Error parameter for cmd CONNECT: missing arg\n".to_string());
         }
