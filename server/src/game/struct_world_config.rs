@@ -1,6 +1,5 @@
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::result::Result;
 
 #[derive(Debug, Deserialize)]
 pub struct WorldDefinition {
