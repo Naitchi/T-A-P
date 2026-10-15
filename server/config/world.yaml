@@ -84,6 +84,7 @@ items:
     name: "Frothy Ale"
     description: "A refreshing drink that restores energy."
     obtainable: true
+    cost: 16
 
 npcs:
   zombie:
