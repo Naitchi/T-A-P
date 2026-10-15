@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use shared::entity_state::*;
 
 #[derive(Debug, Clone)]
@@ -70,9 +72,10 @@ pub struct Entity {
     flip: bool,
     playable: bool,
     in_fight: bool,
-    dialogues: (Vec<String>, usize),
+    dialogues: Vec<String>,
     hp: i32,
     hp_max: i32,
+    dialogue_following: HashMap<String, usize>,
     group: String
 }
 
@@ -94,9 +97,10 @@ impl Entity {
             flip: false,
             playable,
             in_fight: false,
-            dialogues: (vec![], 0),
+            dialogues: vec![],
             hp,
             hp_max: hp,
+            dialogue_following: HashMap::new(),
             group: "".to_string(),
         }
     }
@@ -135,7 +139,7 @@ impl Entity {
     }
 
     pub fn add_dialogue(&mut self, new_dialogue: String) {
-        self.dialogues.0.push(new_dialogue)
+        self.dialogues.push(new_dialogue)
     }
 
     pub fn is_playable(&self) -> bool {
@@ -163,13 +167,20 @@ impl Entity {
         name.clone()
     }
 
-    pub fn talk(&mut self) -> String {
-        let (text, index) = &mut self.dialogues;
-        if text.is_empty() {
+    pub fn talk(&mut self, player_name: String) -> String {
+        if self.dialogues.is_empty() {
             return "I have nothing to tell you".to_string();
         }
-        *index = (*index % text.len()) + 1;
-        text[*index - 1].clone()
+        let text: &Vec<String> = &self.dialogues;
+        let index: &mut usize = self
+            .dialogue_following
+            .entry(player_name.clone())
+            .or_insert(0);
+
+        let dialogue: String = text[*index % text.len()].clone();
+        *index = (*index + 1) % text.len();
+
+        dialogue
     }
 
     pub fn get_hp(&self) -> i32 {
