@@ -5,7 +5,7 @@ use shared::protocol::CommandValue;
 use crate::protocol::struct_commands::Command;
 
 impl WorldData {
-    pub fn drop(
+    pub fn cmd_drop(
         &mut self,
         command: &Command
     ) -> Result<CommandValue, String> {

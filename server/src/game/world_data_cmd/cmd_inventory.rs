@@ -1,8 +1,9 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use shared::protocol::CommandValue;
+
 impl WorldData {
-    pub fn inventory(&self, command: &Command) -> Result<CommandValue, String> {
+    pub fn cmd_inventory(&self, command: &Command) -> Result<CommandValue, String> {
         if command.parameters.len() != 0 {
             return Err("Invalid argument for command INVENTORY".to_string());
         }
