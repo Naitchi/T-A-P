@@ -5,7 +5,7 @@ use super::super::struct_world_data::WorldData;
 use shared::protocol::CommandValue;
 
 impl WorldData {
-    pub fn take(
+    pub fn cmd_take(
         &mut self,
         command: &Command
     ) -> Result<CommandValue, String> {
