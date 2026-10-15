@@ -71,6 +71,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
     let reader = BufReader::new(reader_stream);
     let mut username: String = "".to_string();
     let mut is_connect: bool = false;
+    let mut quit: bool = false;
 
     for line in reader.lines() {
         let line = line?;
@@ -111,7 +112,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 let mut connection = client_connections
                 .lock()
                 .map_err(|_| Error::other("Error mutex connection".to_string()))?;
-                let _ = connection.handle_command(command.clone(), &mut is_connect, tx.clone(), &mut username);
+                let _ = connection.handle_command(command.clone(), &mut is_connect, tx.clone(), &mut username, &mut quit);
             }
 
         }
@@ -119,18 +120,10 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         let mut message = serde_json::to_string(&to_send)?;
         message.push('\n');
         let _ = tx.send(message);
+        if quit {
+            break;
+        }
     }
-
-    // if let Some(ref name) = username {
-    let mut connections = client_connections.lock().map_err(|_| {
-        std::io::Error::other("Error mutex connections")
-    })?;
-    connections.remove(username.clone());
-    let mut world = world_data.lock().map_err(|_| {
-        std::io::Error::other("Error mutex world")
-    })?;
-    world.remove_player(username.clone());
-    // }
     println!("Client disconnected");
 
     Ok(())

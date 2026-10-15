@@ -36,13 +36,20 @@ impl ClientConnections {
         Ok(())
     }
 
-    pub fn handle_command(&mut self, mut command: Command, is_connect: &mut bool, tx: mpsc::Sender<String>, username: &mut String) -> Result<(), String>{
+    pub fn handle_command(
+        &mut self,
+        mut command: Command,
+        is_connect: &mut bool,
+        tx: mpsc::Sender<String>,
+        username: &mut String,
+        quit: &mut bool
+        ) -> Result<(), String>{
         let result = match command.command_type {
             CommandType::Connect => {
                 self.connect(is_connect, &mut command, tx);
                 *username = command.username.clone();
             }
-            CommandType::Quit => self.quit(is_connect, command),
+            CommandType::Quit => self.quit(is_connect, command, quit),
             _ => return Err("Error command type for handle command connection".to_string())
         };
         return Ok(result)
@@ -53,8 +60,9 @@ impl ClientConnections {
         *is_connect = true;
     }
 
-    pub fn quit(&mut self, is_connect: &mut bool, command: Command) {
+    pub fn quit(&mut self, is_connect: &mut bool, command: Command, quit: &mut bool) {
         self.remove(command.username.clone());
         *is_connect = false;
+        *quit = true;
     }
 }

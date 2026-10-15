@@ -5,7 +5,7 @@ use shared::protocol::Room;
 use std::collections::HashMap;
 
 impl WorldData {
-    pub fn look(
+    pub fn cmd_look(
         &mut self,
         command: &Command
     ) -> Result<CommandValue, String> {
