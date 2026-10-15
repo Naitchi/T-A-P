@@ -73,6 +73,7 @@ pub struct Entity {
     dialogues: (Vec<String>, usize),
     hp: i32,
     hp_max: i32,
+    group: String
 }
 
 impl Entity {
@@ -96,6 +97,7 @@ impl Entity {
             dialogues: (vec![], 0),
             hp,
             hp_max: hp,
+            group: "".to_string(),
         }
     }
 

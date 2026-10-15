@@ -12,6 +12,7 @@ pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>,
     pub map_location_name_id: HashMap<String, String>,
+    pub lst_group: HashMap<String, Vec<String>>
 }
 
 impl WorldData {
@@ -21,11 +22,12 @@ impl WorldData {
         for (k, v) in world_config.world.locations.iter() {
             map_location_name_id.insert(k.clone(), v.name.clone());
         }
-
+        let lst_group = HashMap::new();
         WorldData {
             world_config,
             players_state,
             map_location_name_id,
+            lst_group
         }
     }
 
@@ -45,6 +47,18 @@ impl WorldData {
         }
     }
 
+    pub fn get_player(self, name: &str) -> Result<&Entity, String> {
+        if self.players_state.keys().any(|player| player == name) {
+            return Ok(&self.players_state.get(name).unwrap());
+        }
+        if let Some(player) = self.players_state.get(name) {
+            match player {
+                Ok => 
+            }
+        }
+        return Err("Player unknown.".to_string())
+    }
+
     pub fn handle_command(&mut self, command: &mut Command) -> CommandResult {
         // let name = command.username.unwrap().clone();
         let result: Result<CommandValue, String> = match command.command_type {
@@ -61,7 +75,7 @@ impl WorldData {
             CommandType::Quest => self.cmd_connect(command),
             CommandType::Quests => self.cmd_connect(command),
             CommandType::Who => self.cmd_connect(command),
-            CommandType::Group => self.cmd_connect(command),
+            CommandType::Group => self.cmd_group(command),
             CommandType::Quit => self.cmd_quit(command),
         };
         match result {

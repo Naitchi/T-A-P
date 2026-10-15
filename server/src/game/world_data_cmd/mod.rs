@@ -5,3 +5,4 @@ mod cmd_take;
 mod cmd_drop;
 mod cmd_inventory;
 mod cmd_quit;
+mod cmd_group;

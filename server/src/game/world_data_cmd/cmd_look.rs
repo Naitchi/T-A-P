@@ -50,15 +50,16 @@ impl WorldData {
                 .map(|(name, _)| name.clone())
                 .collect();
             let mut lst_npcs: Vec<String> = Vec::new();
-            for spawn_config in location.spawns.clone() {
-                let npc: String = self
-                    .world_config
-                    .npcs
-                    .get(&spawn_config.npc_type)
-                    .unwrap()
-                    .name
-                    .clone();
-                for _ in 1..spawn_config.count {
+            for spawn_config in location.spawns.iter() {
+                // let npc: String = self
+                //     .world_config
+                //     .npcs
+                //     .get(&spawn_config.npc_type)
+                //     .unwrap()
+                //     .name
+                //     .clone();
+                let npc: String = spawn_config.npc_type.clone();
+                for _ in 0..spawn_config.count {
                     lst_npcs.push(npc.clone());
                 }
             }
