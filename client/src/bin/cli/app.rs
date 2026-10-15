@@ -1,9 +1,12 @@
 use crate::libs::timestamp;
 use ratatui::DefaultTerminal;
 use std::io::Result;
+use std::io::{self, Read, Write};
+use std::net::TcpStream;
 
 #[derive(Debug, Default)]
 pub struct App {
+    pub stream: Option<TcpStream>,
     pub connected: bool, // TODO changer ca et stocker le thread ou un truc du style idk encore
     pub selected_option_menu: usize,
     pub scroll: u16,
@@ -153,12 +156,32 @@ impl App {
     }
 
     pub fn fn_look(&mut self) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur) et les traites pour avoir un affichage cool
-        // Pour l'instant utilisation de donnees en dur
+        let Some(stream) = self.stream.as_mut() else {
+            return;
+        };
+
+        if let Err(e) = stream.write_all(b"LOOK\n") {
+            self.log(&format!("Error sending LOOK: {e}"));
+            return;
+        }
+
+        // TODO: récupérer les données du monde et les traiter.
         self.log(
-            "LOOK: You look around you and see only colorless void. No warmth, no cold only. Void.",
+            "LOOK: You look around you and see only colorless void. \
+            No warmth, no cold, only void.",
         );
     }
+    // pub fn fn_look(&mut self) {
+    //     let Some(stream)  = self.stream else {
+    //         return
+    //     };
+    //     stream.write("LOOK".as_bytes());
+    //     // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur) et les traites pour avoir un affichage cool
+    //     // Pour l'instant utilisation de donnees en dur
+    //     self.log(
+    //         "LOOK: You look around you and see only colorless void. No warmth, no cold only. Void.",
+    //     );
+    // }
 
     pub fn fn_quest(&mut self, name: Vec<String>) {
         // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
@@ -195,7 +218,24 @@ impl App {
                 self.show_input = true;
                 self.title_input = " Enter your Username: ".to_string()
             } else {
-                // TODO faire la demande de connections au serveur avec l'input
+                // TODO adresse en dur la remplacer par une variable .env pour facilite la modification
+                match TcpStream::connect("0.0.0.0:4242") {
+                    Ok(stream) => self.stream = Some(stream),
+                    Err(error) => {
+                        self.log(&format!("Connection error: {error}."));
+                    }
+                }
+
+                // if self.stream { TODO faire une securite pour le unwrap (ca me clc pour le moment)
+                match self.stream.as_ref().unwrap().try_clone() {
+                    Ok(mut stream) => {
+                        let _ = stream.write_all(&format!("CONNECT {}", self.input).as_bytes());
+                    }
+
+                    Err(error) => self.log(&format!("Connection error: {}.", error)),
+                }
+                // }
+
                 self.connected = true;
                 self.log(&format!("You are connected to the server {}!", message));
                 // TODO ou push un message dans le log en mode impossible de se connecter avec ce pseudo whatever

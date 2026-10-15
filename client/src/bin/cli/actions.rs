@@ -69,7 +69,7 @@ impl App {
             | Actions::Attack // TODO une liste de choix de qui attaquer puis tour par tour tu en mode pokemon.
             | Actions::Status // TODO un petit menu en mode avec des barres colore pour donner le status du joueur
             | Actions::Quests // Faire un truc comme logs mais avec des quests dans des ascii de parchemins ?
-            | Actions::Group => self.log(&format!( // TODO faure toutes les fonctions de merde ou personnes en a rien a branler des groupes de con :)
+            | Actions::Group => self.log(&format!( // TODO faire toutes les fonctions de merde ou personnes en a rien a branler des groupes de con :)
                 "{}: No action defined for this option",
                 action.label()
             )),
