@@ -34,6 +34,7 @@ pub enum CommandValue {
     MoveValue(Vec<String>), //seed map
     InventoryValue(Vec<(String, u32, u32)>),
     TalkValue(String, String),
+    QuestValue(Vec<(String, String, String)>), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
 }
 
 #[derive(Debug, Serialize)]

@@ -4,6 +4,7 @@ use shared::protocol::{CommandResult, CommandValue};
 
 use super::struct_player::Entity;
 use super::struct_world_config::WorldConfig;
+use crate::game::struct_world_config::QuestDefinition;
 use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::HashMap;
 use std::result::Result;
@@ -75,8 +76,8 @@ impl WorldData {
             CommandType::Talk => self.cmd_talk(command),
             CommandType::Attack => self.cmd_connect(command),
             CommandType::Status => self.cmd_connect(command),
-            CommandType::Quest => self.cmd_connect(command),
-            CommandType::Quests => self.cmd_connect(command),
+            CommandType::Quest => self.cmd_quest(command), //starts the quest with a pnj
+            CommandType::Quests => self.cmd_quests(command), //display all the active quests, and mayb the one player already done
             CommandType::Who => self.cmd_connect(command),
             CommandType::Group => self.cmd_connect(command),
             CommandType::Quit => self.cmd_quit(command),
@@ -85,5 +86,23 @@ impl WorldData {
             Ok(value) => CommandResult::Ok(value),
             Err(message) => CommandResult::Err(message),
         }
+    }
+
+    pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(&QuestDefinition, String), String> {
+        let npc = self
+            .world_config
+            .npcs
+            .get(&pnj_id)
+            .ok_or_else(|| format!("Error pnj {} not found", pnj_id))?;
+        let quest_id = &npc.quest;
+        if quest_id.is_empty() {
+            return Err(format!("Error: pnj {} has no quest", pnj_id));
+        }
+        let quest_infos = self
+            .world_config
+            .quests
+            .get(quest_id)
+            .ok_or_else(|| format!("Error quest {} not found for pnj {}", quest_id, pnj_id))?;
+        Ok((quest_infos, quest_id.clone()))
     }
 }

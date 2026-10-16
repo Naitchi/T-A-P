@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, fmt::format, hash::Hash};
 
 use shared::entity_state::*;
 
@@ -75,6 +75,8 @@ pub struct Entity {
     hp: i32,
     hp_max: i32,
     dialogue_following: HashMap<String, usize>,
+    active_quests: HashMap<String, String>,
+    finished_quests: HashMap<String, String>,
 }
 
 impl Entity {
@@ -98,7 +100,32 @@ impl Entity {
             hp,
             hp_max: hp,
             dialogue_following: HashMap::new(),
+            active_quests: HashMap::new(),
+            finished_quests: HashMap::new(),
         }
+    }
+
+    pub fn add_quest(&mut self, quest_id: String, quest_giver: String) -> String {
+        if self.active_quests.contains_key(&quest_id)
+            || self.finished_quests.contains_key(&quest_id)
+        {
+            return format!("Quest {} is no more available", quest_id);
+        }
+
+        self.active_quests
+            .insert(quest_id.clone(), quest_giver.clone());
+        format!("Quest {} is added to your quest journal", quest_id)
+    }
+
+    pub fn finish_quest(&mut self, quest_id: &str) {
+        if let Some(quest_name) = self.active_quests.remove(quest_id) {
+            self.finished_quests
+                .insert(quest_id.to_string(), quest_name);
+        }
+    }
+
+    pub fn get_active_quests(&self) -> HashMap<String, String> {
+        self.active_quests.clone()
     }
 
     pub fn modif_hp(&mut self, amount: i32) -> bool {
