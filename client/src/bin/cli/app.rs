@@ -1,13 +1,15 @@
 use crate::libs::timestamp;
+use client::net::{init, send_command_to_serv};
 use ratatui::DefaultTerminal;
 use std::io::Result;
-use std::io::{self, Read, Write};
 use std::net::TcpStream;
+use std::sync::mpsc::Receiver;
 
 #[derive(Debug, Default)]
 pub struct App {
-    pub stream: Option<TcpStream>,
-    pub connected: bool, // TODO changer ca et stocker le thread ou un truc du style idk encore
+    pub writer: Option<TcpStream>,
+    pub event_box: Option<Receiver<String>>,
+    pub connected: bool,
     pub selected_option_menu: usize,
     pub scroll: u16,
     pub logs_height: u16,
@@ -148,40 +150,19 @@ impl App {
         } else if !items.is_empty() {
             self.show_select = true;
             self.select_options = items.to_vec();
-            self.select_fn = Some(App::fn_talk);
-            self.select_title = "the PNJ you want to talk to: ".to_string();
+            self.select_fn = Some(App::fn_take);
+            self.select_title = "the item you want to take: ".to_string();
         } else {
             self.log("No Items laying around.");
         }
     }
 
     pub fn fn_look(&mut self) {
-        let Some(stream) = self.stream.as_mut() else {
-            return;
-        };
-
-        if let Err(e) = stream.write_all(b"LOOK\n") {
-            self.log(&format!("Error sending LOOK: {e}"));
-            return;
+        match send_command_to_serv(&mut self.writer, "LOOK") {
+            Ok(_) => return,
+            Err(e) => self.log(&e),
         }
-
-        // TODO: récupérer les données du monde et les traiter.
-        self.log(
-            "LOOK: You look around you and see only colorless void. \
-            No warmth, no cold, only void.",
-        );
     }
-    // pub fn fn_look(&mut self) {
-    //     let Some(stream)  = self.stream else {
-    //         return
-    //     };
-    //     stream.write("LOOK".as_bytes());
-    //     // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur) et les traites pour avoir un affichage cool
-    //     // Pour l'instant utilisation de donnees en dur
-    //     self.log(
-    //         "LOOK: You look around you and see only colorless void. No warmth, no cold only. Void.",
-    //     );
-    // }
 
     pub fn fn_quest(&mut self, name: Vec<String>) {
         // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
@@ -212,33 +193,27 @@ impl App {
         ));
     }
 
-    pub fn fn_connect(&mut self, message: String) {
+    pub fn fn_connect(&mut self, username: String) {
         if !self.connected {
-            if message.is_empty() {
+            if username.is_empty() {
                 self.show_input = true;
                 self.title_input = " Enter your Username: ".to_string()
             } else {
-                // TODO adresse en dur la remplacer par une variable .env pour facilite la modification
-                match TcpStream::connect("0.0.0.0:4242") {
-                    Ok(stream) => self.stream = Some(stream),
-                    Err(error) => {
-                        self.log(&format!("Connection error: {error}."));
+                // TODO lie ca a un .env pour facilite la modification par un utilisateur
+                match init("0.0.0.0:4242") {
+                    Ok((writer, event_box)) => {
+                        self.writer = Some(writer);
+                        self.event_box = Some(event_box);
                     }
+                    Err(message) => self.log(&message),
                 }
-
-                // if self.stream { TODO faire une securite pour le unwrap (ca me clc pour le moment)
-                match self.stream.as_ref().unwrap().try_clone() {
-                    Ok(mut stream) => {
-                        let _ = stream.write_all(&format!("CONNECT {}", self.input).as_bytes());
-                    }
-
-                    Err(error) => self.log(&format!("Connection error: {}.", error)),
+                if let Err(e) =
+                    send_command_to_serv(&mut self.writer, &format!("CONNECT {}", self.input))
+                {
+                    self.log(&e);
+                    return;
                 }
-                // }
-
-                self.connected = true;
-                self.log(&format!("You are connected to the server {}!", message));
-                // TODO ou push un message dans le log en mode impossible de se connecter avec ce pseudo whatever
+                self.connected = true; // TODO pour l'instant je le mets la mais apres il faudra traiter les events et si on voit le OK hello proto=1 on le passe a true
                 self.reset_select_options();
             }
         }

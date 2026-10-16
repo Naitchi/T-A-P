@@ -1,28 +1,75 @@
-use std::io::{self, BufReader, Error, Read, Result, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
-use std::thread::{self, JoinHandle};
+use std::sync::mpsc::{
+    self, Receiver,
+    TryRecvError::{Disconnected, Empty},
+};
+use std::thread;
 
-pub fn connect_to_serv(
-    &mut reader: JoinHandle<()>,
-    &mut raw_logs: Vec<String>,
-) -> Result<TcpStream, Error> {
-    let stream = TcpStream::connect("0.0.0.0:4242")?;
+pub trait ServerListener {
+    fn event_box(&self) -> &Option<Receiver<String>>;
+    fn handle_server_line(&mut self, line: String);
 
-    let read_half = stream.try_clone()?;
-    let mut write_half = stream;
-
-    reader = thread::spawn(move || {
-        for line in BufReader::new(read_half).lines() {
-            match line {
-                Ok(line) => raw_logs.push(line),
-                Err(e) => {
-                    eprintln!("Error while reading server output: {}", e);
-                    break;
+    fn handle_all_server_lines(&mut self) -> Result<(), String> {
+        loop {
+            if let Some(event_box) = self.event_box() {
+                match event_box.try_recv() {
+                    Ok(line) => self.handle_server_line(line),
+                    Err(Empty) => {
+                        break;
+                    }
+                    Err(Disconnected) => {
+                        return Err("Error while fetching events: Server Disconnected".to_string());
+                    }
                 }
+            } else {
+                break;
             }
         }
-        println!("Connection with the server stoped.");
+        Ok(())
+    }
+}
+
+pub fn init(address: &str) -> Result<(TcpStream, Receiver<String>), String> {
+    let stream = TcpStream::connect(address)
+        .map_err(|e| format!("Error while connecting to the server: {e}"))?;
+    let writer = stream
+        .try_clone()
+        .map_err(|e| format!("Error while cloning the stream: {e}"))?;
+    let mut reader = BufReader::new(stream);
+
+    let mut connection_res = String::new();
+    reader
+        .read_line(&mut connection_res)
+        .map_err(|e| format!("Error while reading the server greeting: {e}"))?;
+    connection_res = connection_res.trim_end().to_string();
+    // TODO changer ca quand le serveur l'aura change (Ok -> OK)
+    if !connection_res.starts_with("Ok hello proto=1") {
+        return Err(format!("Error with the server response: {connection_res}"));
+    }
+
+    let (sender, event_box) = mpsc::channel();
+    thread::spawn(move || {
+        for line in reader.lines() {
+            match line {
+                Ok(line) => {
+                    if sender.send(line).is_err() {
+                        break;
+                    }
+                }
+                Err(_) => break,
+            }
+        }
     });
 
-    Ok(write_half)
+    Ok((writer, event_box))
+}
+
+pub fn send_command_to_serv(writer: &mut Option<TcpStream>, command: &str) -> Result<(), String> {
+    if let Some(writer) = writer {
+        writer
+            .write_all(format!("{command}\n").as_bytes())
+            .map_err(|e| format!("Error while sending a command to the server: {e}"))?;
+    }
+    Ok(())
 }
