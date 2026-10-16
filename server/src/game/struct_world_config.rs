@@ -33,18 +33,43 @@ pub struct ItemDefinition {
 #[derive(Debug, Deserialize)]
 pub struct NpcStats {
     pub hp: i32,
+
+    #[serde(default)]
+    pub inventory: Vec<(String, u32)>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct NpcDefinition {
     pub name: String,
-    description: String,
+    pub asset: String,
+    pub description: String,
+
+    #[serde(default)]
     pub dialogue: Vec<String>,
+
     pub stats: NpcStats,
+    pub enemy: bool,
+
+    #[serde(default)]
+    pub quest: String,
 }
+
+#[derive(Debug, Deserialize)]
+pub struct QuestDefinition {
+    pub name: String,
+    pub description: String,
+
+    #[serde(default)]
+    pub needs: Vec<(String, u32)>,
+
+    #[serde(default)]
+    pub success: Vec<(String, u32)>,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct WorldConfig {
     pub world: WorldDefinition,
     pub items: HashMap<String, ItemDefinition>,
     pub npcs: HashMap<String, NpcDefinition>,
+    pub quests: HashMap<String, QuestDefinition>,
 }

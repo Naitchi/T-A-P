@@ -91,15 +91,186 @@ items:
     cost: 16
 
 npcs:
-  zombie:
-    name: "michel"
-    description: "A stern-looking guard watching over the square."
-    dialogue: ["REEEEAAAAR", "AAAAAAAAAAAAAAR"]
-    stats:
-        hp: 20
   merchant:
     name: "Shop Keeper"
+    asset: "pnj_hood"
     description: "A friendly merchant eager to trade."
     dialogue: ["Welcome to my shop!", "What can I get for you today?"]
     stats:
         hp: 15
+        inventory:
+          - ["ale", 3]
+          - ["underware", 1]
+          - ["potion", 5]
+    enemy: false
+
+  priest:
+    name: "Healing Bob"
+    asset: "pnj_priest"
+    description: "A healing priest. Will cure you"
+    dialogue: ["Every chem for every need.", "Where does it hurt ?"]
+    stats:
+        hp: 50
+    enemy: false
+  
+  prisoner:
+    name: "Michel"
+    asset: "pnj_prisoner"
+    description: "A starved man in a cage."
+    dialogue: ["Hey adventurer, come here", "I'm starved please help me !"]
+    stats:
+        hp: 25
+    quest: "bring_food"
+    enemy: false
+  
+  old_man:
+    name: "The Man Who Know"
+    asset: "pnj_old_man"
+    description: "An old man who looks like he knows."
+    dialogue: ["Hey, I was expecting you !", "Welcome to the dungeon !", "Mmmmmh you don't look as i wanted", "Let me work now"]
+    stats:
+        hp: 2147483647
+    quest: "the_truth"
+    enemy: false
+  
+  knight:
+    name: "The Keeper"
+    asset: "pnj_knight"
+    description: "A strong knight"
+    dialogue: ["Please help me slain this orc, so i can go back to the entrance !", "I used to be an adventurer like you, then I took an arrow in the knee."]
+    stats:
+        hp: 125
+    quest: "slain_orc"
+    enemy: false
+  
+  cat:
+    name: "cat"
+    asset: "pnj_cat"
+    description: "Is that really a cat ?"
+    dialogue: ["MEW", "mew", "Mew", "meeeeeeeew", "How did i get here ?", "MIAAAAAAAAOUUUUUUUUUUU", "PRRRRRRRRRRRRR"]
+    stats:
+        hp: 5
+    enemy: false
+  
+  rock:
+    name: "cogneur"
+    asset: "pnj_rock_hitter"
+    description: "A big rock with strong arms and two legs."
+    stats:
+        hp: 300
+    dialogue: ["Who created me like this ?", "I can't eat", "I can't feel", "I have no purpose"]
+    quest: "slain_for_salvation"
+    enemy: true
+
+  
+  orc:
+    name: "benoits"
+    asset: "pnj_orc"
+    description: "A two headed orc, only dressed with a calsif"
+    stats:
+        hp: 100
+        inventory: 
+          - ["underware", 1]
+    enemy: true
+  
+  skull:
+    name: "soul"
+    asset: "pnj_skull"
+    description: "A soul of a forgotten person"
+    stats:
+        hp: 1
+    dialogue: ["*you only hear a distant whisper*"]
+    enemy: false
+  
+  zombie:
+    name: "Zombie"
+    asset: "pnj_zombie"
+    description: "A terrifying zombie, discovering the sensation of hunger looking at you."
+    stats:
+      hp: 10
+      inventory: 
+        - ["rotten_flesh", 1]
+    dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
+    enemy: true
+  
+  vampire:
+    name: "Vlad"
+    asset: "pnj_vampire"
+    description: "A weird vampire, with a large coat"
+    stats:
+      hp: 500
+    dialogue: ["I always wanted to try garlic", "I'm only the third oldest person in this place !", "What purpose will you serve ?"]
+    enemy: false
+  
+  nacked_man:
+    name: "Rodolph"
+    asset: "pnj_nacked"
+    description: "A regular human, if you forget that he has absolutly no clothes."
+    stats:
+      hp: 5
+    dialogue: ["I'm so cold, can you bring me something to wear ?", "Who can forget to put me some clothes ?", "The responsible must be senile !"]
+    quest: "bring_clothes"
+    enemy: false
+  
+  creator:
+    name: "The Man Who Creates"
+    asset: "pnj_god"
+    description: "A floating three eyed man, builder and breather of all life"
+    stats:
+      hp: 2147483647
+    dialogue: ["I was not expecting this", "I gave you too much freedom", "Come now child !", "Let me fix you.", "I will be quick"]
+    quest: "a_lost_fight"
+    enemy: true
+  
+  death:
+    name: "Death"
+    asset: "pnj_death"
+    description: "A squeleton with a scythe"
+    stats:
+      hp: 1
+    dialogue: []
+    enemy: false
+
+quests:
+  bring_food:
+    name: "Bring food"
+    description: "Find something to eat"
+    needs: 
+      - ["rotten_flesh", 1]
+    success: 
+      - ["gold", 30]
+  
+  the_truth:
+    name: "Discover the truth"
+    description: "Why ? How ? When ?"
+    needs: 
+      - ["tiles", 10]
+    success:
+      - ["Stone of creation", 1]
+  
+  slain_orc:
+    name: "Kill the orc"
+    description: "You have to kill the orc"
+    success:
+      - ["gold", 5]
+  
+  slain_for_salvation:
+    name: "For those who came before"
+    description: "Release this stone from the bonds of its being."
+    needs:
+      - ["Stone of creation", 1]
+  
+  bring_clothes:
+    name: "Bring some clothes"
+    description: "He needs to ware something."
+    needs:
+      - ["underware", 1]
+    success:
+      - ["gold", 10]
+  
+  a_lost_fight:
+    name: "A lost fight"
+    description: "Deafeat The Man Who Creates"
+    success:
+      - ["Sercret", 1]
+    
