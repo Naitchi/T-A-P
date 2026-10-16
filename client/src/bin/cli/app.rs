@@ -51,7 +51,9 @@ impl App {
         if self.show_select || self.show_input {
             self.reset_select_options();
         } else {
-            // TODO fermer proprement la connection au serveur
+            if let Err(e) = send_command_to_serv(&mut self.writer, "QUIT") {
+                self.log(&e);
+            }
             self.exit = true;
         }
     }
