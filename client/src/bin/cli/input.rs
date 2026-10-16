@@ -1,16 +1,18 @@
 use crate::actions::Actions;
 use crate::app::App;
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
-use std::io::Result;
+use std::{io::Result, time::Duration};
 
 impl App {
     pub fn handle_events(&mut self) -> Result<()> {
-        match event::read()? {
-            Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
-                self.handle_key_event(key_event)
-            }
-            _ => {}
-        };
+        if event::poll(Duration::from_millis(50))? {
+            match event::read()? {
+                Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
+                    self.handle_key_event(key_event)
+                }
+                _ => {}
+            };
+        }
         Ok(())
     }
 

@@ -1,5 +1,5 @@
 use crate::libs::timestamp;
-use client::net::{init, send_command_to_serv};
+use client::net::{init, send_command_to_serv, ServerListener};
 use ratatui::DefaultTerminal;
 use std::io::Result;
 use std::net::TcpStream;
@@ -25,10 +25,23 @@ pub struct App {
     exit: bool,
 }
 
+impl ServerListener for App {
+    fn event_box(&self) -> &Option<Receiver<String>> {
+        return &self.event_box;
+    }
+
+    fn handle_server_line(&mut self, line: String) {
+        self.log(&line);
+    }
+}
+
 impl App {
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         while !self.exit {
             terminal.draw(|frame| self.draw(frame))?;
+            if let Err(e) = &self.handle_all_server_lines() {
+                self.log(e);
+            }
             self.handle_events()?;
         }
         Ok(())
