@@ -84,11 +84,52 @@ world:
             count: 1
 
 items:
+  gold:
+    name: "gold"
+    description: "Even in this weird and lost place, this is the current"
+    cost: 1
+    consum: false
+
   ale:
     name: "Frothy Ale"
     description: "A refreshing drink that restores energy."
-    obtainable: true
     cost: 16
+    consum: true
+  
+  underware:
+    name: "underware"
+    description: "A warm cotton underweare"
+    cost: 50
+    consum: false
+  
+  potion:
+    name: "potion"
+    description: "A healing potion"
+    cost: 10
+    stats:
+      hp: 20
+    consum: true
+
+  
+  rotten_flesh:
+    name: "Rotten Flesh"
+    description: "Some rotten flesh, somehow the only food you can get here"
+    cost: 2
+    consum: true
+
+  
+  Stone_of_creation:
+    name: "Stone of creation"
+    description: "A stone used to create life to this world"
+    cost: 2147483647
+    consum: false
+  
+  Sercret:
+    name: "The stone of reality"
+    description: "A piece of the reality itself"
+    cost: 2147483647
+    consum: true
+
 
 npcs:
   merchant:
@@ -246,7 +287,7 @@ quests:
     needs: 
       - ["tiles", 10]
     success:
-      - ["Stone of creation", 1]
+      - ["Stone_of_creation", 1]
   
   slain_orc:
     name: "Kill the orc"
@@ -258,7 +299,7 @@ quests:
     name: "For those who came before"
     description: "Release this stone from the bonds of its being."
     needs:
-      - ["Stone of creation", 1]
+      - ["Stone_of_creation", 1]
   
   bring_clothes:
     name: "Bring some clothes"
@@ -273,4 +314,3 @@ quests:
     description: "Deafeat The Man Who Creates"
     success:
       - ["Sercret", 1]
-    

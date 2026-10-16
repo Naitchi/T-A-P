@@ -26,8 +26,11 @@ pub struct LocationConfig {
 pub struct ItemDefinition {
     pub name: String,
     pub description: String,
-    pub obtainable: bool,
     pub cost: u32,
+    pub consum: bool,
+
+    #[serde(default)]
+    pub stats: HashMap<String, u32>,
 }
 
 #[derive(Debug, Deserialize)]
