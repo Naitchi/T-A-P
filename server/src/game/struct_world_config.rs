@@ -45,7 +45,6 @@ pub struct NpcStats {
 #[derive(Debug, Deserialize)]
 pub struct NpcDefinition {
     pub name: String,
-    pub asset: String,
     pub description: String,
 
     #[serde(default)]

@@ -166,7 +166,6 @@ items:
 npcs:
   merchant:
     name: "Shop Keeper"
-    asset: "pnj_hood"
     description: "A friendly merchant eager to trade."
     dialogue: ["Welcome to my shop!", "What can I get for you today?"]
     stats:
@@ -179,7 +178,6 @@ npcs:
 
   priest:
     name: "Healing Bob"
-    asset: "pnj_priest"
     description: "A healing priest. Will cure you"
     dialogue: ["Every chem for every need.", "Where does it hurt ?"]
     stats:
@@ -188,7 +186,6 @@ npcs:
   
   prisoner:
     name: "Michel"
-    asset: "pnj_prisoner"
     description: "A starved man in a cage."
     dialogue: ["Hey adventurer, come here", "I'm starved please help me !"]
     stats:
@@ -198,7 +195,6 @@ npcs:
 
   old_man:
     name: "The Man Who Know"
-    asset: "pnj_old_man"
     description: "An old man who looks like he knows."
     dialogue: ["Hey, I was expecting you !", "Welcome to the dungeon !", "Mmmmmh you don't look as i wanted", "Let me work now"]
     stats:
@@ -208,7 +204,6 @@ npcs:
 
   knight:
     name: "The Keeper"
-    asset: "pnj_knight"
     description: "A strong knight"
     dialogue: ["Please help me slain this orc, so i can go back to the entrance !", "I used to be an adventurer like you, then I took an arrow in the knee."]
     stats:
@@ -218,7 +213,6 @@ npcs:
 
   cat:
     name: "cat"
-    asset: "pnj_cat"
     description: "Is that really a cat ?"
     dialogue: ["MEW", "mew", "Mew", "meeeeeeeew", "How did i get here ?", "MIAAAAAAAAOUUUUUUUUUUU", "PRRRRRRRRRRRRR"]
     stats:
@@ -227,7 +221,6 @@ npcs:
 
   rock:
     name: "cogneur"
-    asset: "pnj_rock_hitter"
     description: "A big rock with strong arms and two legs."
     stats:
         hp: 300
@@ -237,7 +230,6 @@ npcs:
 
   orc:
     name: "benoits"
-    asset: "pnj_orc"
     description: "A two headed orc, only dressed with a calsif"
     stats:
         hp: 100
@@ -247,7 +239,6 @@ npcs:
 
   skull:
     name: "soul"
-    asset: "pnj_skull"
     description: "A soul of a forgotten person"
     stats:
         hp: 1
@@ -256,7 +247,6 @@ npcs:
 
   zombie:
     name: "Zombie"
-    asset: "pnj_zombie"
     description: "A terrifying zombie, discovering the sensation of hunger looking at you."
     stats:
       hp: 10
@@ -267,7 +257,6 @@ npcs:
 
   vampire:
     name: "Vlad"
-    asset: "pnj_vampire"
     description: "A weird vampire, with a large coat"
     stats:
       hp: 500
@@ -276,7 +265,6 @@ npcs:
 
   nacked_man:
     name: "Rodolph"
-    asset: "pnj_nacked"
     description: "A regular human, if you forget that he has absolutly no clothes."
     stats:
       hp: 5
@@ -286,7 +274,6 @@ npcs:
 
   creator:
     name: "The Man Who Creates"
-    asset: "pnj_god"
     description: "A floating three eyed man, builder and breather of all life"
     stats:
       hp: 2147483647
@@ -296,7 +283,6 @@ npcs:
 
   death:
     name: "Death"
-    asset: "pnj_death"
     description: "A squeleton with a scythe"
     stats:
       hp: 1
