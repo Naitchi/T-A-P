@@ -75,7 +75,7 @@ pub struct Entity {
     hp: i32,
     hp_max: i32,
     dialogue_following: HashMap<String, usize>,
-    active_quests: HashMap<String, String>,
+    active_quests: HashMap<String, (String, String)>,
     finished_quests: HashMap<String, String>,
 }
 
@@ -105,7 +105,12 @@ impl Entity {
         }
     }
 
-    pub fn add_quest(&mut self, quest_id: String, quest_giver: String) -> String {
+    pub fn add_quest(
+        &mut self,
+        quest_id: String,
+        quest_giver: String,
+        quest_description: String,
+    ) -> String {
         if self.active_quests.contains_key(&quest_id)
             || self.finished_quests.contains_key(&quest_id)
         {
@@ -113,18 +118,18 @@ impl Entity {
         }
 
         self.active_quests
-            .insert(quest_id.clone(), quest_giver.clone());
+            .insert(quest_id.clone(), (quest_giver.clone(), quest_description));
         format!("Quest {} is added to your quest journal", quest_id)
     }
 
     pub fn finish_quest(&mut self, quest_id: &str) {
-        if let Some(quest_name) = self.active_quests.remove(quest_id) {
+        if let Some((quest_name, _)) = self.active_quests.remove(quest_id) {
             self.finished_quests
                 .insert(quest_id.to_string(), quest_name);
         }
     }
 
-    pub fn get_active_quests(&self) -> HashMap<String, String> {
+    pub fn get_active_quests(&self) -> HashMap<String, (String, String)> {
         self.active_quests.clone()
     }
 
