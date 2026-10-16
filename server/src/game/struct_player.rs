@@ -69,7 +69,6 @@ pub struct Entity {
     location: String,
     location_id: String,
     coord: (f32, f32),
-    flip: bool,
     playable: bool,
     in_fight: bool,
     dialogues: Vec<String>,
@@ -93,7 +92,6 @@ impl Entity {
             location: spawn_name,
             location_id,
             coord,
-            flip: false,
             playable,
             in_fight: false,
             dialogues: vec![],
@@ -152,10 +150,6 @@ impl Entity {
         self.coord
     }
 
-    pub fn get_flip(&self) -> bool {
-        self.flip
-    }
-
     pub fn add_inventory(&mut self, cost: u32, name: String) {
         self.inventory.add_item(cost, name);
     }
@@ -201,14 +195,8 @@ impl Entity {
         let (x2, y2) = match movement {
             "N" => (0.0, -0.1),
             "S" => (0.0, 0.1),
-            "E" => {
-                self.flip = false;
-                (0.1, 0.0)
-            }
-            "W" => {
-                self.flip = true;
-                (-0.1, 0.0)
-            }
+            "E" => (0.1, 0.0),
+            "W" => (-0.1, 0.0),
             _ => (0.0, 0.0),
         };
         self.coord.0 += x2;

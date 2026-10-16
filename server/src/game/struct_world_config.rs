@@ -10,6 +10,7 @@ pub struct WorldDefinition {
 pub struct SpawnConfig {
     pub npc_type: String,
     pub count: usize,
+    pub coord: (usize, usize),
 }
 
 #[derive(Debug, Deserialize)]
