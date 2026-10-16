@@ -83,8 +83,10 @@ impl App {
         let pnj = ["test".to_string()];
 
         if !name.is_empty() {
-            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-            self.log(&format!("{}: Hello Wanderer and the world.", name[0]));
+            if let Err(e) = send_command_to_serv(&mut self.writer, &format!("TALK {}", name[0])) {
+                self.log(&e);
+            }
+            self.reset_select_options();
         } else if !pnj.is_empty() {
             self.show_select = true;
             self.select_options = pnj.to_vec();
@@ -106,11 +108,12 @@ impl App {
         ];
 
         if !direction.is_empty() {
-            // TODO faire la demande au serveur pour pouvoir bouger dans cette direction et si tout s'est bien passe on affiche le message
-            self.log(&format!(
-                "MOVE: You walk to the {} and arrive into a new room.",
-                direction[0]
-            ));
+            if let Err(e) =
+                send_command_to_serv(&mut self.writer, &format!("MOVE {}", direction[0]))
+            {
+                self.log(&e);
+            }
+            self.reset_select_options();
         } else if !directions.is_empty() {
             self.show_select = true;
             self.select_options = directions.to_vec();
@@ -131,8 +134,12 @@ impl App {
 
         if !args.is_empty() {
             if args.len() > 1 {
-                // TODO faire la demande au serveur pour pouvoir bouger dans cette direction et si tout s'est bien passe on affiche le message
-                self.log(&format!("[{}] Username: {}", args[0], args[1]));
+                if let Err(e) =
+                    send_command_to_serv(&mut self.writer, &format!("CHAT {} {}", args[0], args[1]))
+                {
+                    self.log(&e);
+                }
+                self.reset_select_options();
             } else {
                 self.show_input = true;
                 self.title_input = " Enter your message: ".to_string();
@@ -158,7 +165,11 @@ impl App {
         ];
 
         if !item.is_empty() {
-            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+            if let Err(e) = send_command_to_serv(&mut self.writer, &format!("TAKE {}", item[0])) {
+                self.log(&e);
+            }
+            self.reset_select_options();
+
             self.log(&format!("Take: You took {}.", item[0]));
         } else if !items.is_empty() {
             self.show_select = true;
@@ -196,14 +207,10 @@ impl App {
     }
 
     pub fn fn_who(&mut self) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur) et les traites pour avoir un affichage cool
-        // Pour l'instant utilisation de donnees en dur
-        let players_nb = 5;
-
-        self.log(&format!(
-            "WHO: You look around you and see {} players.",
-            players_nb,
-        ));
+        match send_command_to_serv(&mut self.writer, "WHO") {
+            Ok(_) => return,
+            Err(e) => self.log(&e),
+        }
     }
 
     pub fn fn_connect(&mut self, username: String) {
@@ -226,7 +233,7 @@ impl App {
                     self.log(&e);
                     return;
                 }
-                self.connected = true; // TODO pour l'instant je le mets la mais apres il faudra traiter les events et si on voit le OK hello proto=1 on le passe a true
+                self.connected = true; // TODO pour l'instant je le mets la mais apres il faudra traiter les events et si on voit le  {"Response":{"Ok":"Success"}} on le passe a true et on reset
                 self.reset_select_options();
             }
         }
