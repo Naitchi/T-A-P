@@ -111,10 +111,11 @@ impl Entity {
         quest_giver: String,
         quest_description: String,
     ) -> String {
-        if self.active_quests.contains_key(&quest_id)
-            || self.finished_quests.contains_key(&quest_id)
-        {
-            return format!("Quest {} is no more available", quest_id);
+        if self.active_quests.contains_key(&quest_id) {
+            return format!("You already have the quest {}", quest_id);
+        }
+        if self.finished_quests.contains_key(&quest_id) {
+            return format!("You already finished the quest {}", quest_id);
         }
 
         self.active_quests
