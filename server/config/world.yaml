@@ -29,22 +29,16 @@ world:
       spawns:
         - npc_type: "merchant"
           count: 1
-          coord: [1, 1]
         - npc_type: "priest"
           count: 1
-          coord: [1, 7]
         - npc_type: "old_man"
           count: 1
-          coord: [5, 16]
         - npc_type: "cat"
           count: 1
-          coord: [4, 32]
         - npc_type: "skull"
           count: 1
-          coord: [4, 16]
         - npc_type: "death"
           count: 1
-          coord: [1, 16]
 
 
     room_1:
@@ -74,13 +68,10 @@ world:
       spawns:
         - npc_type: "zombie"
           count: 2
-          coord: [1, 1]
         - npc_type: "knight"
           count: 1
-          coord: [6, 4]
         - npc_type: "orc"
           count: 1
-          coord: [6, 10]
 
     room_2:
       name: "test2"
@@ -104,16 +95,12 @@ world:
       spawns:
         - npc_type: "prisoner"
           count: 1
-          coord: [12, 8]
         - npc_type: "rock"
           count: 1
-          coord: [1, 1]
         - npc_type: "vampire"
           count: 1
-          coord: [1, 7]
         - npc_type: "nacked_man"
           count: 1
-          coord: [1, 11]
 
 items:
   gold:
