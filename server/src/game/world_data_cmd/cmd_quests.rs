@@ -1,4 +1,3 @@
-use super::super::struct_player::Entity;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use shared::protocol::CommandValue;
