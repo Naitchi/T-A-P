@@ -15,6 +15,7 @@ impl WorldData {
         println!("{}", format!("{:?}", command.parameters));
         let result = match command.parameters[0].as_str() {
             "CREATE" => self.cmd_group_create(command),
+            "INVIT" => self.cmd_group_invit(command),
             _ => Err("Error command unknown ".to_string())
         };
         match result {
@@ -22,6 +23,29 @@ impl WorldData {
             Err(message) => Err(message)
         }
 
+    }
+
+    fn cmd_group_invit(
+        &mut self,
+        command: &Command
+    ) -> Result<CommandValue, String> {
+        if command.parameters.len() != 2 {
+            return Err("Invalid argument for command GROUP INVIT".to_string());
+        }
+        if self.players_state.get(&command.username).is_none() {
+            return Err("Player are not in group".to_string())
+        }
+        if let Some(target) = self.players_state.get(&command.parameters[1]) {
+            if let Some(group) = target.get_group().as_ref() {
+                return Err(format!("Err target already in a group: {}", group))
+            }
+            else {
+                return Ok(Success)
+            }
+        }
+        else {
+            return Err("Target unknown".to_string())
+        }
     }
 
     fn cmd_group_create(

@@ -36,6 +36,10 @@ impl ClientConnections {
         Ok(())
     }
 
+    pub fn get_tx(&self, name: &str) -> Option<&Sender<String>> {
+        self.connections.get(name)
+    }
+
     pub fn handle_command(
         &mut self,
         mut command: Command,
