@@ -12,34 +12,41 @@ impl WorldData {
         if command.parameters.len() < 2 || command.parameters.len() > 3 {
             return Err("Invalid argument for command GROUP".to_string());
         }
-        let result = match command.parameters[1].as_str() {
+        println!("{}", format!("{:?}", command.parameters));
+        let result = match command.parameters[0].as_str() {
             "CREATE" => self.cmd_group_create(command),
             _ => Err("Error command unknown ".to_string())
         };
-        return Ok(CommandValue::Success)
-        // let object = command.parameters[0].clone();
-        // let player: &mut Entity = self.players_state.get_mut(&command.username).unwrap();
-        // let room: &mut LocationConfig = self
-        //     .world_config
-        //     .world
-        //     .locations
-        //     .get_mut(&player.get_location_id())
-        //     .unwrap();
-        // player.drop_inventory(object.clone());
-        // room.items.push(object);
-        // return Ok(CommandValue::Success);
+        match result {
+            Ok(result) => Ok(result),
+            Err(message) => Err(message)
+        }
+
     }
 
     fn cmd_group_create(
         &mut self,
         command: &Command
     ) -> Result<CommandValue, String> {
-        if command.parameters.len() != 3 {
+        if command.parameters.len() != 2 {
             return Err("Invalid argument for command GROUP CREATE".to_string());
         }
-        let group_name = command.parameters[2].clone();
+        let mut lst_members = Vec::new();
+        lst_members.push(command.username.clone());
+        let group_name = command.parameters[1].clone();
         if self.lst_group.keys().any(|k|*k == group_name) {
             return Err("Err groupe name already exist.".to_string())
+        }
+        if let Some(player) = self.players_state.get_mut(&command.username) {
+            println!("Groupe avant : {:?}", player.get_group());
+            if let Some(group) = player.get_group().as_ref() {
+                return Err(format!("Err player already in a group {}", group))
+            }
+            else {
+                player.set_group(group_name.as_ref());
+                println!("Groupe après : {:?}", player.get_group());
+                self.lst_group.insert(group_name, lst_members);
+            }
         }
         return Ok(Success);
     }

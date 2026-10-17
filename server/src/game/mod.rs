@@ -5,4 +5,3 @@ pub mod struct_world_data;
 pub mod struct_world_config;
 pub mod config_loader;
 pub mod world_data_cmd;
-pub mod struct_group;
