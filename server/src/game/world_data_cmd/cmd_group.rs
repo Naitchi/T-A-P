@@ -1,8 +1,6 @@
-use super::super::struct_player::Entity;
-use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
+use super::super::struct_group::Group;
 use shared::protocol::CommandValue::{self, Success};
-use shared::protocol::EventResponse;
 use crate::protocol::struct_commands::Command;
 
 impl WorldData {
@@ -26,65 +24,51 @@ impl WorldData {
 
     }
 
-    fn cmd_group_invit(
+    pub fn cmd_group_join(
+        &mut self,
+        command: &Command
+    ) -> Result<CommandValue, String> {
+        if command.parameters.len() != 2 {
+            return Err("Invalid argument for command GROUP JOIN\n".to_string());
+        }
+        let player = self.players_state.get_mut(&command.username).ok_or("Err username unknown\n")?;
+        let group_name = command.parameters[1];
+        let group = self.groups_state.get_mut(&group_name).ok_or("Err group name unknown\n")?;
+        let invitations = group.invitations.as_ref();
+        if !group.invitations.contains(&player.get_name()) {
+            return Err("Err you are not invited in the group\n".to_string())
+        }
+        else {
+            player.set_group(&group_name);
+            group.invitations.remove(index)
+        }
+        
+    }
+
+    pub fn cmd_group_invit(
         &mut self,
         command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 2 {
             return Err("Invalid argument for command GROUP INVIT".to_string());
         }
-        let mut group_exist = false;
-        let mut target_group_exist = true;
-        match self.players_state.get(&command.username) {
-            Some(player) => {
-                if let Some(group_name) = player.get_group() {
-                    if let Some(target) = self.players_state.get(&command.parameters[1]) {
-                        if let Some(group) = target.get_group().as_ref() {
-                            return Err("Err target already in a group".to_string())
-                        }
-                        else {
-                            let group_name
-                            let invit = EventResponse::GroupInvit {
-                                group_name: group_name,
-                                from_name: player.get_name(),
-                                to_name: target.get_name(),
-                                accepted: false
-                            };
-                            return Ok(invit)
-                        }
-                    }
-                    else {
-                        return Err("Err target unknown".to_string())
-                    }
-                }
-                else {
-                    return Err("Err you are not in a group".to_string())
-                }
-            }
-            None => {
-                return Err("Err command.username unknown".to_string())
-            }
+        let target = self.players_state.get(&command.parameters[1]).ok_or("Err target unknown\n")?;
+        let player = self.players_state.get(&command.username).ok_or("Err username unknown\n")?;
+        println!("{}",format!("{:#?}", target.get_group()));
+        let group_name = player.get_group().ok_or("Err you are not in a group\n")?;
+        let target_group = target.get_group();
+        if target_group.is_none() {
+            let group = self.groups_state.get_mut(group_name).ok_or("Err group unknown.\n").unwrap();
+            group.invitations.push(target.get_name());
+            return Ok(CommandValue::GroupInvitValue("OK\n".to_string()))
         }
-        // if let Some(target) = self.players_state.get(&command.parameters[1]) {
-        //     if let Some(group) = target.get_group().as_ref() {
-        //         return Err(format!("Err target already in a group: {}", group))
-        //     }
-        //     else {
-        //         let Invitation = EventResponse::GroupInvit {
-        //             group_name: player.,
-        //             from_name: (),
-        //             to_name: (),
-        //             accepted: false
-        //         };
-        //         return Ok(Success)
-        //     }
-        // }
-        // else {
-        //     return Err("Target unknown".to_string())
-        // }
+        else {
+            return Err("Err target are already in a group\n".to_string())
+        }
+
     }
 
-    fn cmd_group_create(
+    pub fn cmd_group_create(
         &mut self,
         command: &Command
     ) -> Result<CommandValue, String> {
@@ -94,20 +78,24 @@ impl WorldData {
         let mut lst_members = Vec::new();
         lst_members.push(command.username.clone());
         let group_name = command.parameters[1].clone();
-        if self.lst_group.keys().any(|k|*k == group_name) {
+        if self.groups_state.keys().any(|k|*k == group_name) {
             return Err("Err groupe name already exist.".to_string())
         }
         if let Some(player) = self.players_state.get_mut(&command.username) {
-            println!("Groupe avant : {:?}", player.get_group());
             if let Some(group) = player.get_group().as_ref() {
                 return Err(format!("Err player already in a group {}", group))
             }
             else {
                 player.set_group(group_name.as_ref());
-                println!("Groupe après : {:?}", player.get_group());
-                self.lst_group.insert(group_name, lst_members);
+                let group = Group {
+                    group_name: group_name.clone(),
+                    leader: command.username.clone(),
+                    members: lst_members,
+                    invitations: Vec::new()
+                };
+                self.groups_state.insert(group_name.clone(), group);
             }
         }
-        return Ok(Success);
+        return Ok(CommandValue::GroupCreateValue(format!("OK group={}", group_name)));
     }
 }

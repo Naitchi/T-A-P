@@ -26,6 +26,10 @@ pub enum CommandValue {
     MoveValue(Vec<String>), //seed map
     InventoryValue(Vec<(String, u32, u32)>),
     TalkValue(String, String),
+    GroupCreateValue(String),
+    GroupInvitValue(String),
+    GroupJoinValue(String),
+    GroupLeaveValue(String)
 }
 
 #[derive(Debug, Serialize)]
