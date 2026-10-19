@@ -1,5 +1,8 @@
+use std::collections::HashMap;
+use std::hash::Hash;
 // use std::fs::read;
 use std::io::{BufRead, BufReader, Error, Write};
+use std::ops::ControlFlow::Continue;
 use std::result::Result;
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
@@ -8,12 +11,13 @@ use std::sync::mpsc;
 
 // use serde::de::value::Error;
 
-use shared::protocol::{CommandResult};
-
+use shared::protocol::{CommandResult, CommandValue};
+use super::handle_event;
 use crate::game::config_loader::load_world_config;
 use crate::game::struct_world_config::WorldConfig;
 use crate::game::struct_world_data::{WorldData};
 use crate::network::struct_client_connections::{ClientConnections};
+use crate::protocol::encoder::encode;
 use crate::protocol::struct_commands::CommandType;
 use crate::protocol::decoder::{decode};
 
@@ -95,7 +99,10 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
             }
         if command.command_type == CommandType::Connect
             && is_connect {
-                let result = CommandResult::Err(format!("You are already connected as {:#?}", username));
+                // let result = CommandResult::Err(format!("You are already connected as {:#?}", username));
+                let result = 
+                CommandValue::GameError(
+                        "ERR 902 ALREADY_CONNECTED\n".to_string());
                 let connections = client_connections
                 .lock()
                 .map_err(|_| Error::other("Error mutex connections"))?;
@@ -103,25 +110,55 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 continue;
             }
 
-        let result = {
+        let result: Result<(CommandResult, Option<shared::protocol::ServerEvent>), String> = {
             let mut world = world_data.lock().map_err(|_| {
                 std::io::Error::other("Error mutex world")
             })?;
             world.handle_command(&mut command)
         };
+// handle result event .rs
+        let (cmd_result, event_result) = match result {
+            Ok((cmd_result, event_result)) => (cmd_result, event_result),
+            Err(err) => {
+                println!("{}",err);
+                continue;
+            }
+        };
+        // handle connect quit with client connections
         if [CommandType::Connect, CommandType::Quit].contains(&command.command_type) {
-            if matches!(result, CommandResult::Ok(_)) {
+            if matches!(cmd_result, CommandResult::Ok(_)) {
                 let mut connection = client_connections
                 .lock()
                 .map_err(|_| Error::other("Error mutex connection".to_string()))?;
-                let _ = connection.handle_command(command.clone(), &mut is_connect, tx.clone(), &mut username, &mut quit);
+                let _ = connection.handle_connect_quit(command.clone(), &mut is_connect, tx.clone(), &mut username, &mut quit);
             }
 
         }
-        let to_send = result.create_serv_message();
-        let mut message = serde_json::to_string(&to_send)?;
-        message.push('\n');
-        let _ = tx.send(message);
+        // handle cmd result 
+        match cmd_result {
+            CommandResult::Ok(cmd_value) => {
+                let message = encode(cmd_value);
+                match message {
+                    Ok(to_send) => {
+                        let _ = tx.send(to_send);
+                    },
+                    Err(error) => {
+                        println!("{}", error);
+                        continue;
+                    }
+                }
+            }
+            CommandResult::Err(error) => {
+                println!("{}", error);
+                continue;
+            }
+        }
+        // handle event result
+        if let Some(event) = event_result {
+
+        }
+// end handle result event .rs
+
         if quit {
             break;
         }
@@ -130,3 +167,4 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
 
     Ok(())
 }
+

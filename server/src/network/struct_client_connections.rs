@@ -1,9 +1,9 @@
 use std::{collections::HashMap, sync::mpsc};
 use std::sync::mpsc::Sender;
 
-use shared::protocol::CommandResult;
+use shared::protocol::{CommandResult, CommandValue};
 use crate::protocol::struct_commands::{Command, CommandType};
-
+use crate::protocol::encoder::encode;
 
 pub struct ClientConnections {
     connections: HashMap<String, Sender<String>>,
@@ -22,12 +22,10 @@ impl ClientConnections {
         self.connections.remove(&username);
     }
 
-    pub fn send_message(&self, username: &String, result: CommandResult) -> Result<(), Box<dyn std::error::Error>>  {
-        let to_send = result.create_serv_message();
-        let mut message: String = serde_json::to_string(&to_send)?;
-        message.push('\n');
+    pub fn send_message(&self, username: &String, value: CommandValue) -> Result<(), String>  {
+        let to_send = encode(value)?;
         if self.connections.contains_key(username) {
-            let _ = self.connections.get(username).unwrap().send(message);
+            let _ = self.connections.get(username).unwrap().send(to_send);
         }
         Ok(())
     }
@@ -36,7 +34,7 @@ impl ClientConnections {
     //     self.connections.get(name)
     // }
 
-    pub fn handle_command(
+    pub fn handle_connect_quit(
         &mut self,
         mut command: Command,
         is_connect: &mut bool,

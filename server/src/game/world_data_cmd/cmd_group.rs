@@ -9,7 +9,7 @@ impl WorldData {
         command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() < 1 || command.parameters.len() > 3 {
-            return Err("Invalid argument for command GROUP".to_string());
+            return Ok(CommandValue::GameError("Invalid argument for command GROUP\n".to_string()));
         }
         println!("{}", format!("{:?}", command.parameters));
         let result = match command.parameters[0].as_str() {
@@ -31,7 +31,7 @@ impl WorldData {
         command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 1 {
-            return Err("Invalid argument for command GROUP LEAVE".to_string());
+            return Ok(CommandValue::GameError("Invalid argument for command GROUP LEAVE\n".to_string()));
         }
         let player = self.players_state.get_mut(&command.username).ok_or("Err username unknown\n")?;
         let group_name = player.get_group().ok_or("Err you are not in a group\n")?;
@@ -49,7 +49,7 @@ impl WorldData {
         command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 2 {
-            return Err("Invalid argument for command GROUP JOIN\n".to_string());
+            return Ok(CommandValue::GameError("Invalid argument for command GROUP JOIN\n".to_string()));
         }
         let player = self.players_state.get_mut(&command.username).ok_or("Err username unknown\n")?;
         let group_name = command.parameters[1].clone();
@@ -67,7 +67,7 @@ impl WorldData {
         command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 2 {
-            return Err("Invalid argument for command GROUP INVIT".to_string());
+            return Ok(CommandValue::GameError("Invalid argument for command GROUP INVIT\n".to_string()));
         }
         let target = self.players_state.get(&command.parameters[1]).ok_or("Err target unknown\n")?;
         let player = self.players_state.get(&command.username).ok_or("Err username unknown\n")?;
@@ -89,7 +89,7 @@ impl WorldData {
         command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 2 {
-            return Err("Invalid argument for command GROUP CREATE".to_string());
+            return Ok(CommandValue::GameError("Invalid argument for command GROUP CREATE\n".to_string()));
         }
         let mut lst_members = Vec::new();
         lst_members.push(command.username.clone());

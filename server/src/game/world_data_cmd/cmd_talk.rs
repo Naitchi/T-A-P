@@ -31,9 +31,9 @@ impl WorldData {
         if !in_room {
             return Err(format!("Error entity {} not in room\n", pnj_id));
         }
-        return Ok(CommandValue::TalkValue(
+        return Ok(CommandValue::TalkValue((
             pnj_entity.get_name(),
             pnj_behaviour(pnj_entity, entity_player),
-        ));
+        )))
     }
 }

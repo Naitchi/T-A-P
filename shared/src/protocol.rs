@@ -7,7 +7,6 @@ pub enum ClientMessage {
     Look,
     Move { x: i32, y: i32 },
     Attack { target: String },
-    GroupInvitAnswer(EventResponse)
 }
 
 // Messages envoyés par le serveur
@@ -28,16 +27,19 @@ pub enum ServerMessage {
 #[derive(Debug, Serialize)]
 pub enum CommandValue {
     GameError(String),
-    ConnectValue(String),
+    ConnectValue,
     // Error(String),
     LookValue(Room),
     MoveValue(Vec<String>), //seed map
     InventoryValue(Vec<(String, u32, u32)>),
     TalkValue((String, String)),
+    TakeValue(String),
+    DropValue(String),
     GroupCreateValue(String),
     GroupInvitValue(String),
     GroupJoinValue(String),
-    GroupLeaveValue(String)
+    GroupLeaveValue(String),
+    QuitValue,
 }
 
 #[derive(Debug, Serialize)]
@@ -46,20 +48,12 @@ pub enum CommandResult {
     Err(String),
 }
 
-#[derive(Serialize)]
-pub enum EventResponse {
-    GroupInvit {
-        group_name: String,
-        from_name: String,
-        to_name: String,
-        accepted: bool
-    }
-}
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
 pub enum ServerEvent {
-    PlayerJoined {
+    PlayerEnterRoom {
         name: String,
+        room_name: String
     },
 
     PlayerMoved {
@@ -68,8 +62,9 @@ pub enum ServerEvent {
         to: (i32, i32),
     },
 
-    PlayerLeft {
+    PlayerLeftRoom {
         name: String,
+        room_name: String
     },
 
     PlayerAttacked {
@@ -77,7 +72,11 @@ pub enum ServerEvent {
         target: String,
     },
 
-    EventResponse,
+    GroupInvit {
+        group_name: String,
+        from_name: String,
+        to_name: String,
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]

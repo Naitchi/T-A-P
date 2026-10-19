@@ -10,7 +10,7 @@ impl WorldData {
         command: &Command
     ) -> Result<CommandValue, String> {
         if command.parameters.len() != 1 {
-            return Err("Invalid argument for command TAKE".to_string());
+            return Ok(CommandValue::GameError("Invalid argument for command TAKE".to_string()));
         }
         let object = command.parameters[0].clone();
         let player: &mut Entity = self.players_state.get_mut(&command.username).unwrap();
@@ -21,7 +21,7 @@ impl WorldData {
             .get_mut(&player.get_location_id())
             .unwrap();
         player.drop_inventory(object.clone());
-        room.items.push(object);
-        return Ok(CommandValue::Success);
+        room.items.push(object.clone());
+        return Ok(CommandValue::DropValue(object));
     }
 }

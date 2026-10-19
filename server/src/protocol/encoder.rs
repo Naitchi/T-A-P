@@ -1,26 +1,41 @@
-use shared::protocol::{CommandResult, CommandValue::{self, MoveValue}, ConnectValue, Room};
-use crate::protocol::struct_commands::Command;
+use shared::protocol::{CommandValue, Room};
 use std::result::Result;
 
 // note: Traiter les Err() CommandResult en amont et envoyer seulement les Ok(CommandValue)
 //      a encode.
-fn encode(cmd_value: CommandValue) -> Result<String, String> {
+pub fn encode(cmd_value: CommandValue) -> Result<String, String> {
     let message = match cmd_value {
-        CommandValue::ConnectValue(value) => encode_connect(value),
+        CommandValue::ConnectValue => Ok("OK connected\n".to_string()),
         CommandValue::LookValue(value) => encode_look(value),
         CommandValue::MoveValue(value) => encode_move(value),
         CommandValue::InventoryValue(value) => encode_inventory(value),
         CommandValue::TalkValue(value) => encode_talk(value),
         CommandValue::GroupCreateValue(value) => encode_group_a(value),
-        CommandValue::GroupInvitValue(value) => encode_group_b(value),
+        CommandValue::GroupInvitValue(value) => Ok(value),
         CommandValue::GroupJoinValue(value) => encode_group_a(value),
-        CommandValue::GroupLeaveValue(value) => encode_group_b(value),
-        _ => Err("Err command value unknown".to_string())
+        CommandValue::GroupLeaveValue(value) => Ok(value),
+        CommandValue::TakeValue(value) => encode_take(value),
+        CommandValue::DropValue(value) => encode_drop(value),
+        CommandValue::QuitValue => Ok("OK bye\n".to_string()),
+        CommandValue::GameError(value) => Ok(value),
+        // _ => Err("Err command value unknown".to_string())
     };
     match message {
         Ok(msg) => return Ok(msg),
         Err(error) => return Err(error)
     }
+}
+
+fn encode_drop(value: String) -> Result<String, String> {
+    let mut message = "OK dropped=".to_string();
+    message = message + &value + "\n";
+    return Ok(message)
+}
+
+fn encode_take(value: String) -> Result<String, String> {
+    let mut message = "OK taken=".to_string();
+    message = message + &value;
+    return Ok(message)
 }
 
 fn encode_group_b(value: String) -> Result<String, String> {
@@ -66,7 +81,7 @@ fn encode_look(value: Room) -> Result<String, String> {
     return Ok(message)
 }
 
-fn encode_connect(value: String) -> Result<String, String> {
-    return Ok(value)
+fn encode_connect() -> Result<String, String> {
+    return Ok("OK connected\n".to_string())
 }
 

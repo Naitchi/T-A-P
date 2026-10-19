@@ -38,8 +38,8 @@ impl WorldData {
             let text = format!("{} is not obtainable", object);
             return Err(text);
         };
-        player.add_inventory(item_definition.cost, object);
+        player.add_inventory(item_definition.cost, object.clone());
         room.items.remove(index_item as usize);
-        return Ok(CommandValue::Success);
+        return Ok(CommandValue::TakeValue(object));
     }
 }

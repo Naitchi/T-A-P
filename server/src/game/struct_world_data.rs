@@ -1,6 +1,6 @@
 // use shared::protocol::Position;
 
-use shared::protocol::{CommandResult, CommandValue};
+use shared::protocol::{CommandResult, CommandValue, ServerEvent};
 
 use super::struct_player::Entity;
 use super::struct_world_config::WorldConfig;
@@ -74,7 +74,8 @@ impl WorldData {
     //     self.players_state.get(name)
     // }
 
-    pub fn handle_command(&mut self, command: &mut Command) -> CommandResult {
+    // return (CommandResult, Vec<Evt>)
+    pub fn handle_command(&mut self, command: &mut Command) -> Result<(CommandResult, Option<ServerEvent>), String> {
         // let name = command.username.unwrap().clone();
         let result: Result<CommandValue, String> = match command.command_type {
             CommandType::Connect => self.cmd_connect(command),
