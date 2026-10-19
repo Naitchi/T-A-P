@@ -1,0 +1,72 @@
+use shared::protocol::{CommandResult, CommandValue::{self, MoveValue}, ConnectValue, Room};
+use crate::protocol::struct_commands::Command;
+use std::result::Result;
+
+// note: Traiter les Err() CommandResult en amont et envoyer seulement les Ok(CommandValue)
+//      a encode.
+fn encode(cmd_value: CommandValue) -> Result<String, String> {
+    let message = match cmd_value {
+        CommandValue::ConnectValue(value) => encode_connect(value),
+        CommandValue::LookValue(value) => encode_look(value),
+        CommandValue::MoveValue(value) => encode_move(value),
+        CommandValue::InventoryValue(value) => encode_inventory(value),
+        CommandValue::TalkValue(value) => encode_talk(value),
+        CommandValue::GroupCreateValue(value) => encode_group_a(value),
+        CommandValue::GroupInvitValue(value) => encode_group_b(value),
+        CommandValue::GroupJoinValue(value) => encode_group_a(value),
+        CommandValue::GroupLeaveValue(value) => encode_group_b(value),
+        _ => Err("Err command value unknown".to_string())
+    };
+    match message {
+        Ok(msg) => return Ok(msg),
+        Err(error) => return Err(error)
+    }
+}
+
+fn encode_group_b(value: String) -> Result<String, String> {
+    return Ok(value)
+}
+
+fn encode_group_a(value: String) -> Result<String, String> {
+    let mut message = "OK group=".to_string();
+    message = message + &value + "\n";
+    return Ok(message)
+}
+
+fn encode_talk(value: (String, String)) -> Result<String, String> {
+    let mut message = "OK ".to_string();
+    let talk = serde_json::to_string(&value)
+            .map_err(|e| e.to_string())?;
+    message = message + &talk + "\n";
+    return Ok(message)
+}
+
+fn encode_inventory(value: Vec<(String, u32, u32)>) -> Result<String, String>{
+    let mut message = "OK ".to_string();
+    let inventory = serde_json::to_string(&value)
+            .map_err(|e| e.to_string())?;
+    message = message + &inventory + "\n";
+    return Ok(message)
+}
+
+fn encode_move(value: Vec<String>) -> Result<String, String> {
+    let mut message = "OK room=".to_string();
+    let room = serde_json::to_string(&value)
+            .map_err(|e| e.to_string())?;
+    message = message + &room;
+    message = message + "\n";
+    return Ok(message)
+}
+
+fn encode_look(value: Room) -> Result<String, String> {
+    let mut message = "OK ".to_string();
+    let room_json = serde_json::to_string(&value)
+    .map_err(|e| e.to_string())?;
+    message = message + &room_json + "\n";
+    return Ok(message)
+}
+
+fn encode_connect(value: String) -> Result<String, String> {
+    return Ok(value)
+}
+

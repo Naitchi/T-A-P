@@ -1,6 +1,6 @@
 use serde::Serialize;
 use std::collections::HashMap;
-
+use std::result::Result;
 // Messages envoyés par le client
 pub enum ClientMessage {
     Connect(String),
@@ -18,14 +18,22 @@ pub enum ServerMessage {
     Err(String),
 }
 
+
+// #[derive(Debug, Serialize)]
+// pub enum ConnectValue {
+//     Success,
+//     Fail(String)
+// }
+
 #[derive(Debug, Serialize)]
 pub enum CommandValue {
-    Success,
-    Error(String),
+    GameError(String),
+    ConnectValue(String),
+    // Error(String),
     LookValue(Room),
     MoveValue(Vec<String>), //seed map
     InventoryValue(Vec<(String, u32, u32)>),
-    TalkValue(String, String),
+    TalkValue((String, String)),
     GroupCreateValue(String),
     GroupInvitValue(String),
     GroupJoinValue(String),
