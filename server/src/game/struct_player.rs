@@ -257,6 +257,11 @@ impl Entity {
     }
 
     pub fn set_group(&mut self, group_name: &str) {
-        self.group = Some(group_name.to_string())
+        if group_name == "" {
+            self.group = None
+        }
+        else {
+            self.group = Some(group_name.to_string())
+        }
     }
 }

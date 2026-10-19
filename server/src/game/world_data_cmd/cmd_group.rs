@@ -1,6 +1,6 @@
 use super::super::struct_world_data::WorldData;
 use super::super::struct_group::Group;
-use shared::protocol::CommandValue::{self, Success};
+use shared::protocol::CommandValue;
 use crate::protocol::struct_commands::Command;
 
 impl WorldData {
@@ -8,13 +8,15 @@ impl WorldData {
         &mut self,
         command: &Command
     ) -> Result<CommandValue, String> {
-        if command.parameters.len() < 2 || command.parameters.len() > 3 {
+        if command.parameters.len() < 1 || command.parameters.len() > 3 {
             return Err("Invalid argument for command GROUP".to_string());
         }
         println!("{}", format!("{:?}", command.parameters));
         let result = match command.parameters[0].as_str() {
             "CREATE" => self.cmd_group_create(command),
             "INVIT" => self.cmd_group_invit(command),
+            "JOIN" => self.cmd_group_join(command),
+            "LEAVE" => self.cmd_group_leave(command),
             _ => Err("Error command unknown ".to_string())
         };
         match result {
@@ -22,6 +24,24 @@ impl WorldData {
             Err(message) => Err(message)
         }
 
+    }
+
+    pub fn cmd_group_leave(
+        &mut self,
+        command: &Command
+    ) -> Result<CommandValue, String> {
+        if command.parameters.len() != 1 {
+            return Err("Invalid argument for command GROUP LEAVE".to_string());
+        }
+        let player = self.players_state.get_mut(&command.username).ok_or("Err username unknown\n")?;
+        let group_name = player.get_group().ok_or("Err you are not in a group\n")?;
+        let group = self.groups_state.get_mut(group_name).ok_or("Err group unknown\n")?;
+        let index = group.members.iter()
+        .position(|name| *name == player.get_name())
+        .ok_or("Err you are not in a group\n")?;
+        player.set_group("");
+        group.members.remove(index);
+        return Ok(CommandValue::GroupLeaveValue("OK".to_string()))
     }
 
     pub fn cmd_group_join(
@@ -32,16 +52,14 @@ impl WorldData {
             return Err("Invalid argument for command GROUP JOIN\n".to_string());
         }
         let player = self.players_state.get_mut(&command.username).ok_or("Err username unknown\n")?;
-        let group_name = command.parameters[1];
+        let group_name = command.parameters[1].clone();
         let group = self.groups_state.get_mut(&group_name).ok_or("Err group name unknown\n")?;
-        let invitations = group.invitations.as_ref();
-        if !group.invitations.contains(&player.get_name()) {
-            return Err("Err you are not invited in the group\n".to_string())
-        }
-        else {
-            player.set_group(&group_name);
-            group.invitations.remove(index)
-        }
+        // let invitations = group.invitations;
+        let index = group.invitations.iter()
+        .position(|name| *name == player.get_name()).ok_or("Err you are not invited\n")?;
+        player.set_group(&group_name);
+        group.invitations.remove(index);
+        return Ok(CommandValue::GroupJoinValue(format!("OK group={}", group_name)))
         
     }
 
