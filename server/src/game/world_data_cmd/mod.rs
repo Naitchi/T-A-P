@@ -3,6 +3,8 @@ mod cmd_drop;
 mod cmd_inventory;
 mod cmd_look;
 mod cmd_move;
+mod cmd_quest;
+mod cmd_quests;
 mod cmd_quit;
 mod cmd_group;
 mod cmd_take;

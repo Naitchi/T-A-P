@@ -7,7 +7,7 @@ pub enum ClientMessage {
     Look,
     Move { x: i32, y: i32 },
     Attack { target: String },
-    GroupInvitAnswer(EventResponse)
+    GroupInvitAnswer(EventResponse),
 }
 
 // Messages envoyés par le serveur
@@ -26,10 +26,11 @@ pub enum CommandValue {
     MoveValue(Vec<String>), //seed map
     InventoryValue(Vec<(String, u32, u32)>),
     TalkValue(String, String),
+    QuestValue(Vec<(String, String, String)>), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
     GroupCreateValue(String),
     GroupInvitValue(String),
     GroupJoinValue(String),
-    GroupLeaveValue(String)
+    GroupLeaveValue(String),
 }
 
 #[derive(Debug, Serialize)]
@@ -44,8 +45,8 @@ pub enum EventResponse {
         group_name: String,
         from_name: String,
         to_name: String,
-        accepted: bool
-    }
+        accepted: bool,
+    },
 }
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]

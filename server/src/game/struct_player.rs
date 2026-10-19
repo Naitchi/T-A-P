@@ -1,4 +1,4 @@
-use std::{collections::HashMap, string};
+use std::{collections::HashMap, fmt::format, hash::Hash};
 
 use shared::entity_state::*;
 
@@ -69,14 +69,15 @@ pub struct Entity {
     location: String,
     location_id: String,
     coord: (f32, f32),
-    flip: bool,
     playable: bool,
     in_fight: bool,
     dialogues: Vec<String>,
     hp: i32,
     hp_max: i32,
     dialogue_following: HashMap<String, usize>,
-    group: Option<String>
+    active_quests: HashMap<String, (String, String)>,
+    finished_quests: HashMap<String, String>,
+    group: Option<String>,
 }
 
 impl Entity {
@@ -94,15 +95,45 @@ impl Entity {
             location: spawn_name,
             location_id,
             coord,
-            flip: false,
             playable,
             in_fight: false,
             dialogues: vec![],
             hp,
             hp_max: hp,
             dialogue_following: HashMap::new(),
-            group: None
+            active_quests: HashMap::new(),
+            finished_quests: HashMap::new(),
+            group: None,
         }
+    }
+
+    pub fn add_quest(
+        &mut self,
+        quest_id: String,
+        quest_giver: String,
+        quest_description: String,
+    ) -> String {
+        if self.active_quests.contains_key(&quest_id) {
+            return format!("You already have the quest {}", quest_id);
+        }
+        if self.finished_quests.contains_key(&quest_id) {
+            return format!("You already finished the quest {}", quest_id);
+        }
+
+        self.active_quests
+            .insert(quest_id.clone(), (quest_giver.clone(), quest_description));
+        format!("Quest {} is added to your quest journal", quest_id)
+    }
+
+    pub fn finish_quest(&mut self, quest_id: &str) {
+        if let Some((quest_name, _)) = self.active_quests.remove(quest_id) {
+            self.finished_quests
+                .insert(quest_id.to_string(), quest_name);
+        }
+    }
+
+    pub fn get_active_quests(&self) -> HashMap<String, (String, String)> {
+        self.active_quests.clone()
     }
 
     pub fn modif_hp(&mut self, amount: i32) -> bool {
@@ -154,10 +185,6 @@ impl Entity {
         self.coord
     }
 
-    pub fn get_flip(&self) -> bool {
-        self.flip
-    }
-
     pub fn add_inventory(&mut self, cost: u32, name: String) {
         self.inventory.add_item(cost, name);
     }
@@ -203,14 +230,8 @@ impl Entity {
         let (x2, y2) = match movement {
             "N" => (0.0, -0.1),
             "S" => (0.0, 0.1),
-            "E" => {
-                self.flip = false;
-                (0.1, 0.0)
-            }
-            "W" => {
-                self.flip = true;
-                (-0.1, 0.0)
-            }
+            "E" => (0.1, 0.0),
+            "W" => (-0.1, 0.0),
             _ => (0.0, 0.0),
         };
         self.coord.0 += x2;
@@ -259,8 +280,7 @@ impl Entity {
     pub fn set_group(&mut self, group_name: &str) {
         if group_name == "" {
             self.group = None
-        }
-        else {
+        } else {
             self.group = Some(group_name.to_string())
         }
     }
