@@ -6,10 +6,10 @@ pub fn parse_res(res: &str) -> Result<String, (String, String)> {
         Ok(data.to_string())
     } else if res.starts_with("ERR ") {
         let err_code = &res[4..7];
-        let error = &res[9..];
+        let error = &res[8..];
         Err((err_code.to_string(), error.to_string()))
     } else if res.starts_with("EVT ") {
-        let data = &res[3..];
+        let data = &res[4..];
         Ok(data.to_string())
     } else {
         Err((
