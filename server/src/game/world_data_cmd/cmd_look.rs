@@ -59,6 +59,7 @@ impl WorldData {
                 //     .unwrap()
                 //     .name
                 //     .clone();
+                let npc: String = spawn_config.npc_type.clone();
                 for _ in 0..spawn_config.count {
                     lst_npcs.push(spawn_config.npc_type.clone());
                 }

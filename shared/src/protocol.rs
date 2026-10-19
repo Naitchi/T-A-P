@@ -7,6 +7,7 @@ pub enum ClientMessage {
     Look,
     Move { x: i32, y: i32 },
     Attack { target: String },
+    GroupInvitAnswer(EventResponse),
 }
 
 // Messages envoyés par le serveur
@@ -17,24 +18,19 @@ pub enum ServerMessage {
     Err(String),
 }
 
-// Réponse du server liée a une commande client
-// #[derive(Debug, Serialize)]
-// pub enum ServerResponse {
-//     Connected,
-//     Look(Room),
-//     Moved,
-//     AttackResult(AttackResult),
-//     Error(String),
-// }
-
 #[derive(Debug, Serialize)]
 pub enum CommandValue {
     Success,
+    Error(String),
     LookValue(Room),
     MoveValue(Vec<String>), //seed map
     InventoryValue(Vec<(String, u32, u32)>),
     TalkValue(String, String),
     QuestValue(Vec<(String, String, String)>), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
+    GroupCreateValue(String),
+    GroupInvitValue(String),
+    GroupJoinValue(String),
+    GroupLeaveValue(String),
 }
 
 #[derive(Debug, Serialize)]
@@ -43,6 +39,15 @@ pub enum CommandResult {
     Err(String),
 }
 
+#[derive(Serialize)]
+pub enum EventResponse {
+    GroupInvit {
+        group_name: String,
+        from_name: String,
+        to_name: String,
+        accepted: bool,
+    },
+}
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
 pub enum ServerEvent {
@@ -64,16 +69,9 @@ pub enum ServerEvent {
         attacker: String,
         target: String,
     },
-}
 
-// Données utilisées par les messages
-// #[derive(Debug, Clone, Serialize)]
-// pub struct LookResponse {
-//     pub room: Room,
-//     pub players: Vec<String>,
-//     pub items: Vec<String>,
-//     pub npcs: Vec<String>,
-// }
+    EventResponse,
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Room {

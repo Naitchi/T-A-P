@@ -77,6 +77,7 @@ pub struct Entity {
     dialogue_following: HashMap<String, usize>,
     active_quests: HashMap<String, (String, String)>,
     finished_quests: HashMap<String, String>,
+    group: Option<String>,
 }
 
 impl Entity {
@@ -102,6 +103,7 @@ impl Entity {
             dialogue_following: HashMap::new(),
             active_quests: HashMap::new(),
             finished_quests: HashMap::new(),
+            group: None,
         }
     }
 
@@ -268,6 +270,18 @@ impl Entity {
             location: self.location.clone(),
             inventory: self.get_inventory().clone(),
             is_fighting: self.is_fighting(),
+        }
+    }
+
+    pub fn get_group(&self) -> Option<&String> {
+        self.group.as_ref()
+    }
+
+    pub fn set_group(&mut self, group_name: &str) {
+        if group_name == "" {
+            self.group = None
+        } else {
+            self.group = Some(group_name.to_string())
         }
     }
 }

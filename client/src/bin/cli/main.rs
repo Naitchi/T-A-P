@@ -1,3 +1,12 @@
-fn main() {
-    println!("Hello, world!");
+mod actions;
+mod app;
+mod input;
+mod libs;
+mod ui;
+
+use app::App;
+use std::io::Result;
+
+fn main() -> Result<()> {
+    ratatui::run(|terminal| App::default().run(terminal))
 }

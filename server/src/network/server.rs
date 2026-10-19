@@ -55,6 +55,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
     // writer stream
     let mut writer_stream = stream.try_clone()?;
 
+    // receive msg from rx and send it to TcpStream
     thread::spawn(move || {
         while let Ok(message) = rx.recv() {
             if let Err(error) = writer_stream.write_all(message.as_bytes()) {
@@ -73,6 +74,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
     let mut is_connect: bool = false;
     let mut quit: bool = false;
 
+    // read tcpstream and handle command
     for line in reader.lines() {
         let line = line?;
 

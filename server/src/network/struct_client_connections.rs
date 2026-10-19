@@ -4,10 +4,6 @@ use std::sync::mpsc::Sender;
 use shared::protocol::CommandResult;
 use crate::protocol::struct_commands::{Command, CommandType};
 
-// use crate::game::world_data::CommandResult;
-
-// use crate::network::client_connections;
-// envoyer des messages sans manipuler la connexion TCP sender.send("")
 
 pub struct ClientConnections {
     connections: HashMap<String, Sender<String>>,
@@ -35,6 +31,10 @@ impl ClientConnections {
         }
         Ok(())
     }
+
+    // pub fn get_tx(&self, name: &str) -> Option<&Sender<String>> {
+    //     self.connections.get(name)
+    // }
 
     pub fn handle_command(
         &mut self,
