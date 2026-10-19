@@ -318,3 +318,4 @@ quests:
     description: "Deafeat The Man Who Creates"
     success:
       - ["Sercret", 1]
+
