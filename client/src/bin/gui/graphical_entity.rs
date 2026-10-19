@@ -30,6 +30,7 @@ impl GraphicEntity {
         asset_coord: (f32, f32),
         pos: (f32, f32),
         flip: bool,
+        hp: i32,
         hp_max: i32,
         location: String,
         inventory: Vec<(String, u32, u32)>,
@@ -42,7 +43,7 @@ impl GraphicEntity {
             asset_coord,
             pos,
             flip,
-            hp: hp_max,
+            hp,
             hp_max,
             location,
             inventory,
@@ -63,7 +64,6 @@ impl GraphicEntity {
         // takes an entityState from server and update the garphical visu
         self.name = entity.name.clone();
         self.pos = entity.coord;
-        self.flip = entity.flip;
         self.hp = entity.hp;
         self.hp_max = entity.hp_max;
         self.location = entity.location.clone();

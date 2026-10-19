@@ -1,47 +1,58 @@
 mod assets;
+mod connect_interface;
 mod drawing_utils;
+mod game;
 mod graphical_entity;
-mod gui;
 
 use crate::assets::*;
+use crate::connect_interface::*;
+use crate::game::Game;
 use crate::graphical_entity::GraphicEntity;
-use crate::gui::run_gui;
-
+use client::net::{init, send_command_to_serv, ServerListener};
 use macroquad::prelude::*;
 use shared::characters_enum::*;
 use shared::const_def::*;
+use shared::entity_state::*;
+use shared::tiles_enum::*;
 use std::time::Instant;
-
-async fn add_entity(
-    name: String,
-    coord: (f32, f32),
-    asset_path: &str,
-    asset_player: Characters,
-    entities: &mut Vec<GraphicEntity>,
-    playable: bool,
-    hp: i32,
-) {
-    let asset_coord: (f32, f32) = character_coord(asset_player);
-    let player_asset: Texture2D = load_texture(asset_path).await.unwrap();
-    player_asset.set_filter(FilterMode::Nearest);
-    let player: GraphicEntity = GraphicEntity::new(
-        name,
-        player_asset,
-        asset_coord,
-        coord,
-        false,
-        hp,
-        "Somewhere".to_string(),
-    );
-    entities.push(player)
-}
 
 fn window_conf() -> Conf {
     Conf {
         window_title: "T-A-P".to_string(),
-        fullscreen: true,
+        fullscreen: false,
         ..Default::default()
     }
 }
+
 #[macroquad::main(window_conf)]
-async fn main() {}
+async fn main() {
+    let Some((player_name, writer, event_box)) = connect().await else {
+        return;
+    };
+    let player_state = EntityState {
+        name: player_name,
+        coord: (0.0, 0.0),
+        hp: 100,
+        hp_max: 100,
+        location: "start".to_string(),
+        inventory: vec![],
+        is_fighting: false,
+    };
+    let asset_player = Characters::CharPriest;
+    let asset_path: &str = "data/assets/player_assets.png";
+    let map_objects: Vec<Vec<Vec<Tile>>> = vec![
+        vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
+        vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
+    ];
+    let mut game = Game::init(
+        player_state,
+        asset_path,
+        asset_player,
+        map_objects,
+        writer,
+        event_box,
+    )
+    .await;
+    game.run_game().await;
+    let _ = ();
+}
