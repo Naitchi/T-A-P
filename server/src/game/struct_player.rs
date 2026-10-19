@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, string};
 
 use shared::entity_state::*;
 
@@ -76,6 +76,7 @@ pub struct Entity {
     hp: i32,
     hp_max: i32,
     dialogue_following: HashMap<String, usize>,
+    group: Option<String>
 }
 
 impl Entity {
@@ -100,6 +101,7 @@ impl Entity {
             hp,
             hp_max: hp,
             dialogue_following: HashMap::new(),
+            group: None
         }
     }
 
@@ -247,6 +249,19 @@ impl Entity {
             location: self.location.clone(),
             inventory: self.get_inventory().clone(),
             is_fighting: self.is_fighting(),
+        }
+    }
+
+    pub fn get_group(&self) -> Option<&String> {
+        self.group.as_ref()
+    }
+
+    pub fn set_group(&mut self, group_name: &str) {
+        if group_name == "" {
+            self.group = None
+        }
+        else {
+            self.group = Some(group_name.to_string())
         }
     }
 }

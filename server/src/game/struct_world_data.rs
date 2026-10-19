@@ -4,6 +4,7 @@ use shared::protocol::{CommandResult, CommandValue};
 
 use super::struct_player::Entity;
 use super::struct_world_config::WorldConfig;
+use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::HashMap;
 use std::result::Result;
@@ -13,6 +14,7 @@ pub struct WorldData {
     pub players_state: HashMap<String, Entity>,
     pub pnj_state: HashMap<String, Entity>,
     pub map_location_name_id: HashMap<String, String>,
+    pub groups_state: HashMap<String, Group>
 }
 
 impl WorldData {
@@ -23,6 +25,7 @@ impl WorldData {
         for (k, v) in world_config.world.locations.iter() {
             map_location_name_id.insert(k.clone(), v.name.clone());
         }
+        let groups_state = HashMap::new();
         for (pnj_type, pnj_infos) in world_config.npcs.iter() {
             let mut pnj_entity = Entity::nouvelle(
                 pnj_infos.name.clone(),
@@ -43,6 +46,7 @@ impl WorldData {
             players_state,
             pnj_state,
             map_location_name_id,
+            groups_state
         }
     }
 
@@ -62,6 +66,14 @@ impl WorldData {
         }
     }
 
+    // pub fn get_player(self, name: &str) -> Option<&Entity> {
+    //     if self.players_state.keys().any(|player| player == name) {
+    //         return Ok(&self.players_state.get(name).unwrap());
+    //     }
+    //     return Err("Player unknown.".to_string())
+    //     self.players_state.get(name)
+    // }
+
     pub fn handle_command(&mut self, command: &mut Command) -> CommandResult {
         // let name = command.username.unwrap().clone();
         let result: Result<CommandValue, String> = match command.command_type {
@@ -78,7 +90,7 @@ impl WorldData {
             CommandType::Quest => self.cmd_connect(command),
             CommandType::Quests => self.cmd_connect(command),
             CommandType::Who => self.cmd_connect(command),
-            CommandType::Group => self.cmd_connect(command),
+            CommandType::Group => self.cmd_group(command),
             CommandType::Quit => self.cmd_quit(command),
         };
         match result {

@@ -1,0 +1,117 @@
+use super::super::struct_world_data::WorldData;
+use super::super::struct_group::Group;
+use shared::protocol::CommandValue;
+use crate::protocol::struct_commands::Command;
+
+impl WorldData {
+    pub fn cmd_group(
+        &mut self,
+        command: &Command
+    ) -> Result<CommandValue, String> {
+        if command.parameters.len() < 1 || command.parameters.len() > 3 {
+            return Err("Invalid argument for command GROUP".to_string());
+        }
+        println!("{}", format!("{:?}", command.parameters));
+        let result = match command.parameters[0].as_str() {
+            "CREATE" => self.cmd_group_create(command),
+            "INVIT" => self.cmd_group_invit(command),
+            "JOIN" => self.cmd_group_join(command),
+            "LEAVE" => self.cmd_group_leave(command),
+            _ => Err("Error command unknown ".to_string())
+        };
+        match result {
+            Ok(result) => Ok(result),
+            Err(message) => Err(message)
+        }
+
+    }
+
+    pub fn cmd_group_leave(
+        &mut self,
+        command: &Command
+    ) -> Result<CommandValue, String> {
+        if command.parameters.len() != 1 {
+            return Err("Invalid argument for command GROUP LEAVE".to_string());
+        }
+        let player = self.players_state.get_mut(&command.username).ok_or("Err username unknown\n")?;
+        let group_name = player.get_group().ok_or("Err you are not in a group\n")?;
+        let group = self.groups_state.get_mut(group_name).ok_or("Err group unknown\n")?;
+        let index = group.members.iter()
+        .position(|name| *name == player.get_name())
+        .ok_or("Err you are not in a group\n")?;
+        player.set_group("");
+        group.members.remove(index);
+        return Ok(CommandValue::GroupLeaveValue("OK".to_string()))
+    }
+
+    pub fn cmd_group_join(
+        &mut self,
+        command: &Command
+    ) -> Result<CommandValue, String> {
+        if command.parameters.len() != 2 {
+            return Err("Invalid argument for command GROUP JOIN\n".to_string());
+        }
+        let player = self.players_state.get_mut(&command.username).ok_or("Err username unknown\n")?;
+        let group_name = command.parameters[1].clone();
+        let group = self.groups_state.get_mut(&group_name).ok_or("Err group name unknown\n")?;
+        let index = group.invitations.iter()
+        .position(|name| *name == player.get_name()).ok_or("Err you are not invited\n")?;
+        player.set_group(&group_name);
+        group.invitations.remove(index);
+        return Ok(CommandValue::GroupJoinValue(format!("OK group={}", group_name)))
+        
+    }
+
+    pub fn cmd_group_invit(
+        &mut self,
+        command: &Command
+    ) -> Result<CommandValue, String> {
+        if command.parameters.len() != 2 {
+            return Err("Invalid argument for command GROUP INVIT".to_string());
+        }
+        let target = self.players_state.get(&command.parameters[1]).ok_or("Err target unknown\n")?;
+        let player = self.players_state.get(&command.username).ok_or("Err username unknown\n")?;
+        let group_name = player.get_group().ok_or("Err you are not in a group\n")?;
+        let target_group = target.get_group();
+        if target_group.is_none() {
+            let group = self.groups_state.get_mut(group_name).ok_or("Err group unknown.\n").unwrap();
+            group.invitations.push(target.get_name());
+            return Ok(CommandValue::GroupInvitValue("OK\n".to_string()))
+        }
+        else {
+            return Err("Err target are already in a group\n".to_string())
+        }
+
+    }
+
+    pub fn cmd_group_create(
+        &mut self,
+        command: &Command
+    ) -> Result<CommandValue, String> {
+        if command.parameters.len() != 2 {
+            return Err("Invalid argument for command GROUP CREATE".to_string());
+        }
+        let mut lst_members = Vec::new();
+        lst_members.push(command.username.clone());
+        let group_name = command.parameters[1].clone();
+        if self.groups_state.keys().any(|k|*k == group_name) {
+            return Err("Err groupe name already exist.".to_string())
+        }
+        if let Some(player) = self.players_state.get_mut(&command.username) {
+            if let Some(group) = player.get_group().as_ref() {
+                return Err(format!("Err player already in a group {}", group))
+            }
+            else {
+                player.set_group(group_name.as_ref());
+                let group = Group {
+                    group_name: group_name.clone(),
+                    leader: command.username.clone(),
+                    members: lst_members,
+                    invitations: Vec::new()
+                };
+                self.groups_state.insert(group_name.clone(), group);
+            }
+        }
+        return Ok(CommandValue::GroupCreateValue(format!("OK group={}", group_name)));
+    }
+}
