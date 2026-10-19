@@ -54,7 +54,6 @@ impl WorldData {
         let player = self.players_state.get_mut(&command.username).ok_or("Err username unknown\n")?;
         let group_name = command.parameters[1].clone();
         let group = self.groups_state.get_mut(&group_name).ok_or("Err group name unknown\n")?;
-        // let invitations = group.invitations;
         let index = group.invitations.iter()
         .position(|name| *name == player.get_name()).ok_or("Err you are not invited\n")?;
         player.set_group(&group_name);
@@ -72,7 +71,6 @@ impl WorldData {
         }
         let target = self.players_state.get(&command.parameters[1]).ok_or("Err target unknown\n")?;
         let player = self.players_state.get(&command.username).ok_or("Err username unknown\n")?;
-        println!("{}",format!("{:#?}", target.get_group()));
         let group_name = player.get_group().ok_or("Err you are not in a group\n")?;
         let target_group = target.get_group();
         if target_group.is_none() {
