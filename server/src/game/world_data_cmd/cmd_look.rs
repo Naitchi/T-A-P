@@ -54,7 +54,7 @@ impl WorldData {
             for spawn_config in location.spawns.iter() {
                 let npc: String = spawn_config.npc_type.clone();
                 for _ in 0..spawn_config.count {
-                    lst_npcs.push(npc.clone());
+                    lst_npcs.push(spawn_config.npc_type.clone());
                 }
             }
             let exits: HashMap<String, String> = location

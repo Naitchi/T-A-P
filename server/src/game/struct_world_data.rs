@@ -3,7 +3,7 @@
 use shared::protocol::{CommandResult, CommandValue, ServerEvent};
 
 use super::struct_player::Entity;
-use super::struct_world_config::WorldConfig;
+use super::struct_world_config::{QuestDefinition, WorldConfig};
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::HashMap;
@@ -101,14 +101,21 @@ impl WorldData {
         }
     }
 
-    // pub fn get_event_message(event: ServerEvent) -> HashMap<String, String> {
-    //     let messages: HashMap<String, String>;
-    //     match event {
-    //         ServerEvent::GroupInvit {
-    //             group_name,
-    //             from_name,
-    //             to_name } => 
-    //     }
-    // }
-
+    pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(&QuestDefinition, String), String> {
+        let npc = self
+            .world_config
+            .npcs
+            .get(&pnj_id)
+            .ok_or_else(|| format!("Error pnj {} not found", pnj_id))?;
+        let quest_id = &npc.quest;
+        if quest_id.is_empty() {
+            return Err(format!("Error: pnj {} has no quest", pnj_id));
+        }
+        let quest_infos = self
+            .world_config
+            .quests
+            .get(quest_id)
+            .ok_or_else(|| format!("Error quest {} not found for pnj {}", quest_id, pnj_id))?;
+        Ok((quest_infos, quest_id.clone()))
+    }
 }
