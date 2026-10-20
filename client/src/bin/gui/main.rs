@@ -38,7 +38,7 @@ async fn main() {
         inventory: vec![],
         is_fighting: false,
     };
-    let asset_player = Characters::CharPriest;
+    let asset_player = Characters::CharGreenKnightFight;
     let asset_path: &str = "data/assets/player_assets.png";
     let map_objects: Vec<Vec<Vec<Tile>>> = vec![
         vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],

@@ -3,14 +3,14 @@ use shared::tiles_enum::Tile;
 
 pub fn character_coord(character: &Characters) -> (f32, f32) {
     match character {
-        Characters::CharPriest => (0.0, 0.0),
-        Characters::CharGreenKnight => (0.0, 1.0),
-        Characters::CharRedKnight => (0.0, 2.0),
-        Characters::CharBlueKnight => (0.0, 3.0),
-        Characters::CharPriestFight => (1.0, 0.0),
-        Characters::CharGreenKnightFight => (1.0, 1.0),
-        Characters::CharRedKnightFight => (1.0, 2.0),
-        Characters::CharBlueKnightFight => (1.0, 3.0),
+        Characters::CharPriest => (0.0, 1.0),
+        Characters::CharGreenKnight => (1.0, 1.0),
+        Characters::CharRedKnight => (2.0, 1.0),
+        Characters::CharBlueKnight => (3.0, 1.0),
+        Characters::CharPriestFight => (0.0, 0.0),
+        Characters::CharGreenKnightFight => (1.0, 0.0),
+        Characters::CharRedKnightFight => (2.0, 0.0),
+        Characters::CharBlueKnightFight => (3.0, 0.0),
 
         Characters::PnjHoodCharacter => (0.0, 0.0),
         Characters::PnjPriest => (1.0, 0.0),
