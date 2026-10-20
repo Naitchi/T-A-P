@@ -1,4 +1,5 @@
 use crate::app::App;
+use client::net::{init, send_command_to_serv};
 
 #[derive(Debug, Clone)]
 pub enum Actions {
@@ -55,7 +56,7 @@ impl Actions {
 
 impl App {
     pub fn select_option(&mut self) {
-        let action: &Actions = &Actions::ALL[self.selected_option_menu];
+        let action: &Actions = &Actions::ALL[self.menu_selected];
         match action {
             Actions::Quit => self.exit(),
             Actions::Talk => self.fn_talk(vec![]),
@@ -65,14 +66,201 @@ impl App {
             Actions::Take => self.fn_take(vec![]),
             Actions::Who => self.fn_who(),
             Actions::Quest => self.fn_quest(vec![]),
-            Actions::Inventory // TODO faire un menu sinde en deux horizontalement, gauche les trucs sur ton equipement a la fallout et a droite la listes de tes items quand on clique sur un item on a le choix entre le desequiper si il est sur nous ou l'equiper , ou de le DROP
-            | Actions::Attack // TODO une liste de choix de qui attaquer puis tour par tour tu en mode pokemon.
+            Actions::Inventory => self.fn_inventory(vec![]), // TODO faire un menu sinde en deux horizontalement, gauche les trucs sur ton equipement a la fallout et a droite la listes de tes items quand on clique sur un item on a le choix entre le desequiper si il est sur nous ou l'equiper , ou de le DROP
+            Actions::Attack // TODO une liste de choix de qui attaquer puis tour par tour tu en mode pokemon.
             | Actions::Status // TODO un petit menu en mode avec des barres colore pour donner le status du joueur
             | Actions::Quests // Faire un truc comme logs mais avec des quests dans des ascii de parchemins ?
             | Actions::Group => self.log(&format!( // TODO faire toutes les fonctions de merde ou personnes en a rien a branler des groupes de con :)
                 "{}: No action defined for this option",
                 action.label()
             )),
+        }
+    }
+
+    pub fn fn_inventory(&mut self, item: Vec<String>) {
+        // TODO il faudrait que quand je traite les donnees je les mets dans le select.
+        if !self.select.show && item.is_empty() {
+            if let Err(e) = send_command_to_serv(&mut self.connection.writer, "INVENTORY") {
+                self.log(&e);
+            }
+            self.select.callback = Some(App::fn_inventory);
+            self.select.show = true;
+            self.select.title = "an equipement piece:".to_string();
+            self.select.options = vec!["Daguer".to_string(), "Shield".to_string()];
+        } else if !item.is_empty() {
+            self.popup.options = Some(vec!["Equip".to_string(), "Drop".to_string()]);
+            self.popup.title = format!("{}", item[0]);
+        } else {
+            self.reset_select_options();
+        }
+    }
+
+    pub fn fn_talk(&mut self, name: Vec<String>) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+        // Pour l'instant utilisation de donnees en dur
+        let pnj = ["test".to_string()];
+
+        if !name.is_empty() {
+            if let Err(e) =
+                send_command_to_serv(&mut self.connection.writer, &format!("TALK {}", name[0]))
+            {
+                self.log(&e);
+            }
+            self.reset_select_options();
+        } else if !pnj.is_empty() {
+            self.select.show = true;
+            self.select.options = pnj.to_vec();
+            self.select.callback = Some(App::fn_talk);
+            self.select.title = "the PNJ you want to talk to: ".to_string();
+        } else {
+            self.log("No PNJ to talk to.");
+        }
+    }
+
+    pub fn fn_move(&mut self, direction: Vec<String>) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+        // Pour l'instant utilisation de donnees en dur
+        let directions = [
+            "north".to_string(),
+            "east".to_string(),
+            "south".to_string(),
+            "west".to_string(),
+        ];
+
+        if !direction.is_empty() {
+            if let Err(e) = send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("MOVE {}", direction[0]),
+            ) {
+                self.log(&e);
+            }
+            self.reset_select_options();
+        } else if !directions.is_empty() {
+            self.select.show = true;
+            self.select.options = directions.to_vec();
+            self.select.callback = Some(App::fn_move);
+            self.select.title = "the direction you want to head to: ".to_string();
+        } else {
+            self.log("MOVE: There is no escape. You are trapped.");
+        }
+    }
+
+    pub fn fn_chat(&mut self, args: Vec<String>) {
+        let scopes = [
+            "GLOBAL".to_string(),
+            "ROOM".to_string(),
+            "GROUP".to_string(),
+            "PRIVATE".to_string(),
+        ];
+
+        if !args.is_empty() {
+            if args.len() > 1 {
+                if let Err(e) = send_command_to_serv(
+                    &mut self.connection.writer,
+                    &format!("CHAT {} {}", args[0], args[1]),
+                ) {
+                    self.log(&e);
+                }
+                self.reset_select_options();
+            } else {
+                self.input.show = true;
+                self.input.title = " Enter your message: ".to_string();
+                self.select.show = false;
+            }
+        } else {
+            self.select.show = true;
+            self.select.options = scopes.to_vec();
+            self.select.callback = Some(App::fn_chat);
+            self.select.title = "the scope to chat with: ".to_string();
+        }
+    }
+
+    pub fn fn_take(&mut self, item: Vec<String>) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+        // Pour l'instant utilisation de donnees en dur
+        let items = [
+            "sword".to_string(),
+            "stick".to_string(),
+            "scroll".to_string(),
+            "potion".to_string(),
+            "A Strange Idol".to_string(),
+        ];
+
+        if !item.is_empty() {
+            if let Err(e) =
+                send_command_to_serv(&mut self.connection.writer, &format!("TAKE {}", item[0]))
+            {
+                self.log(&e);
+            }
+            self.reset_select_options();
+
+            self.log(&format!("Take: You took {}.", item[0]));
+        } else if !items.is_empty() {
+            self.select.show = true;
+            self.select.options = items.to_vec();
+            self.select.callback = Some(App::fn_take);
+            self.select.title = "the item you want to take: ".to_string();
+        } else {
+            self.log("No Items laying around.");
+        }
+    }
+
+    pub fn fn_look(&mut self) {
+        match send_command_to_serv(&mut self.connection.writer, "LOOK") {
+            Ok(_) => return,
+            Err(e) => self.log(&e),
+        }
+    }
+
+    pub fn fn_quest(&mut self, name: Vec<String>) {
+        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+        // Pour l'instant utilisation de donnees en dur
+        let pnj = ["test".to_string()];
+
+        if !name.is_empty() {
+            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
+            self.log(&format!("{}: I need you to kill X skeleton", name[0]));
+        } else if !pnj.is_empty() {
+            self.select.show = true;
+            self.select.options = pnj.to_vec();
+            self.select.callback = Some(App::fn_talk);
+            self.select.title = "the PNJ you want to talk to: ".to_string();
+        } else {
+            self.log("No PNJ to talk to.");
+        }
+    }
+
+    pub fn fn_who(&mut self) {
+        match send_command_to_serv(&mut self.connection.writer, "WHO") {
+            Ok(_) => return,
+            Err(e) => self.log(&e),
+        }
+    }
+
+    pub fn fn_connect(&mut self, username: String) {
+        if !self.connection.connected {
+            if username.is_empty() {
+                self.input.show = true;
+                self.input.title = " Enter your Username: ".to_string()
+            } else {
+                // TODO lie ca a un .env pour facilite la modification par un utilisateur
+                match init("0.0.0.0:4242") {
+                    Ok((writer, event_box)) => {
+                        self.connection.writer = Some(writer);
+                        self.connection.event_box = Some(event_box);
+                    }
+                    Err(message) => self.log(&message),
+                }
+                if let Err(e) = send_command_to_serv(
+                    &mut self.connection.writer,
+                    &format!("CONNECT {}", self.input.value),
+                ) {
+                    self.log(&e);
+                    return;
+                }
+                self.connection.connected = true; // TODO pour l'instant je le mets la mais apres il faudra traiter les events et si on voit le  {"Response":{"Ok":"Success"}} on le passe a true et on reset
+                self.reset_select_options();
+            }
         }
     }
 }
