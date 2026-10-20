@@ -66,13 +66,12 @@ impl WorldData {
         }
     }
 
-    // pub fn get_player(self, name: &str) -> Option<&Entity> {
-    //     if self.players_state.keys().any(|player| player == name) {
-    //         return Ok(&self.players_state.get(name).unwrap());
-    //     }
-    //     return Err("Player unknown.".to_string())
-    //     self.players_state.get(name)
-    // }
+    pub fn get_player(&self, name: &str) -> Result<&Entity, String> {
+        if let Some(player) = self.players_state.get(name) {
+            return Ok(player);
+        }
+        Err(format!("Player {} unknown.", name))
+    }
 
     pub fn handle_command(&mut self, command: &mut Command) -> CommandResult {
         // let name = command.username.unwrap().clone();
