@@ -20,7 +20,8 @@ impl WorldData {
 
     fn evt_group_invite(&self, event: GroupInvite) -> Result<HashMap<String, String>, String> {
         let mut messages: HashMap<String, String> = HashMap::new();
-        messages.insert(event.to_name, "EVT GROUP INVITE\n".to_string());
+        let message = format!("EVT GROUP INVITE group={}\n", event.group_name);
+        messages.insert(event.to_name, message);
         Ok(messages)
     }
 

@@ -64,7 +64,7 @@ impl WorldData {
             (CommandType::Inventory, WorldData::cmd_inventory as FnCmdResult),
             (CommandType::Talk, WorldData::cmd_talk as FnCmdResult),
             (CommandType::Attack, WorldData::cmd_connect as FnCmdResult),
-            (CommandType::Status, WorldData::cmd_connect as FnCmdResult),
+            (CommandType::Status, WorldData::cmd_quest as FnCmdResult),
             (CommandType::Quest, WorldData::cmd_connect as FnCmdResult),
             (CommandType::Quests, WorldData::cmd_connect as FnCmdResult),
             (CommandType::Who, WorldData::cmd_connect as FnCmdResult),

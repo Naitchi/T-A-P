@@ -9,7 +9,7 @@ pub fn encode_result(cmd_value: CommandValue) -> Result<String, String> {
         CommandValue::LookValue(value) => encode_look(value),
         CommandValue::MoveValue(value) => encode_move(value),
         CommandValue::InventoryValue(value) => encode_inventory(value),
-        CommandValue::TalkValue(value) => encode_talk(value),
+        CommandValue::TalkValue(s1, s2) => encode_talk((s1, s2)),
         CommandValue::GroupCreateValue(value) => encode_group_a(value),
         CommandValue::GroupInviteValue(value) => Ok(value),
         CommandValue::GroupJoinValue(value) => encode_group_a(value),
@@ -18,12 +18,26 @@ pub fn encode_result(cmd_value: CommandValue) -> Result<String, String> {
         CommandValue::DropValue(value) => encode_drop(value),
         CommandValue::QuitValue => Ok("OK bye\n".to_string()),
         CommandValue::GameError(value) => Ok(value),
+        CommandValue::QuestValue(s1, s2) => encode_quest(s1, s2),
+        CommandValue::QuestsValue(value) => encode_quests(&value)
         // _ => Err("Err command value unknown".to_string())
     };
     match message {
         Ok(msg) => return Ok(msg),
         Err(error) => return Err(error)
     }
+}
+
+fn encode_quests(value: &[(String, String, String)]) -> Result<String, String> {
+    let value_str = serde_json::to_string(value)
+        .map_err(|e| e.to_string())?;
+
+    Ok(format!("OK {}", value_str))
+}
+
+fn encode_quest(_: String, s2: String) -> Result<String, String> {
+    let message = format!("OK {}\n", s2);
+    return Ok(message)
 }
 
 fn encode_drop(value: String) -> Result<String, String> {

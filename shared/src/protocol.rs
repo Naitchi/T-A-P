@@ -6,10 +6,6 @@ pub enum ClientMessage {
     Look,
     Move { x: i32, y: i32 },
     Attack { target: String },
-<<<<<<< HEAD
-=======
-    GroupInvitAnswer(EventResponse),
->>>>>>> origin/main
 }
 
 // Messages envoyés par le serveur
@@ -28,22 +24,16 @@ pub enum CommandValue {
     LookValue(Room),
     MoveValue(Vec<String>), //seed map
     InventoryValue(Vec<(String, u32, u32)>),
-<<<<<<< HEAD
-    TalkValue((String, String)),
     TakeValue(String),
     DropValue(String),
-=======
     TalkValue(String, String),
-    QuestValue(Vec<(String, String, String)>), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
->>>>>>> origin/main
+    QuestValue(String, String),
+    QuestsValue(Vec<(String, String, String)>), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
     GroupCreateValue(String),
     GroupInviteValue(String),
     GroupJoinValue(String),
     GroupLeaveValue(String),
-<<<<<<< HEAD
     QuitValue,
-=======
->>>>>>> origin/main
 }
 
 #[derive(Debug, Serialize)]
@@ -52,18 +42,6 @@ pub enum CommandResult {
     Err(String),
 }
 
-<<<<<<< HEAD
-=======
-#[derive(Serialize)]
-pub enum EventResponse {
-    GroupInvit {
-        group_name: String,
-        from_name: String,
-        to_name: String,
-        accepted: bool,
-    },
-}
->>>>>>> origin/main
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
 pub struct PlayerMoveRoom {
