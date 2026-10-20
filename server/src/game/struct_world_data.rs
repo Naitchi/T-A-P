@@ -9,12 +9,14 @@ use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::HashMap;
 use std::result::Result;
 
+type FnCmdResult = fn(&mut WorldData, &mut Command) -> Result<(CommandValue, Option<ServerEvent>), String>;
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>,
     pub pnj_state: HashMap<String, Entity>,
     pub map_location_name_id: HashMap<String, String>,
-    pub groups_state: HashMap<String, Group>
+    pub groups_state: HashMap<String, Group>,
+    pub dict_cmd_result: HashMap<CommandType, FnCmdResult>
 }
 
 impl WorldData {
@@ -22,6 +24,7 @@ impl WorldData {
         let players_state = HashMap::new();
         let mut pnj_state = HashMap::new();
         let mut map_location_name_id = HashMap::new();
+        let dict_cmd_result = WorldData::init_dict_cmd_result();
         for (k, v) in world_config.world.locations.iter() {
             map_location_name_id.insert(k.clone(), v.name.clone());
         }
@@ -46,8 +49,29 @@ impl WorldData {
             players_state,
             pnj_state,
             map_location_name_id,
-            groups_state
+            groups_state,
+            dict_cmd_result
         }
+    }
+// TODO
+    fn init_dict_cmd_result() -> HashMap<CommandType, FnCmdResult> {
+        let dict: HashMap<CommandType, FnCmdResult> = HashMap::from([
+            (CommandType::Connect, WorldData::cmd_connect as FnCmdResult),
+            (CommandType::Look, WorldData::cmd_look as FnCmdResult),
+            (CommandType::Move, WorldData::cmd_move as FnCmdResult),
+            (CommandType::Take, WorldData::cmd_take as FnCmdResult),
+            (CommandType::Drop, WorldData::cmd_drop as FnCmdResult),
+            (CommandType::Inventory, WorldData::cmd_inventory as FnCmdResult),
+            (CommandType::Talk, WorldData::cmd_talk as FnCmdResult),
+            (CommandType::Attack, WorldData::cmd_connect as FnCmdResult),
+            (CommandType::Status, WorldData::cmd_connect as FnCmdResult),
+            (CommandType::Quest, WorldData::cmd_connect as FnCmdResult),
+            (CommandType::Quests, WorldData::cmd_connect as FnCmdResult),
+            (CommandType::Who, WorldData::cmd_connect as FnCmdResult),
+            (CommandType::Group, WorldData::cmd_group as FnCmdResult),
+            (CommandType::Quit, WorldData::cmd_quit as FnCmdResult),
+        ]);
+        dict
     }
 
     pub fn add_player(&mut self, to_add: Entity) {
@@ -77,26 +101,30 @@ impl WorldData {
     // return (CommandResult, Vec<Evt>)
     pub fn handle_command(&mut self, command: &mut Command) -> Result<(CommandResult, Option<ServerEvent>), String> {
         // let name = command.username.unwrap().clone();
-        let result: Result<CommandValue, String> = match command.command_type {
-            CommandType::Connect => self.cmd_connect(command),
-            CommandType::Look => self.cmd_look(command),
-            CommandType::Move => self.cmd_move(command),
-            CommandType::Chat => self.cmd_connect(command),
-            CommandType::Take => self.cmd_take(command),
-            CommandType::Drop => self.cmd_drop(command),
-            CommandType::Inventory => self.cmd_inventory(command),
-            CommandType::Talk => self.cmd_talk(command),
-            CommandType::Attack => self.cmd_connect(command),
-            CommandType::Status => self.cmd_connect(command),
-            CommandType::Quest => self.cmd_connect(command),
-            CommandType::Quests => self.cmd_connect(command),
-            CommandType::Who => self.cmd_connect(command),
-            CommandType::Group => self.cmd_group(command),
-            CommandType::Quit => self.cmd_quit(command),
-        };
+        // let result: Result<(CommandValue, Option<ServerEvent>), String> = match command.command_type {
+        //     CommandType::Connect => self.cmd_connect(command),
+        //     CommandType::Look => self.cmd_look(command),
+        //     CommandType::Move => self.cmd_move(command),
+        //     CommandType::Chat => self.cmd_connect(command),
+        //     CommandType::Take => self.cmd_take(command),
+        //     CommandType::Drop => self.cmd_drop(command),
+        //     CommandType::Inventory => self.cmd_inventory(command),
+        //     CommandType::Talk => self.cmd_talk(command),
+        //     CommandType::Attack => self.cmd_connect(command),
+        //     CommandType::Status => self.cmd_connect(command),
+        //     CommandType::Quest => self.cmd_connect(command),
+        //     CommandType::Quests => self.cmd_connect(command),
+        //     CommandType::Who => self.cmd_connect(command),
+        //     CommandType::Group => self.cmd_group(command),
+        //     CommandType::Quit => self.cmd_quit(command),
+        // };
+        let fn_cmd = self.dict_cmd_result
+        .get(&command.command_type)
+        .ok_or("Err command unknown\n")?;
+        let result = fn_cmd(self, command);
         match result {
-            Ok(value) => CommandResult::Ok(value),
-            Err(message) => CommandResult::Err(message),
+            Ok((cmd_result, cmd_event)) => Ok((CommandResult::Ok(cmd_result), cmd_event)),
+            Err(message) => Err(message),
         }
     }
 }

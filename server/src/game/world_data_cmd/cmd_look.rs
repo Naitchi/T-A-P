@@ -1,11 +1,11 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::CommandValue;
+use shared::protocol::{CommandValue, ServerEvent};
 use shared::protocol::Room;
 use std::collections::HashMap;
 
 impl WorldData {
-    pub fn cmd_look(&mut self, command: &Command) -> Result<CommandValue, String> {
+    pub fn cmd_look(&mut self, command: &mut Command) -> Result<(CommandValue, Option<ServerEvent>) , String> {
         if command.parameters.len() != 0 {
             return Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string());
         }
@@ -81,7 +81,7 @@ impl WorldData {
                 items: location.items.clone(),
                 npcs: lst_npcs,
             };
-            return Ok(CommandValue::LookValue(room));
+            return Ok((CommandValue::LookValue(room), None));
         } else {
             return Err("Error location not found".to_string());
         }

@@ -1,9 +1,12 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::CommandValue;
+use shared::protocol::{CommandValue, ServerEvent};
 
 impl WorldData {
-    pub fn cmd_inventory(&self, command: &Command) -> Result<CommandValue, String> {
+    pub fn cmd_inventory(
+        &mut self,
+        command: &mut Command
+    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
         if command.parameters.len() != 0 {
             return Err("Invalid argument for command INVENTORY".to_string());
         }
@@ -11,6 +14,6 @@ impl WorldData {
             let txt: String = format!("Error Player {} not recognised", command.username.clone());
             return Err(txt);
         };
-        return Ok(CommandValue::InventoryValue(player.get_inventory()));
+        return Ok((CommandValue::InventoryValue(player.get_inventory()), None));
     }
 }

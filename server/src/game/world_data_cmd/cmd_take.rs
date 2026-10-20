@@ -2,13 +2,13 @@ use crate::protocol::struct_commands::Command;
 use super::super::struct_player::Entity;
 use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
-use shared::protocol::CommandValue;
+use shared::protocol::{CommandValue, ServerEvent};
 
 impl WorldData {
     pub fn cmd_take(
         &mut self,
-        command: &Command
-    ) -> Result<CommandValue, String> {
+        command: &mut Command
+    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command TAKE".to_string());
         }
@@ -40,6 +40,6 @@ impl WorldData {
         };
         player.add_inventory(item_definition.cost, object.clone());
         room.items.remove(index_item as usize);
-        return Ok(CommandValue::TakeValue(object));
+        return Ok((CommandValue::TakeValue(object), None));
     }
 }

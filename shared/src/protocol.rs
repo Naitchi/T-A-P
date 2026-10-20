@@ -51,20 +51,16 @@ pub enum CommandResult {
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
 pub enum ServerEvent {
-    PlayerEnterRoom {
-        name: String,
-        room_name: String
-    },
-
     PlayerMoved {
         name: String,
         from: (i32, i32),
         to: (i32, i32),
     },
 
-    PlayerLeftRoom {
+    PlayerMoveRoom {
         name: String,
-        room_name: String
+        from_room: String,
+        to_room: String
     },
 
     PlayerAttacked {
@@ -76,6 +72,16 @@ pub enum ServerEvent {
         group_name: String,
         from_name: String,
         to_name: String,
+    },
+
+    GroupLeave {
+        group_name: String,
+        player_name: String
+    },
+
+    GroupJoin {
+        group_name: String,
+        player_name: String
     }
 }
 

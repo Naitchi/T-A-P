@@ -1,12 +1,12 @@
 use super::super::struct_world_data::WorldData;
-use shared::protocol::CommandValue;
+use shared::protocol::{CommandValue, ServerEvent};
 use crate::protocol::struct_commands::Command;
 
 impl WorldData {
     pub fn cmd_move(
         &mut self,
-        command: &Command
-    ) -> Result<CommandValue, String> {
+        command: &mut Command
+    ) -> Result<(CommandValue, Option<ServerEvent>) , String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command MOVE".to_string());
         }
@@ -26,9 +26,12 @@ impl WorldData {
             else {
                 return Err("Exit unknown".to_string());
             };
-            let Some(next_room_name) = self.map_location_name_id.get(&next_room_id) else {
-                return Err("Next room unknown".to_string());
-            };
+            // let Some(next_room_name) = self.map_location_name_id.get(&next_room_id) else {
+            //     return Err("Next room unknown".to_string());
+            // };
+            let next_room_name = self.map_location_name_id
+            .get(&next_room_id)
+            .ok_or("Next room unknown".to_string())?;
             self.players_state
                 .get_mut(&command.username)
                 .unwrap()
@@ -37,7 +40,12 @@ impl WorldData {
                 return Err("Next room unknown".to_string());
             };
             let result = CommandValue::MoveValue(o_next_room.seed.clone());
-            Ok(result)
+            let event = ServerEvent::PlayerMoveRoom {
+                name: command.username.clone(),
+                from_room: actual_room.clone(),
+                to_room: next_room_name.to_string()
+            };
+            Ok((result, Some(event)))
         }
     }
 }
