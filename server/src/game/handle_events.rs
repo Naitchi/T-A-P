@@ -1,5 +1,5 @@
 use crate::game::struct_world_data::WorldData;
-use shared::protocol::{GroupInvite, GroupJoin, GroupLeave, ServerEvent};
+use shared::protocol::{GroupInvite, GroupJoin, GroupLeave, PlayerMoveRoom, ServerEvent};
 use std::collections::HashMap;
 
 // TODO
@@ -9,13 +9,31 @@ impl WorldData {
             ServerEvent::EventGroupInvite(event) => self.evt_group_invite(event),
             ServerEvent::EventGroupJoin(event) => self.evt_group_join(event),
             ServerEvent::EventGroupLeave(event) => self.evt_group_leave(event),
-            // ServerEvent::EventMoveRoom(event),
+            ServerEvent::EventMoveRoom(event) => self.evt_move_room(event),
             _ => Err("Err event unknown".to_string())
         };
         match message {
             Ok(result) => return Ok(result),
             Err(error) => return Err(error)
         }
+    }
+
+    fn evt_move_room(&self, event: PlayerMoveRoom) -> Result<HashMap<String, String>, String> {
+        let mut messages: HashMap<String, String> = HashMap::new();
+        let from_message = format!("EVT ROOM PRESENCE LEAVE\n");
+        let to_message = format!("EVT ROOM PRESENCE JOIN\n");
+        let from_lst_player = self.get_players_room(event.from_room.clone());
+        let to_lst_player = self.get_players_room(event.to_room.clone());
+        for p in from_lst_player {
+            messages.insert(p, from_message.clone());
+        }
+        for p in to_lst_player {
+            messages.insert(p, to_message.clone());
+        }
+        println!("room from {:#?}", event.from_room.clone());
+        println!("room to {}", event.to_room.clone());
+        println!("messages dict :{:#?}", messages);
+        return Ok(messages)
     }
 
     fn evt_group_invite(&self, event: GroupInvite) -> Result<HashMap<String, String>, String> {

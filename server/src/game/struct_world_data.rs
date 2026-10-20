@@ -73,6 +73,14 @@ impl WorldData {
         ]);
         dict
     }
+    pub fn get_players_room(&self, room_name: String) -> Vec<String> {
+        let lst_players = self.players_state
+        .iter()
+        .filter(|(_, v)| v.get_location() == room_name)
+        .map(|(key, _)| key.to_string())
+        .collect();
+        return lst_players
+    }
 
     pub fn add_player(&mut self, to_add: Entity) {
         if !self

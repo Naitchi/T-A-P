@@ -45,7 +45,7 @@ pub enum CommandResult {
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
 pub struct PlayerMoveRoom {
-    pub name: String,
+    pub player_name: String,
     pub from_room: String,
     pub to_room: String
 }

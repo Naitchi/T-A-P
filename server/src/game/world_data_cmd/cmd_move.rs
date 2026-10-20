@@ -15,12 +15,12 @@ impl WorldData {
             Err("Error, direction unknown".to_string())
         } else {
             let player = self.players_state.get(&command.username).unwrap();
-            let actual_room = player.get_location_id();
+            let actual_room_id = player.get_location_id();
             let Some(next_room_id) = self
                 .world_config
                 .world
                 .locations
-                .get(&actual_room)
+                .get(&actual_room_id)
                 .and_then(|room| room.exits.get(direction.as_str()))
                 .cloned()
             else {
@@ -29,6 +29,10 @@ impl WorldData {
             // let Some(next_room_name) = self.map_location_name_id.get(&next_room_id) else {
             //     return Err("Next room unknown".to_string());
             // };
+
+            let actual_room_name = self.map_location_name_id
+            .get(&actual_room_id)
+            .ok_or("Err actual room name unknown".to_string())?;
             let next_room_name = self.map_location_name_id
             .get(&next_room_id)
             .ok_or("Next room unknown".to_string())?;
@@ -41,8 +45,8 @@ impl WorldData {
             };
             let result = CommandValue::MoveValue(o_next_room.seed.clone());
             let event = ServerEvent::EventMoveRoom(PlayerMoveRoom{
-                name: command.username.clone(),
-                from_room: actual_room.clone(),
+                player_name: command.username.clone(),
+                from_room: actual_room_name.clone(),
                 to_room: next_room_name.to_string()
             });
             Ok((result, Some(event)))
