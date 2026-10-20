@@ -44,6 +44,10 @@ pub struct Game {
     chats: Vec<(String, Instant)>,
     entities: Vec<GraphicEntity>,
     map_objects: Vec<Vec<Vec<Tile>>>,
+    texture_tile: Texture2D,
+    current_message: String,
+    tile_width: f32,
+    tile_height: f32,
     writer: TcpStream,
     event_box: Receiver<String>,
 }
@@ -67,12 +71,20 @@ impl Game {
             100,
         )
         .await;
-
+        let texture_tile: Texture2D = load_texture("data/assets/tiles_assets.png").await.unwrap();
+        texture_tile.set_filter(FilterMode::Nearest);
+        let current_message: String = "".to_string();
+        let tile_width: f32 = texture_tile.width() / NB_OF_CELL;
+        let tile_height: f32 = texture_tile.height() / NB_OF_CELL;
         Game {
             player,
             chats: vec![],
             entities: vec![],
             map_objects,
+            texture_tile,
+            current_message,
+            tile_width,
+            tile_height,
             writer,
             event_box,
         }
@@ -117,65 +129,58 @@ impl Game {
     }
 
     pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
-        let texture: Texture2D = load_texture("data/assets/tiles_assets.png").await.unwrap();
-        texture.set_filter(FilterMode::Nearest);
-        let mut current_message: String = "".to_string();
-        let tile_width: f32 = texture.width() / NB_OF_CELL;
-        let tile_height: f32 = texture.height() / NB_OF_CELL;
-        loop {
-            clear_background(BLACK);
-            // if self.self.player.is_fighting {
-            //     draw_fight_scene(&fight, tile_width, tile_height, self.entities, self.player);
-            // } else {
-            draw_dungeon(
-                &self.map_objects,
-                &texture,
-                tile_width,
-                tile_height,
-                &mut self.entities,
-                &mut self.player,
-            );
-            // }
-            let (message_in_loop, running) = self.key_player(&mut current_message);
-            self.chats.extend(message_in_loop);
-            draw_chat(&mut self.chats, current_message.clone());
-            draw_hud(&mut self.player);
-            match running {
-                QUIT => return (QUIT, self.player.pos),
-                LEAVE_COMBAT => println!("Player ran away from combat"),
-                _ => {}
-            }
-            next_frame().await;
+        clear_background(BLACK);
+        // if self.self.player.is_fighting {
+        //     draw_fight_scene(&fight, tile_width, tile_height, self.entities, self.player);
+        // } else {
+        draw_dungeon(
+            &self.map_objects,
+            &self.texture_tile,
+            self.tile_width,
+            self.tile_height,
+            &mut self.entities,
+            &mut self.player,
+        );
+        // }
+        let (message_in_loop, running) = self.key_player();
+        self.chats.extend(message_in_loop);
+        draw_chat(&mut self.chats, self.current_message.clone());
+        draw_hud(&mut self.player);
+        match running {
+            QUIT => return (QUIT, self.player.pos),
+            LEAVE_COMBAT => println!("Player ran away from combat"),
+            _ => {}
         }
+        return (CONTINUE, self.player.pos);
     }
 
-    fn key_player(&mut self, current_message: &mut String) -> (Vec<(String, Instant)>, u8) {
+    fn key_player(&mut self) -> (Vec<(String, Instant)>, u8) {
         let mut running: u8 = CONTINUE;
         if self.player.is_chatting {
             if is_key_pressed(KeyCode::Enter) {
-                if !current_message.is_empty() {
-                    if current_message.starts_with('>') {
-                        current_message.remove(0);
+                if !self.current_message.is_empty() {
+                    if self.current_message.starts_with('>') {
+                        self.current_message.remove(0);
                     }
-                    if !current_message.is_empty() {
-                        self.send_command(&format!("CHAT {}", current_message));
-                        // let text: String = format!("{}: {}", self.player.get_name(), current_message);
+                    if !self.current_message.is_empty() {
+                        self.send_command(&format!("CHAT {}", self.current_message));
+                        // let text: String = format!("{}: {}", self.player.get_name(), self.current_message);
                         // self.chats.push((text, Instant::now()));
                     }
-                    current_message.clear();
+                    self.current_message.clear();
                 }
                 self.player.rev_chatting();
             } else if is_key_pressed(KeyCode::Backspace) {
-                if current_message.len() > 1 {
-                    current_message.pop();
+                if self.current_message.len() > 1 {
+                    self.current_message.pop();
                 }
             } else if is_key_pressed(KeyCode::Escape) {
-                current_message.clear();
+                self.current_message.clear();
                 self.player.rev_chatting();
             } else {
                 if let Some(c) = get_char_pressed() {
                     if !c.is_control() {
-                        current_message.push(c);
+                        self.current_message.push(c);
                     }
                 }
             }
@@ -183,7 +188,7 @@ impl Game {
         }
         if is_key_pressed(KeyCode::Enter) {
             self.player.rev_chatting();
-            current_message.push_str(">");
+            self.current_message.push_str(">");
             while get_char_pressed().is_some() {}
         }
         if is_key_down(KeyCode::W) {

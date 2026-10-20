@@ -53,6 +53,8 @@ async fn main() {
         event_box,
     )
     .await;
-    game.run_game().await;
-    let _ = ();
+    loop {
+        game.run_game().await;
+        next_frame().await;
+    }
 }
