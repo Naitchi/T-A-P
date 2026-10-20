@@ -12,12 +12,11 @@ use std::sync::mpsc;
 // use serde::de::value::Error;
 
 use shared::protocol::{CommandResult, CommandValue};
-use super::handle_event;
 use crate::game::config_loader::load_world_config;
 use crate::game::struct_world_config::WorldConfig;
 use crate::game::struct_world_data::{WorldData};
 use crate::network::struct_client_connections::{ClientConnections};
-use crate::protocol::encoder::encode;
+use crate::protocol::encoder::encode_result;
 use crate::protocol::struct_commands::CommandType;
 use crate::protocol::decoder::{decode};
 
@@ -106,7 +105,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 let connections = client_connections
                 .lock()
                 .map_err(|_| Error::other("Error mutex connections"))?;
-                let _ = connections.send_message(&username.clone(), result);
+                let _ = connections.send_cmd_result(&username.clone(), result);
                 continue;
             }
 
@@ -137,7 +136,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         // handle cmd result 
         match cmd_result {
             CommandResult::Ok(cmd_value) => {
-                let message = encode(cmd_value);
+                let message = encode_result(cmd_value);
                 match message {
                     Ok(to_send) => {
                         let _ = tx.send(to_send);
@@ -155,7 +154,23 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         }
         // handle event result
         if let Some(event) = event_result {
-
+            let world = world_data.lock().map_err(|_| {
+                std::io::Error::other("Error mutex world")})?; 
+            let message = world.encode_event(event);
+            match message {
+                Ok(dict_messages) => {
+                    let connections = client_connections
+                    .lock()
+                    .map_err(|_| Error::other("Error mutex connections"))?;
+                    for (player, message) in dict_messages.iter() {
+                        let _ = connections.send_event_result(player, message.to_string());
+                    }
+                }
+                Err(error) => {
+                    println!("Err during encode event: {}\n", error);
+                    continue;
+                }
+            }
         }
 // end handle result event .rs
 

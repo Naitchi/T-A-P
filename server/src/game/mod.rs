@@ -6,3 +6,4 @@ pub mod struct_world_config;
 pub mod config_loader;
 pub mod world_data_cmd;
 pub mod struct_group;
+pub mod handle_events;

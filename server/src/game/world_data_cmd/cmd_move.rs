@@ -1,5 +1,5 @@
 use super::super::struct_world_data::WorldData;
-use shared::protocol::{CommandValue, ServerEvent};
+use shared::protocol::{CommandValue, PlayerMoveRoom, ServerEvent};
 use crate::protocol::struct_commands::Command;
 
 impl WorldData {
@@ -40,11 +40,11 @@ impl WorldData {
                 return Err("Next room unknown".to_string());
             };
             let result = CommandValue::MoveValue(o_next_room.seed.clone());
-            let event = ServerEvent::PlayerMoveRoom {
+            let event = ServerEvent::EventMoveRoom(PlayerMoveRoom{
                 name: command.username.clone(),
                 from_room: actual_room.clone(),
                 to_room: next_room_name.to_string()
-            };
+            });
             Ok((result, Some(event)))
         }
     }

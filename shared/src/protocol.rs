@@ -1,6 +1,5 @@
 use serde::Serialize;
 use std::collections::HashMap;
-use std::result::Result;
 // Messages envoyés par le client
 pub enum ClientMessage {
     Connect(String),
@@ -17,13 +16,6 @@ pub enum ServerMessage {
     Err(String),
 }
 
-
-// #[derive(Debug, Serialize)]
-// pub enum ConnectValue {
-//     Success,
-//     Fail(String)
-// }
-
 #[derive(Debug, Serialize)]
 pub enum CommandValue {
     GameError(String),
@@ -36,7 +28,7 @@ pub enum CommandValue {
     TakeValue(String),
     DropValue(String),
     GroupCreateValue(String),
-    GroupInvitValue(String),
+    GroupInviteValue(String),
     GroupJoinValue(String),
     GroupLeaveValue(String),
     QuitValue,
@@ -50,6 +42,32 @@ pub enum CommandResult {
 
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
+pub struct PlayerMoveRoom {
+    pub name: String,
+    pub from_room: String,
+    pub to_room: String
+}
+
+#[derive(Debug, Serialize)]
+pub struct GroupInvite {
+    pub group_name: String,
+    pub from_name: String,
+    pub to_name: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct GroupLeave {
+    pub group_name: String,
+    pub player_name: String
+}
+
+#[derive(Debug, Serialize)]
+pub struct GroupJoin {
+    pub group_name: String,
+    pub player_name: String
+}
+
+#[derive(Debug, Serialize)]
 pub enum ServerEvent {
     PlayerMoved {
         name: String,
@@ -57,32 +75,17 @@ pub enum ServerEvent {
         to: (i32, i32),
     },
 
-    PlayerMoveRoom {
-        name: String,
-        from_room: String,
-        to_room: String
-    },
 
     PlayerAttacked {
         attacker: String,
         target: String,
     },
 
-    GroupInvit {
-        group_name: String,
-        from_name: String,
-        to_name: String,
-    },
+    EventMoveRoom(PlayerMoveRoom),
+    EventGroupInvite(GroupInvite),
+    EventGroupLeave(GroupLeave),
+    EventGroupJoin(GroupJoin),
 
-    GroupLeave {
-        group_name: String,
-        player_name: String
-    },
-
-    GroupJoin {
-        group_name: String,
-        player_name: String
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]

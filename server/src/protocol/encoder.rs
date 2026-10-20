@@ -1,9 +1,9 @@
-use shared::protocol::{CommandValue, Room};
-use std::result::Result;
+use shared::protocol::{CommandValue, GroupInvite, GroupJoin, Room, ServerEvent};
+use std::{collections::HashMap, hash::Hash, result::Result};
 
 // note: Traiter les Err() CommandResult en amont et envoyer seulement les Ok(CommandValue)
 //      a encode.
-pub fn encode(cmd_value: CommandValue) -> Result<String, String> {
+pub fn encode_result(cmd_value: CommandValue) -> Result<String, String> {
     let message = match cmd_value {
         CommandValue::ConnectValue => Ok("OK connected\n".to_string()),
         CommandValue::LookValue(value) => encode_look(value),
@@ -11,7 +11,7 @@ pub fn encode(cmd_value: CommandValue) -> Result<String, String> {
         CommandValue::InventoryValue(value) => encode_inventory(value),
         CommandValue::TalkValue(value) => encode_talk(value),
         CommandValue::GroupCreateValue(value) => encode_group_a(value),
-        CommandValue::GroupInvitValue(value) => Ok(value),
+        CommandValue::GroupInviteValue(value) => Ok(value),
         CommandValue::GroupJoinValue(value) => encode_group_a(value),
         CommandValue::GroupLeaveValue(value) => Ok(value),
         CommandValue::TakeValue(value) => encode_take(value),
@@ -84,4 +84,5 @@ fn encode_look(value: Room) -> Result<String, String> {
 fn encode_connect() -> Result<String, String> {
     return Ok("OK connected\n".to_string())
 }
+
 

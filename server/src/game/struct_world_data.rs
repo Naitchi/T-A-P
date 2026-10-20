@@ -90,34 +90,7 @@ impl WorldData {
         }
     }
 
-    // pub fn get_player(self, name: &str) -> Option<&Entity> {
-    //     if self.players_state.keys().any(|player| player == name) {
-    //         return Ok(&self.players_state.get(name).unwrap());
-    //     }
-    //     return Err("Player unknown.".to_string())
-    //     self.players_state.get(name)
-    // }
-
-    // return (CommandResult, Vec<Evt>)
     pub fn handle_command(&mut self, command: &mut Command) -> Result<(CommandResult, Option<ServerEvent>), String> {
-        // let name = command.username.unwrap().clone();
-        // let result: Result<(CommandValue, Option<ServerEvent>), String> = match command.command_type {
-        //     CommandType::Connect => self.cmd_connect(command),
-        //     CommandType::Look => self.cmd_look(command),
-        //     CommandType::Move => self.cmd_move(command),
-        //     CommandType::Chat => self.cmd_connect(command),
-        //     CommandType::Take => self.cmd_take(command),
-        //     CommandType::Drop => self.cmd_drop(command),
-        //     CommandType::Inventory => self.cmd_inventory(command),
-        //     CommandType::Talk => self.cmd_talk(command),
-        //     CommandType::Attack => self.cmd_connect(command),
-        //     CommandType::Status => self.cmd_connect(command),
-        //     CommandType::Quest => self.cmd_connect(command),
-        //     CommandType::Quests => self.cmd_connect(command),
-        //     CommandType::Who => self.cmd_connect(command),
-        //     CommandType::Group => self.cmd_group(command),
-        //     CommandType::Quit => self.cmd_quit(command),
-        // };
         let fn_cmd = self.dict_cmd_result
         .get(&command.command_type)
         .ok_or("Err command unknown\n")?;
@@ -127,4 +100,15 @@ impl WorldData {
             Err(message) => Err(message),
         }
     }
+
+    // pub fn get_event_message(event: ServerEvent) -> HashMap<String, String> {
+    //     let messages: HashMap<String, String>;
+    //     match event {
+    //         ServerEvent::GroupInvit {
+    //             group_name,
+    //             from_name,
+    //             to_name } => 
+    //     }
+    // }
+
 }
