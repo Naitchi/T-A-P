@@ -15,6 +15,14 @@ pub struct FightPrivate {
     ready: Vec<String>,
 }
 
+pub struct FightInfo {
+    pub turn_nb: u32,
+    pub player_turn: Option<String>,
+    pub status: Status,
+    pub red: Vec<String>,
+    pub blue: Vec<String>,
+}
+
 /*
     TODO il me faut une commande pour commencer une attaque: ATTACK
      il me faut une commande pour join un combat d'un joueur en mode ATTACK JOIN <name>
@@ -38,6 +46,16 @@ impl FightPrivate {
             ready: Vec::new(),
             player_turn: 0,
         }
+    }
+
+    pub fn get_info_for_client(&self) -> FightInfo {
+        return FightInfo {
+            status: self.status.clone(),
+            turn_nb: self.turn_nb,
+            player_turn: self.current_player().cloned(),
+            red: self.red.clone(),
+            blue: self.blue.clone(),
+        };
     }
 
     pub fn add_in_team(&mut self, player_name: &String, team: Team) -> Result<(), String> {

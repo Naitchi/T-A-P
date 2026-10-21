@@ -1,6 +1,6 @@
 use crate::entity_state::EntityState;
 
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 pub enum Status {
     BLUEWIN,
     REDWIN,
