@@ -49,7 +49,7 @@ pub struct Game {
     tile_width: f32,
     tile_height: f32,
     writer: TcpStream,
-    event_box: Receiver<String>,
+    event_box: Option<Receiver<String>>,
 }
 
 impl Game {
@@ -59,7 +59,7 @@ impl Game {
         asset_player: Characters,
         map_objects: Vec<Vec<Vec<Tile>>>,
         writer: TcpStream,
-        event_box: Receiver<String>,
+        event_box: Option<Receiver<String>>,
     ) -> Game {
         let player: GraphicEntity = add_entity(
             player_state,
@@ -90,6 +90,28 @@ impl Game {
         }
     }
 
+    fn poll_server_messages(&mut self) -> String {
+        if let Some(receiver) = &self.event_box {
+            loop {
+                match receiver.try_recv() {
+                    Ok(line) => {
+                        println!("Réponse du serveur : {line}");
+                        return line;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => {
+                        // Aucun nouveau message pour le moment.
+                        break;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        eprintln!("Connexion au serveur perdue.");
+                        break;
+                    }
+                }
+            }
+        }
+        return "".to_string();
+    }
+
     fn send_command(&mut self, command: &str) {
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
@@ -97,26 +119,6 @@ impl Game {
         ) {
             Ok(()) => println!("Commande envoyée : {command}"),
             Err(error) => eprintln!("Erreur d'envoi : {error}"),
-        }
-    }
-    fn handle_server_events(&mut self) {
-        loop {
-            match self.event_box.try_recv() {
-                Ok(line) => {
-                    println!("Réponse du serveur : {line}");
-
-                    // On pourra traiter la réponse ici.
-                    self.chats.push((line, Instant::now()));
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => {
-                    // Aucun nouveau message pour le moment.
-                    break;
-                }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    eprintln!("Connexion au serveur perdue.");
-                    break;
-                }
-            }
         }
     }
 
@@ -129,31 +131,34 @@ impl Game {
     }
 
     pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
-        clear_background(BLACK);
-        // if self.self.player.is_fighting {
-        //     draw_fight_scene(&fight, tile_width, tile_height, self.entities, self.player);
-        // } else {
-        draw_dungeon(
-            &self.map_objects,
-            &self.texture_tile,
-            self.tile_width,
-            self.tile_height,
-            &mut self.entities,
-            &mut self.player,
-        );
-        // }
-        let (message_in_loop, running) = self.key_player();
-        self.chats.extend(message_in_loop);
-        draw_chat(&mut self.chats, self.current_message.clone());
-        draw_hud(&mut self.player);
-        match running {
-            QUIT => return (QUIT, self.player.pos),
-            LEAVE_COMBAT => println!("Player ran away from combat"),
-            _ => {}
+        self.send_command("LOOK");
+        loop {
+            let message = self.poll_server_messages();
+            clear_background(BLACK);
+            // if self.self.player.is_fighting {
+            //     draw_fight_scene(&fight, tile_width, tile_height, self.entities, self.player);
+            // } else {
+            draw_dungeon(
+                &self.map_objects,
+                &self.texture_tile,
+                self.tile_width,
+                self.tile_height,
+                &mut self.entities,
+                &mut self.player,
+            );
+            // }
+            let (message_in_loop, running) = self.key_player();
+            self.chats.extend(message_in_loop);
+            draw_chat(&mut self.chats, self.current_message.clone());
+            draw_hud(&mut self.player);
+            match running {
+                QUIT => return (QUIT, self.player.pos),
+                LEAVE_COMBAT => println!("Player ran away from combat"),
+                _ => {}
+            }
+            next_frame().await;
         }
-        return (CONTINUE, self.player.pos);
     }
-
     fn key_player(&mut self) -> (Vec<(String, Instant)>, u8) {
         let mut running: u8 = CONTINUE;
         if self.player.is_chatting {
@@ -191,17 +196,17 @@ impl Game {
             self.current_message.push_str(">");
             while get_char_pressed().is_some() {}
         }
-        if is_key_down(KeyCode::W) {
+        if is_key_pressed(KeyCode::W) {
             self.send_command("MOVE north");
         }
-        if is_key_down(KeyCode::A) {
-            self.send_command("MOVE east");
+        if is_key_pressed(KeyCode::A) {
+            self.send_command("MOVE west");
         }
-        if is_key_down(KeyCode::S) {
+        if is_key_pressed(KeyCode::S) {
             self.send_command("MOVE south");
         }
-        if is_key_down(KeyCode::D) {
-            self.send_command("MOVE west");
+        if is_key_pressed(KeyCode::D) {
+            self.send_command("MOVE east");
         }
         if is_key_pressed(KeyCode::I) {
             self.player.rev_print_inventory()

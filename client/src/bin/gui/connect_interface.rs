@@ -54,8 +54,7 @@ async fn show_connection_error(error: &str) -> bool {
 
 pub async fn connect() -> Option<(String, TcpStream, Receiver<String>)> {
     loop {
-        // Quitter avec Échap sur l'écran de saisie.
-        let mut player_name = "".to_string();
+        let player_name = "".to_string();
 
         match init("0.0.0.0:4242") {
             Ok((mut writer, event_box)) => {
