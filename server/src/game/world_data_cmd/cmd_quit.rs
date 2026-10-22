@@ -8,7 +8,7 @@ impl WorldData {
         command: &mut Command
     ) -> Result<(CommandValue, Option<ServerEvent>), String> {
         if command.username == "" {
-            return Err("Error missing username.".to_string())
+            return Ok((CommandValue::GameError("Error missing username.".to_string()), None))
         }
         if self.players_state.contains_key(&command.username) {
             self.remove_player(command.username.clone());

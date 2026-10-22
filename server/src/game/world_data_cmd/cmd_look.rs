@@ -80,6 +80,7 @@ impl WorldData {
                 players: lst_players,
                 items: location.items.clone(),
                 npcs: lst_npcs,
+                seed: location.seed.clone(),
             };
             return Ok((CommandValue::LookValue(room), None));
         } else {

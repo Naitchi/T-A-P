@@ -87,6 +87,8 @@ pub enum ServerEvent {
     EventGroupInvite(GroupInvite),
     EventGroupLeave(GroupLeave),
     EventGroupJoin(GroupJoin),
+    EventUpdateRoom(Room),
+    // TODO Event Take to update the room or Event update room ?
 
 }
 
@@ -99,6 +101,7 @@ pub struct Room {
     pub players: Vec<String>,
     pub items: Vec<String>,
     pub npcs: Vec<String>,
+    pub seed: Vec<String>,
 }
 
 pub struct PlayerInfo {

@@ -11,6 +11,7 @@ use std::sync::mpsc;
 
 // use serde::de::value::Error;
 
+use shared::protocol::CommandValue::GameError;
 use shared::protocol::{CommandResult, CommandValue};
 use crate::game::config_loader::load_world_config;
 use crate::game::struct_world_config::WorldConfig;
@@ -123,16 +124,20 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 continue;
             }
         };
-        // handle connect quit with client connections
-        if [CommandType::Connect, CommandType::Quit].contains(&command.command_type) {
-            if matches!(cmd_result, CommandResult::Ok(_)) {
-                let mut connection = client_connections
-                .lock()
-                .map_err(|_| Error::other("Error mutex connection".to_string()))?;
-                let _ = connection.handle_connect_quit(command.clone(), &mut is_connect, tx.clone(), &mut username, &mut quit);
-            }
 
+        // check if connnected
+        if matches!(cmd_result, CommandResult::Ok(CommandValue::ConnectValue)) {
+            if [CommandType::Connect, CommandType::Quit].contains(&command.command_type) {
+                if matches!(cmd_result, CommandResult::Ok(_)) {
+                    let mut connection = client_connections
+                    .lock()
+                    .map_err(|_| Error::other("Error mutex connection".to_string()))?;
+                    let _ = connection.handle_connect_quit(command.clone(), &mut is_connect, tx.clone(), &mut username, &mut quit);
+                }
+            }
         }
+
+        // TODO refactor handles cmd result and event result ?
         // handle cmd result 
         match cmd_result {
             CommandResult::Ok(cmd_value) => {
@@ -152,7 +157,10 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 continue;
             }
         }
-        // handle event result
+        // handle event result 
+        // TODO recup un Vec<ServerEvent> au lien d'un seul ServerEvent et
+        // boucler dessus pour recupere un Vec<HashMap<String, String>> pour send tous les event result
+        // car certaine action genere plusieur event ex: Move => EventMooveRoom + EventUpdateRoom
         if let Some(event) = event_result {
             let world = world_data.lock().map_err(|_| {
                 std::io::Error::other("Error mutex world")})?; 

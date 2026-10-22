@@ -57,9 +57,9 @@ fn encode_group_b(value: String) -> Result<String, String> {
 }
 
 fn encode_group_a(value: String) -> Result<String, String> {
-    let mut message = "OK group=".to_string();
-    message = message + &value + "\n";
-    return Ok(message)
+    // let mut message = "OK group=".to_string();
+    // message = message + &value + "\n";
+    return Ok(value)
 }
 
 fn encode_talk(value: (String, String)) -> Result<String, String> {

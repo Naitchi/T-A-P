@@ -1,6 +1,6 @@
 use crate::game::struct_world_data::WorldData;
-use shared::protocol::{GroupInvite, GroupJoin, GroupLeave, PlayerMoveRoom, ServerEvent};
-use std::collections::HashMap;
+use shared::protocol::{GroupInvite, GroupJoin, GroupLeave, PlayerMoveRoom, ServerEvent, Room};
+use std::{collections::HashMap, hash::Hash};
 
 // TODO
 impl WorldData {
@@ -10,6 +10,7 @@ impl WorldData {
             ServerEvent::EventGroupJoin(event) => self.evt_group_join(event),
             ServerEvent::EventGroupLeave(event) => self.evt_group_leave(event),
             ServerEvent::EventMoveRoom(event) => self.evt_move_room(event),
+            ServerEvent::EventUpdateRoom(event) => self.evt_update_room(event),
             _ => Err("Err event unknown".to_string())
         };
         match message {
@@ -23,16 +24,19 @@ impl WorldData {
         let from_message = format!("EVT ROOM PRESENCE LEAVE\n");
         let to_message = format!("EVT ROOM PRESENCE JOIN\n");
         let from_lst_player = self.get_players_room(event.from_room.clone());
-        let to_lst_player = self.get_players_room(event.to_room.clone());
+        let mut to_lst_player = self.get_players_room(event.to_room.clone());
+        let idx_player = to_lst_player.iter().position(|p| p.to_string() == event.player_name)
+        .ok_or("Err player are not in next room\n".to_string())?;
+        to_lst_player.remove(idx_player);
         for p in from_lst_player {
             messages.insert(p, from_message.clone());
         }
         for p in to_lst_player {
             messages.insert(p, to_message.clone());
         }
-        println!("room from {:#?}", event.from_room.clone());
-        println!("room to {}", event.to_room.clone());
-        println!("messages dict :{:#?}", messages);
+        // println!("room from {:#?}", event.from_room.clone());
+        // println!("room to {}", event.to_room.clone());
+        // println!("messages dict :{:#?}", messages);
         return Ok(messages)
     }
 
@@ -59,6 +63,17 @@ impl WorldData {
         let lst_players = &self.groups_state.get(&event.group_name)
         .ok_or("Err group unknown.")?.members;
         let message = format!("{} leave the group.\n", event.player_name.clone());
+        for player in lst_players {
+            messages.insert(player.to_string(), message.clone());
+        }
+        Ok(messages)
+    }
+
+    fn evt_update_room(&self, event: Room) -> Result<HashMap<String, String>, String> {
+        let mut messages: HashMap<String, String> = HashMap::new();
+        let mut message = serde_json::to_string(&event).map_err(|e| e.to_string())?;
+        message = message + "\n";
+        let lst_players = event.players.clone();
         for player in lst_players {
             messages.insert(player.to_string(), message.clone());
         }

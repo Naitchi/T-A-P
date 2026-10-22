@@ -33,6 +33,8 @@ impl WorldData {
         };
         player.add_inventory(item_definition.cost, object.clone());
         room.items.remove(index_item as usize);
-        return Ok((CommandValue::TakeValue(object), None));
+        let room_id = player.get_location_id().to_owned();
+        let event = self.update_room(room_id)?;
+        return Ok((CommandValue::TakeValue(object), Some(event)));
     }
 }

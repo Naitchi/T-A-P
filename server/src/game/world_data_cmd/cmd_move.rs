@@ -14,7 +14,7 @@ impl WorldData {
         if !vec!["north", "south", "east", "west"].contains(&direction.as_str()) {
             Err("Error, direction unknown".to_string())
         } else {
-            let player = self.players_state.get(&command.username).unwrap();
+            let player = self.players_state.get(&command.username).ok_or("Err player unknown\n".to_string())?;
             let actual_room_id = player.get_location_id();
             let Some(next_room_id) = self
                 .world_config
@@ -26,9 +26,6 @@ impl WorldData {
             else {
                 return Err("Exit unknown".to_string());
             };
-            // let Some(next_room_name) = self.map_location_name_id.get(&next_room_id) else {
-            //     return Err("Next room unknown".to_string());
-            // };
 
             let actual_room_name = self.map_location_name_id
             .get(&actual_room_id)

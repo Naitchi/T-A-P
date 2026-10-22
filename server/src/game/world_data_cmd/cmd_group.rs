@@ -80,7 +80,7 @@ impl WorldData {
         //     player_name: player.get_name()
         // };
         return Ok(
-            (CommandValue::GroupJoinValue(format!("OK group={}", group_name)),
+            (CommandValue::GroupJoinValue(format!("OK group={}\n", group_name)),
             Some(event)))
         
     }
@@ -154,7 +154,7 @@ impl WorldData {
             }
         }
         return Ok(
-            (CommandValue::GroupCreateValue(format!("OK group={}", group_name)),
+            (CommandValue::GroupCreateValue(format!("OK group={}\n", group_name)),
             None));
     }
 }

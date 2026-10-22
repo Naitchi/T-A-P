@@ -11,8 +11,10 @@ impl WorldData {
         }
         if self.players_state.contains_key(&command.parameters[0]) {
             eprint!("{}", format!("{:?}", self.players_state));
-            return Err("ERR 201 NAME_IN_USE\n".to_string());
+            return Ok((CommandValue::GameError("ERR 201 NAME_IN_USE\n".to_string()), None))
+
         }
+        println!("{:#?}", self.players_state.keys());
         // modif coord from self.world_config
         let spawn_coord: (f32, f32) = (1.0, 4.0);
         let spawn_name: String = self

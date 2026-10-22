@@ -1,6 +1,6 @@
 // use shared::protocol::Position;
 
-use shared::protocol::{CommandResult, CommandValue, ServerEvent};
+use shared::protocol::{CommandResult, CommandValue, Room, ServerEvent};
 
 use super::struct_player::Entity;
 use super::struct_world_config::{QuestDefinition, WorldConfig};
@@ -125,5 +125,37 @@ impl WorldData {
             .get(quest_id)
             .ok_or_else(|| format!("Error quest {} not found for pnj {}", quest_id, pnj_id))?;
         Ok((quest_infos, quest_id.clone()))
+    }
+    
+    pub fn update_room(&self, room_id: String) -> Result<ServerEvent, String> {
+        let location = self.world_config
+        .world.locations
+        .get(&room_id)
+        .ok_or("Err location unknown\n")?;
+        let room_name = location.name.clone();
+        let lst_player = self.players_state
+        .iter()
+        .filter(|(_, player)| player.get_location() == room_name)
+        .map(|(name, _)| name.clone())
+        .collect();
+        let mut lst_npcs: Vec<String> = Vec::new();
+        for spawn_config in location.spawns.iter() {
+            // let npc: String = spawn_config.npc_type.clone();
+            for _ in 0..spawn_config.count {
+                lst_npcs.push(spawn_config.npc_type.clone());
+            }
+        }
+        let room = Room {
+            id:room_id.clone(),
+            name: room_name,
+            description: location.description.clone(),
+            exits: location.exits.clone(),
+            players: lst_player,
+            items: location.items.clone(),
+            npcs: lst_npcs,
+            seed: location.seed.clone()
+        };
+        let event = ServerEvent::EventUpdateRoom(room);
+        return Ok(event)
     }
 }
