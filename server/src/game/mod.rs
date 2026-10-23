@@ -7,3 +7,5 @@ pub mod config_loader;
 pub mod world_data_cmd;
 pub mod struct_group;
 pub mod handle_events;
+pub mod world_data_event;
+pub mod trait_view;

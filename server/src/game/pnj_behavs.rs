@@ -7,6 +7,7 @@ pub fn pnj_behaviour(entity: &mut Entity, player: &Entity) -> String {
     }
 }
 
+// TODO
 fn vamp_behaviour(entity: &mut Entity, player: &Entity) -> String {
     for (name, _quantity, _cost) in player.get_inventory() {
         if name == "ale" {

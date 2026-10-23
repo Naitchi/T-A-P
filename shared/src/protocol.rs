@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 // Messages envoyés par le client
 pub enum ClientMessage {
@@ -70,6 +70,12 @@ pub struct GroupJoin {
 }
 
 #[derive(Debug, Serialize)]
+pub struct UpdateInventory {
+    pub player_name: String,
+    pub inventory_view: InventoryView
+}
+
+#[derive(Debug, Serialize)]
 pub enum ServerEvent {
     PlayerMoved {
         name: String,
@@ -88,7 +94,7 @@ pub enum ServerEvent {
     EventGroupLeave(GroupLeave),
     EventGroupJoin(GroupJoin),
     EventUpdateRoom(Room),
-    // TODO Event Take to update the room or Event update room ?
+    EventUpdateInventory(UpdateInventory),
 
 }
 
@@ -102,6 +108,68 @@ pub struct Room {
     pub items: Vec<String>,
     pub npcs: Vec<String>,
     pub seed: Vec<String>,
+}
+
+pub trait ModStatView {
+    fn get_mod(&self) -> &HashMap<String, i32>;
+}
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub struct EquipementItemView {
+    pub stat_mod: HashMap<String, i32>,
+}
+
+impl ModStatView for EquipementItemView {
+    fn get_mod(&self) -> &HashMap<String, i32> {
+        &self.stat_mod
+    }
+}
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub struct ConsumableItemView {
+    pub stat_mod: HashMap<String, i32>,
+}
+
+impl ModStatView for ConsumableItemView {
+    fn get_mod(&self) -> &HashMap<String, i32> {
+        &self.stat_mod
+    }
+}
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub struct ItemView {
+    pub id: String,
+    pub name: String,
+    pub desc: String,
+    pub cost: i32,
+    // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
+    #[serde(flatten)] 
+    pub details: serde_json::Value, // Consommable, equipement
+}
+
+
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub enum ItemTypeView {
+    Equipement(EquipementItemView),
+    Consumable(ConsumableItemView)
+}
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub struct InventoryView {
+    pub size: u32,
+    pub items: Vec<ItemView>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct EntityView {
+    pub name: String,
+    pub coord: (f32, f32),
+    pub hp: i32,
+    pub hp_max: i32,
+    pub location: String,
+    pub inventory: InventoryView,
+    pub is_fighting: bool,
 }
 
 pub struct PlayerInfo {
@@ -127,11 +195,3 @@ pub enum ProtocolError {
     InvalidUtf8,
 }
 
-impl CommandResult {
-    pub fn create_serv_message(self) -> ServerMessage {
-        match self {
-            CommandResult::Ok(value) => ServerMessage::Response(CommandResult::Ok(value)),
-            CommandResult::Err(error) => ServerMessage::Err(error),
-        }
-    }
-}

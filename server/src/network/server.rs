@@ -1,8 +1,5 @@
-use std::collections::HashMap;
-use std::hash::Hash;
 // use std::fs::read;
 use std::io::{BufRead, BufReader, Error, Write};
-use std::ops::ControlFlow::Continue;
 use std::result::Result;
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
@@ -11,8 +8,7 @@ use std::sync::mpsc;
 
 // use serde::de::value::Error;
 
-use shared::protocol::CommandValue::GameError;
-use shared::protocol::{CommandResult, CommandValue};
+use shared::protocol::{CommandResult, CommandValue, ServerEvent};
 use crate::game::config_loader::load_world_config;
 use crate::game::struct_world_config::WorldConfig;
 use crate::game::struct_world_data::{WorldData};
@@ -110,7 +106,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 continue;
             }
 
-        let result: Result<(CommandResult, Option<shared::protocol::ServerEvent>), String> = {
+        let result: Result<(CommandResult, Option<Vec<ServerEvent>>), String> = {
             let mut world = world_data.lock().map_err(|_| {
                 std::io::Error::other("Error mutex world")
             })?;

@@ -1,5 +1,6 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
 pub struct WorldDefinition {
@@ -22,8 +23,10 @@ pub struct LocationConfig {
     pub spawns: Vec<SpawnConfig>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct ItemDefinition {
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Item {
+    #[serde(default = "Uuid::new_v4")]
+    pub id: Uuid,
     pub name: String,
     pub description: String,
     pub cost: u32,
@@ -42,7 +45,7 @@ pub struct NpcStats {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct NpcDefinition {
+pub struct Npc {
     pub name: String,
     pub description: String,
 
@@ -57,7 +60,7 @@ pub struct NpcDefinition {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct QuestDefinition {
+pub struct Quest {
     pub name: String,
     pub description: String,
 
@@ -71,7 +74,7 @@ pub struct QuestDefinition {
 #[derive(Debug, Deserialize)]
 pub struct WorldConfig {
     pub world: WorldDefinition,
-    pub items: HashMap<String, ItemDefinition>,
-    pub npcs: HashMap<String, NpcDefinition>,
-    pub quests: HashMap<String, QuestDefinition>,
+    pub items: HashMap<String, Item>,
+    pub npcs: HashMap<String, Npc>,
+    pub quests: HashMap<String, Quest>,
 }

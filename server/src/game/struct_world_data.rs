@@ -1,15 +1,15 @@
 // use shared::protocol::Position;
 
-use shared::protocol::{CommandResult, CommandValue, Room, ServerEvent};
+use shared::protocol::{CommandResult, CommandValue, ModStatView, Room, ServerEvent};
 
 use super::struct_player::Entity;
-use super::struct_world_config::{QuestDefinition, WorldConfig};
+use super::struct_world_config::{Quest, WorldConfig};
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::HashMap;
 use std::result::Result;
 
-type FnCmdResult = fn(&mut WorldData, &mut Command) -> Result<(CommandValue, Option<ServerEvent>), String>;
+type FnCmdResult = fn(&mut WorldData, &mut Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String>;
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>,
@@ -53,7 +53,7 @@ impl WorldData {
             dict_cmd_result
         }
     }
-// TODO
+// TODO impl le trait T: Mod
     fn init_dict_cmd_result() -> HashMap<CommandType, FnCmdResult> {
         let dict: HashMap<CommandType, FnCmdResult> = HashMap::from([
             (CommandType::Connect, WorldData::cmd_connect as FnCmdResult),
@@ -73,7 +73,7 @@ impl WorldData {
         ]);
         dict
     }
-    pub fn get_players_room(&self, room_name: String) -> Vec<String> {
+    pub fn get_players_room(&self, room_name: &str) -> Vec<String> {
         let lst_players = self.players_state
         .iter()
         .filter(|(_, v)| v.get_location() == room_name)
@@ -98,7 +98,7 @@ impl WorldData {
         }
     }
 
-    pub fn handle_command(&mut self, command: &mut Command) -> Result<(CommandResult, Option<ServerEvent>), String> {
+    pub fn handle_command(&mut self, command: &mut Command) -> Result<(CommandResult, Option<Vec<ServerEvent>>), String> {
         let fn_cmd = self.dict_cmd_result
         .get(&command.command_type)
         .ok_or("Err command unknown\n")?;
@@ -109,7 +109,7 @@ impl WorldData {
         }
     }
 
-    pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(&QuestDefinition, String), String> {
+    pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(&Quest, String), String> {
         let npc = self
             .world_config
             .npcs
@@ -127,35 +127,5 @@ impl WorldData {
         Ok((quest_infos, quest_id.clone()))
     }
     
-    pub fn update_room(&self, room_id: String) -> Result<ServerEvent, String> {
-        let location = self.world_config
-        .world.locations
-        .get(&room_id)
-        .ok_or("Err location unknown\n")?;
-        let room_name = location.name.clone();
-        let lst_player = self.players_state
-        .iter()
-        .filter(|(_, player)| player.get_location() == room_name)
-        .map(|(name, _)| name.clone())
-        .collect();
-        let mut lst_npcs: Vec<String> = Vec::new();
-        for spawn_config in location.spawns.iter() {
-            // let npc: String = spawn_config.npc_type.clone();
-            for _ in 0..spawn_config.count {
-                lst_npcs.push(spawn_config.npc_type.clone());
-            }
-        }
-        let room = Room {
-            id:room_id.clone(),
-            name: room_name,
-            description: location.description.clone(),
-            exits: location.exits.clone(),
-            players: lst_player,
-            items: location.items.clone(),
-            npcs: lst_npcs,
-            seed: location.seed.clone()
-        };
-        let event = ServerEvent::EventUpdateRoom(room);
-        return Ok(event)
-    }
+
 }

@@ -1,64 +1,143 @@
-use std::{collections::HashMap, fmt::format, hash::Hash};
+use std::collections::{HashMap, HashSet};
 
-use shared::entity_state::*;
+use shared::entity_view::*;
+use shared::protocol::{InventoryView, ItemView, ModStatView};
+use serde::Serialize;
 
-#[derive(Debug, Clone)]
-struct Item {
-    cost: u32,
-    name: String,
+
+// =========================================================================
+// 1. LES TRAITS (Pour le polymorphisme)
+// =========================================================================
+
+pub trait CloneBox {
+    fn clone_box(&self) -> Box<dyn ItemBehavior>;
 }
 
-#[derive(Debug, Clone)]
-struct ItemStack {
-    item: Item,
-    quantity: u32,
+// Implémentation automatique du clonage de la Box pour tout type éligible
+impl<T> CloneBox for T
+where
+    T: 'static + ItemBehavior + Clone + Send + Sync,
+{
+    fn clone_box(&self) -> Box<dyn ItemBehavior> {
+        Box::new(self.clone())
+    }
 }
 
-#[derive(Debug, Clone)]
-struct Inventory {
-    size: u32,
-    items: Vec<ItemStack>,
+// On ajoute "+ CloneBox" ici pour lier les deux traits
+pub trait ItemBehavior: std::fmt::Debug + CloneBox + Send + Sync {
+    fn appl_effect(&self);
+    fn get_details_view(&self) -> serde_json::Value;
+}
+
+// =========================================================================
+// 2. LA STRUCTURE PRINCIPALE ITEM (Sans génériques et sans Enum)
+// =========================================================================
+
+// On retire "Serialize" et "Clone" du derive automatique car le Box l'empêche
+#[derive(Debug)] 
+pub struct Item {
+    pub id: String,
+    pub name: String,
+    pub desc: String,
+    pub cost: i32,
+    pub behavior: Box<dyn ItemBehavior + Send + Sync>, 
+}
+
+// On implémente Clone manuellement en utilisant notre sous-trait CloneBox
+impl Clone for Item {
+    fn clone(&self) -> Self {
+        Item {
+            id: self.id.clone(),
+            name: self.name.clone(),
+            desc: self.desc.clone(),
+            cost: self.cost,
+            behavior: self.behavior.clone_box(), // <-- La magie opère ici
+        }
+    }
+}
+
+// On implémente Serialize manuellement pour le serveur (si besoin)
+impl Serialize for Item {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        // Si le serveur a besoin de sérialiser un Item entier, on utilise sa structure de View 
+        // ou on délègue. Si le serveur n'en a pas besoin, vous pouvez même supprimer cette implémentation.
+        let view = self.behavior.get_details_view();
+        view.serialize(serializer)
+    }
+}
+
+// =========================================================================
+// 3. VOS DIFFERENTS TYPES D'ITEMS (Structures concrètes)
+// =========================================================================
+
+#[derive(Debug, Serialize, Clone)]
+pub struct EquipementItem {
+    pub stat_mod: HashMap<String, i32>,
+}
+
+impl ItemBehavior for EquipementItem {
+    fn appl_effect(&self) {
+       // Logic d'équipement
+    }
+
+    fn get_details_view(&self) -> serde_json::Value {
+        serde_json::json!({
+            "stat_mod": self.stat_mod
+        })
+    }
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct ConsumableItem {
+    pub stat_mod: HashMap<String, i32>,
+}
+
+impl ItemBehavior for ConsumableItem {
+    fn appl_effect(&self) {
+       // Logic d'utilisation de potion
+    }
+
+    fn get_details_view(&self) -> serde_json::Value {
+        serde_json::json!({
+            "stat_mod": self.stat_mod
+        })
+    }
+}
+
+// NOTE : L'enum ItemType a été supprimé car il est remplacé par Box<dyn ItemBehavior>
+
+// =========================================================================
+// 4. L'INVENTAIRE (Reste simple, propre, sans aucun <T>)
+// =========================================================================
+
+#[derive(Debug, Clone)] // On peut dériver Clone car Item implémente désormais Clone !
+pub struct Inventory {
+    pub size: u32,
+    pub items: Vec<Item>,
 }
 
 impl Inventory {
-    fn new(size: u32) -> Inventory {
+    pub fn new(size: u32) -> Inventory {
         Inventory {
             size,
             items: Vec::new(),
         }
     }
 
-    fn add_item(&mut self, cost: u32, name: String) {
-        for stack in &mut self.items {
-            if stack.item.name == name {
-                stack.quantity += 1;
-                return;
-            }
-        }
-        if self.items.len() < self.size as usize {
-            self.items.push(ItemStack {
-                item: Item { cost, name },
-                quantity: 1,
-            });
-        }
+    pub fn add_item(&mut self, item: Item) {
+        self.items.push(item);
     }
 
-    fn remove_item(&mut self, name: String) {
-        let mut removed: i32 = -1;
-        for (index, stack) in self.items.iter_mut().enumerate() {
-            if stack.item.name == name {
-                if stack.quantity > 0 {
-                    stack.quantity -= 1;
-                }
-                if stack.quantity == 0 {
-                    removed = index as i32;
-                }
-                break;
-            }
-        }
-        if removed != -1 {
-            self.items.remove(removed as usize);
-        }
+    pub fn remove_item(&mut self, item_id: String) -> Result<(), String> {
+        let item_idx = self.items
+            .iter()
+            .position(|i| i.id == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
+            .ok_or("Err item not found\n".to_string())?;
+        self.items.remove(item_idx);
+        Ok(())
     }
 }
 
@@ -185,13 +264,13 @@ impl Entity {
         self.coord
     }
 
-    pub fn add_inventory(&mut self, cost: u32, name: String) {
-        self.inventory.add_item(cost, name);
+    pub fn add_inventory(&mut self, item: Item) {
+        self.inventory.add_item(item);
     }
 
-    pub fn drop_inventory(&mut self, name: String) -> String {
-        self.inventory.remove_item(name.clone());
-        name.clone()
+    pub fn drop_inventory(&mut self, item_id: String) -> String {
+        self.inventory.remove_item(item_id.clone());
+        item_id
     }
 
     pub fn talk(&mut self, player_name: String) -> String {
@@ -218,11 +297,8 @@ impl Entity {
         self.hp_max
     }
 
-    pub fn get_inventory(&self) -> Vec<(String, u32, u32)> {
-        let mut output = vec![];
-        for x in &self.inventory.items {
-            output.push((x.item.name.clone(), x.quantity, x.item.cost));
-        }
+    pub fn get_inventory(&self) -> Inventory {
+        let output: Inventory = self.inventory.clone();
         output
     }
 
@@ -261,17 +337,7 @@ impl Entity {
         }
     }
 
-    pub fn get_state(&self) -> EntityState {
-        EntityState {
-            name: self.name.clone(),
-            coord: self.coord,
-            hp: self.hp,
-            hp_max: self.hp_max,
-            location: self.location.clone(),
-            inventory: self.get_inventory().clone(),
-            is_fighting: self.is_fighting(),
-        }
-    }
+
 
     pub fn get_group(&self) -> Option<&String> {
         self.group.as_ref()
