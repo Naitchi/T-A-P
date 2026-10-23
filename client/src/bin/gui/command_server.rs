@@ -1,0 +1,209 @@
+use crate::game::Game;
+use client::net::{init, send_command_to_serv};
+use macroquad::prelude::*;
+use shared::tiles_enum::Tile;
+
+pub fn str_to_tile(index: &str) -> Tile {
+    // usefull for the passage from seed to map. convert a str to its corresponding enum
+    match index {
+        "DW" => Tile::DoubleWall,
+        "W" => Tile::WWall1,
+        "W2" => Tile::WWall2,
+        "N1" => Tile::NWall1,
+        "N2" => Tile::NWall2,
+        "D" => Tile::Door,
+        "Dr" => Tile::Doorrev,
+        "E" => Tile::EWall1,
+        "E2" => Tile::EWall2,
+        "SW" => Tile::SwAngle,
+        "SE" => Tile::SeAngle,
+        "S" => Tile::SWall,
+        "F1" => Tile::Floor1,
+        "F2" => Tile::Floor2,
+        "F3" => Tile::Floor3,
+        "F4" => Tile::Floor4,
+        "F5" => Tile::Floor5,
+        "F6" => Tile::Floor6,
+        "F7" => Tile::Floor7,
+        "F8" => Tile::Floor8,
+        "S5" => Tile::S5,
+        "S4" => Tile::S4,
+        "." => Tile::Void,
+        "T" => Tile::NTorch,
+        "Sp2" => Tile::Spider2,
+        "Sk" => Tile::Skeleton,
+        "DL1" => Tile::LatDoor1,
+        "DL2" => Tile::LatDoor2,
+        "DO1" => Tile::DoorOpen1,
+        "DO2" => Tile::DoorOpen2,
+        "Chest" => Tile::Chest,
+        "Sp1" => Tile::Spider1,
+        "Pot" => Tile::Pot,
+        "K1" => Tile::Key1,
+        "K2" => Tile::Key2,
+        _ => Tile::Empty,
+    }
+}
+
+fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
+    // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
+    let mut line: usize = 0;
+    let max_rows: usize = map_walls.len();
+    let max_cols: usize = map_walls
+        .iter()
+        .map(|row| row.split_whitespace().count())
+        .max()
+        .unwrap_or(0);
+    for row_str in map_walls {
+        let mut col: usize = 0;
+        let mut walls_row: Vec<Vec<Tile>> = vec![];
+        for token in row_str.split_whitespace() {
+            let mut cell_infos: Vec<Tile> = vec![];
+            for index in token.split(',') {
+                let tile_wall: Tile = str_to_tile(index);
+                if tile_wall != Tile::Empty {
+                    cell_infos.push(tile_wall)
+                }
+            }
+            walls_row.push(cell_infos);
+            col += 1;
+        }
+        while col < max_cols {
+            walls_row.push(vec![Tile::Void]);
+            col += 1;
+        }
+
+        map_objects.push(walls_row);
+        line += 1;
+    }
+    while line < max_rows {
+        map_objects.push(vec![vec![Tile::Void]; max_cols]);
+        line += 1;
+    }
+}
+
+impl Game {
+    pub fn interpret_response(&mut self) {
+        let message = self.poll_server_messages();
+        if message.is_empty() {
+            return;
+        }
+        let json: serde_json::Value = match serde_json::from_str(&message) {
+            Ok(json) => json,
+            Err(_) => {
+                eprintln!("Réponse JSON invalide");
+                return;
+            }
+        };
+        let response = match json.get("Response").and_then(|r| r.get("Ok")) {
+            Some(response) => response,
+            None => {
+                eprintln!("Réponse serveur inattendue");
+                return;
+            }
+        };
+        if let Some(lines) = response.get("MoveValue").and_then(|v| v.as_array()) {
+            self.interpret_move(lines);
+        }
+        if let Some(room) = response.get("LookValue") {
+            println!("{:#?}", room);
+            self.interpret_look(room);
+        }
+    }
+
+    pub fn interpret_look(&mut self, room: &serde_json::Value) {
+        let npcs = room["npcs"].as_array().unwrap();
+        println!("{:#?}", npcs);
+    }
+
+    pub fn interpret_move(&mut self, lines: &[serde_json::Value]) {
+        let x: Vec<String> = match lines
+            .iter()
+            .map(|line| line.as_str().map(String::from))
+            .collect::<Option<Vec<String>>>()
+        {
+            Some(x) => x,
+            None => return,
+        };
+        let mut map_objects: Vec<Vec<Vec<Tile>>> = Vec::new();
+        fill_walls(&mut map_objects, &x);
+        self.update_map(map_objects);
+    }
+
+    pub fn move_room(&mut self, dir: &str) {
+        self.move_timer += get_frame_time();
+
+        let (x, y) = self.player.pos;
+        let mut move_x = 0.0;
+        let mut move_y = 0.0;
+        match dir {
+            "N" => move_y = -0.1,
+            "S" => move_y = 0.1,
+            "E" => move_x = 0.1,
+            "W" => move_x = -0.1,
+            _ => (),
+        }
+        let (new_x, new_y) = (move_x + x, move_y + y);
+        if new_y < 0.0 {
+            self.change_room("MOVE north");
+        } else if new_y >= self.map_objects[0].len() as f32 {
+            self.change_room("MOVE south");
+        } else if new_x < 0.0 {
+            self.change_room("MOVE west");
+        } else if new_x >= self.map_objects.len() as f32 {
+            self.change_room("MOVE east");
+        } else {
+            if self.move_timer >= self.move_cooldown {
+                self.move_timer = 0.0;
+                self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
+            }
+            self.player.pos = (new_x, new_y);
+            println!(
+                "player pos: {:?} col: {} line: {}",
+                self.player.pos,
+                self.map_objects[0].len(),
+                self.map_objects.len()
+            );
+        }
+    }
+
+    pub fn change_room(&mut self, command: &str) {
+        self.send_command(command);
+        // self.update_map(map_objects);
+        self.get_room_infos();
+    }
+    pub fn get_room_infos(&mut self) {
+        self.send_command("LOOK");
+    }
+
+    pub fn send_command(&mut self, command: &str) {
+        match send_command_to_serv(
+            &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
+            command,
+        ) {
+            Ok(()) => println!("Commande envoyée : {command}"),
+            Err(error) => eprintln!("Erreur d'envoi : {error}"),
+        }
+    }
+
+    pub fn poll_server_messages(&mut self) -> String {
+        if let Some(receiver) = &self.event_box {
+            loop {
+                match receiver.try_recv() {
+                    Ok(line) => {
+                        return line;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => {
+                        // Aucun nouveau message pour le moment.
+                        break;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        eprintln!("Connexion au serveur perdue.");
+                        break;
+                    }
+                }
+            }
+        }
+        return "".to_string();
+    }
+}

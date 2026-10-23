@@ -2,6 +2,7 @@ use client::net::{init, send_command_to_serv};
 use macroquad::prelude::*;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
+use std::time::Duration;
 
 async fn ask_for_name() -> Option<String> {
     let mut username = String::new();
@@ -31,6 +32,10 @@ async fn ask_for_name() -> Option<String> {
             if name.is_empty() {
                 error_message = "Pseudo can't be empty.".to_string();
             } else {
+                while is_key_down(KeyCode::Enter) {
+                    next_frame().await;
+                }
+
                 return Some(name);
             }
         }
@@ -43,9 +48,12 @@ async fn show_connection_error(error: &str) -> bool {
         clear_background(BLACK);
         draw_text("Connection to server failed", 50.0, 100.0, 30.0, RED);
         draw_text(error, 50.0, 150.0, 20.0, WHITE);
-        draw_text("Escape: quit", 50.0, 220.0, 20.0, GRAY);
+        draw_text("Escape: quit, Retry: Enter", 50.0, 220.0, 20.0, GRAY);
         if is_key_pressed(KeyCode::Escape) {
             return false;
+        }
+        if is_key_pressed(KeyCode::Enter) {
+            return true;
         }
 
         next_frame().await;
@@ -54,20 +62,41 @@ async fn show_connection_error(error: &str) -> bool {
 
 pub async fn connect() -> Option<(String, TcpStream, Receiver<String>)> {
     loop {
-        let player_name = "".to_string();
-
         match init("0.0.0.0:4242") {
-            Ok((mut writer, event_box)) => {
+            Ok((writer, event_box)) => {
                 let player_name = ask_for_name().await?;
-                match send_command_to_serv(
+                if let Err(error) = send_command_to_serv(
                     &mut Some(writer.try_clone().expect("Failed to clone stream")),
                     &format!("CONNECT {player_name}"),
                 ) {
-                    Ok(()) => {
+                    if !show_connection_error(&error).await {
+                        return None;
+                    }
+                    continue;
+                }
+                match event_box.recv_timeout(Duration::from_secs(2)) {
+                    Ok(response) => {
+                        let json: serde_json::Value = match serde_json::from_str(&response) {
+                            Ok(json) => json,
+                            Err(_) => {
+                                eprintln!("Réponse serveur invalide");
+                                continue;
+                            }
+                        };
+                        if json.get("Err").is_some() {
+                            let error =
+                                json["Err"].as_str().unwrap_or("Pseudo refused").to_string();
+                            if !show_connection_error(&error).await {
+                                return None;
+                            }
+
+                            continue;
+                        }
+
                         return Some((player_name, writer, event_box));
                     }
                     Err(error) => {
-                        if !show_connection_error(&error).await {
+                        if !show_connection_error("Server doesn't respond").await {
                             return None;
                         }
                     }

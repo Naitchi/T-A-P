@@ -1,8 +1,10 @@
 mod assets;
+mod command_server;
 mod connect_interface;
 mod drawing_utils;
 mod game;
 mod graphical_entity;
+mod input_player;
 
 use crate::assets::*;
 use crate::connect_interface::*;
@@ -54,11 +56,9 @@ impl App {
             chats: Vec::new(),
         })
     }
-
     pub fn log(&mut self, message: &str) {
         self.logs.push(format!("[{}] {}", timestamp(), message));
     }
-
     pub async fn run(self) {
         let player_state = EntityState {
             name: self.player_name.clone(),
@@ -101,6 +101,6 @@ async fn main() {
     if let Some(app) = App::init().await {
         app.run().await;
     } else {
-        eprintln!("Impossible de se connecter au serveur.");
+        eprintln!("Not able to connect to server.");
     }
 }

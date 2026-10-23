@@ -180,6 +180,7 @@ dependencies = [
  "crossterm",
  "macroquad",
  "ratatui",
+ "serde_json",
  "shared",
  "yaml_serde",
 ]
