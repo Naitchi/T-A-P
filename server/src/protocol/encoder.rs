@@ -47,9 +47,7 @@ fn encode_drop(value: String) -> Result<String, String> {
 }
 
 fn encode_take(value: String) -> Result<String, String> {
-    let mut message = "OK taken=".to_string();
-    message = message + &value;
-    return Ok(message)
+    return Ok(value)
 }
 
 fn encode_group_b(value: String) -> Result<String, String> {

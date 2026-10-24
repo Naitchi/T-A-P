@@ -3,7 +3,7 @@
 use shared::protocol::{CommandResult, CommandValue, ModStatView, Room, ServerEvent};
 
 use super::struct_player::Entity;
-use super::struct_world_config::{Quest, WorldConfig};
+use super::struct_world_config::{Quest, WorldConfig, Item};
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::HashMap;
@@ -16,18 +16,25 @@ pub struct WorldData {
     pub pnj_state: HashMap<String, Entity>,
     pub map_location_name_id: HashMap<String, String>,
     pub groups_state: HashMap<String, Group>,
-    pub dict_cmd_result: HashMap<CommandType, FnCmdResult>
+    pub dict_cmd_result: HashMap<CommandType, FnCmdResult>,
+    pub items: HashMap<String, Item>,
+    pub dict_items_by_id: HashMap<String, Item>
 }
 
 impl WorldData {
     pub fn new(world_config: WorldConfig) -> WorldData {
         let players_state = HashMap::new();
         let mut pnj_state = HashMap::new();
-        let mut map_location_name_id = HashMap::new();
         let dict_cmd_result = WorldData::init_dict_cmd_result();
+        let mut map_location_name_id = HashMap::new();
         for (k, v) in world_config.world.locations.iter() {
             map_location_name_id.insert(k.clone(), v.name.clone());
         }
+        let mut dict_items_by_id = HashMap::new();
+        for (_, v) in world_config.items.iter() {
+            dict_items_by_id.insert(v.id.clone(), v.clone());
+        }
+        let items = world_config.items.clone();
         let groups_state = HashMap::new();
         for (pnj_type, pnj_infos) in world_config.npcs.iter() {
             let mut pnj_entity = Entity::nouvelle(
@@ -45,12 +52,14 @@ impl WorldData {
         }
 
         WorldData {
-            world_config,
-            players_state,
-            pnj_state,
-            map_location_name_id,
-            groups_state,
-            dict_cmd_result
+            world_config:world_config,
+            players_state:players_state,
+            pnj_state:pnj_state,
+            map_location_name_id:map_location_name_id,
+            groups_state:groups_state,
+            dict_cmd_result:dict_cmd_result,
+            items: items,
+            dict_items_by_id:dict_items_by_id
         }
     }
 // TODO impl le trait T: Mod

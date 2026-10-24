@@ -75,7 +75,11 @@ impl WorldData {
                 .collect();
             let mut items_view = Vec::new();
             for i in location.items.clone() {
-                items_view.push(i.get_view());
+                let item = self
+                .items
+                .get(&i)
+                .ok_or(format!("Err item not found by key {}\n", i))?;
+                items_view.push(item.get_view());
             }
             let room = Room {
                 id: id_room,

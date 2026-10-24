@@ -20,15 +20,40 @@ impl WorldData {
             .locations
             .get_mut(&player.get_location_id())
             .unwrap();
-        let item_idx_room = room
-        .items
-        .iter()
-        .position(|i| i.id == item_id)
-        .ok_or("Err item not found in room\n".to_string())?;
+
+        // let item_idx_room = room
+        // .items
+        // .iter()
+        // .position(
+        //     |i| self.items.get(i)
+        //     .map(|item|item.id == item_id)
+        //     .unwrap_or(false)
+        // )
+        // .ok_or(format!("Err item not found by key in room\n", ))?;
+        // room.items.remove(item_idx_room);
+
+        let item_idx_room = room.items
+            .iter()
+            .position(|i| {
+                // 1. On va chercher l'objet complet dans le dictionnaire global grâce à sa clé 'i' (ex: "ale")
+                match self.items.get(i) {
+                    // 2. Si l'objet existe, on compare son UUID généré avec celui recherché
+                    Some(item) => item.id == item_id,
+                    // 3. Si la clé dans la pièce n'existe pas dans la base globale, ce n'est pas le bon objet
+                    None => false,
+                }
+            }).ok_or(format!("Err item not found by id in room id={}\n", item_id))?;
         room.items.remove(item_idx_room);
+
         // player.add_inventory(item_id.to_string());
-        let item = self
-        .world_config.items
+
+        // let item = self
+        // .world_config.items
+        // .get(&item_id)
+        // .ok_or(format!("Err item not found with id: {}\n", item_id))?;
+        // player.add_inventory(item.clone());
+
+        let item = self.dict_items_by_id
         .get(&item_id)
         .ok_or(format!("Err item not found with id: {}\n", item_id))?;
         player.add_inventory(item.clone());

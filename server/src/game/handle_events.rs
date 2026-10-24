@@ -84,7 +84,7 @@ impl WorldData {
 
     fn evt_update_room(&self, event: Room) -> Result<HashMap<String, String>, String> {
         let mut messages: HashMap<String, String> = HashMap::new();
-        let mut message = serde_json::to_string(&event).map_err(|e| e.to_string())?;
+        let mut message = "EVT UPDATE room=".to_string() + &serde_json::to_string(&event).map_err(|e| e.to_string())?;
         message = message + "\n";
         let lst_players = event.players.clone();
         for player in lst_players {
