@@ -26,13 +26,25 @@ impl WorldData {
             else {
                 return Err("Exit unknown".to_string());
             };
-
-            let actual_room_name = self.map_location_name_id
+            let actual_room_name = &self
+            .world_config
+            .world.locations
             .get(&actual_room_id)
-            .ok_or("Err actual room name unknown".to_string())?;
-            let next_room_name = self.map_location_name_id
+            .ok_or(format!("Err actual room not found id={}\n", actual_room_id))?
+            .name;
+            let next_room_name = &self
+            .world_config
+            .world.locations
             .get(&next_room_id)
-            .ok_or("Next room unknown".to_string())?;
+            .ok_or(format!("Err next room not found id={}", next_room_id))?
+            .name;
+
+            // let actual_room_name = self.map_location_name_id
+            // .get(&actual_room_id)
+            // .ok_or("Err actual room name unknown".to_string())?;
+            // let next_room_name = self.map_location_name_id
+            // .get(&next_room_id)
+            // .ok_or("Next room unknown".to_string())?;
             self.players_state
                 .get_mut(&command.username)
                 .unwrap()

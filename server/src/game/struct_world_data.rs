@@ -28,7 +28,7 @@ impl WorldData {
         let dict_cmd_result = WorldData::init_dict_cmd_result();
         let mut map_location_name_id = HashMap::new();
         for (k, v) in world_config.world.locations.iter() {
-            map_location_name_id.insert(k.clone(), v.name.clone());
+            map_location_name_id.insert(v.name.clone(), k.clone());
         }
         let mut dict_items_by_id = HashMap::new();
         for (_, v) in world_config.items.iter() {

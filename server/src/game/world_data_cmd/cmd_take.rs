@@ -21,16 +21,6 @@ impl WorldData {
             .get_mut(&player.get_location_id())
             .unwrap();
 
-        // let item_idx_room = room
-        // .items
-        // .iter()
-        // .position(
-        //     |i| self.items.get(i)
-        //     .map(|item|item.id == item_id)
-        //     .unwrap_or(false)
-        // )
-        // .ok_or(format!("Err item not found by key in room\n", ))?;
-        // room.items.remove(item_idx_room);
 
         let item_idx_room = room.items
             .iter()
@@ -45,13 +35,6 @@ impl WorldData {
             }).ok_or(format!("Err item not found by id in room id={}\n", item_id))?;
         room.items.remove(item_idx_room);
 
-        // player.add_inventory(item_id.to_string());
-
-        // let item = self
-        // .world_config.items
-        // .get(&item_id)
-        // .ok_or(format!("Err item not found with id: {}\n", item_id))?;
-        // player.add_inventory(item.clone());
 
         let item = self.dict_items_by_id
         .get(&item_id)
