@@ -16,13 +16,17 @@ impl WorldData {
                 lst_npcs.push(spawn_config.npc_type.clone());
             }
         }
+        let mut items_view = Vec::new();
+        for i in location.items.clone() {
+            items_view.push(i.get_view());
+        }
         let room = Room {
             id:room_id.to_string(),
             name: room_name,
             description: location.description.clone(),
             exits: location.exits.clone(),
             players: lst_player,
-            items: location.items.clone(),
+            items: items_view,
             npcs: lst_npcs,
             seed: location.seed.clone()
         };
@@ -36,7 +40,7 @@ impl WorldData {
         let update_inv = UpdateInventory {
             player_name: entity_player.get_name(),
             inventory_view: inventory_view
-        }
+        };
         let event = ServerEvent::EventUpdateInventory(update_inv);
         Ok(event)
     }

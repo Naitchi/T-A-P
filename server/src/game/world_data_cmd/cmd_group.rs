@@ -7,7 +7,7 @@ impl WorldData {
     pub fn cmd_group(
         &mut self,
         command: &mut Command
-    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() < 1 || command.parameters.len() > 3 {
             return Ok((CommandValue::GameError("Invalid argument for command GROUP\n".to_string()), None));
         }
@@ -17,7 +17,7 @@ impl WorldData {
             "INVITE" => self.cmd_group_invite(command),
             "JOIN" => self.cmd_group_join(command),
             "LEAVE" => self.cmd_group_leave(command),
-            _ => Err("Error command unknown ".to_string())
+            _ => Err("Error command unknown \n".to_string())
         };
         match result {
             Ok(result) => Ok(result),
@@ -29,7 +29,7 @@ impl WorldData {
     pub fn cmd_group_leave(
         &mut self,
         command: &mut Command
-    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 1 {
             return Ok(
                 (CommandValue::GameError(
@@ -44,20 +44,22 @@ impl WorldData {
         .ok_or("Err you are not in a group\n")?;
         player.set_group("");
         group.members.remove(index);
+        let mut events = Vec::new();
         let event = ServerEvent::EventGroupLeave(
             GroupLeave{
                 group_name: group_name.to_string(),
                 player_name: player.get_name()
             });
+            events.push(event);
         return Ok(
             (CommandValue::GroupLeaveValue("OK".to_string()),
-            Some(event)))
+            Some(events)))
     }
 
     pub fn cmd_group_join(
         &mut self,
         command: &Command
-    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 2 {
             return Ok(
                 (CommandValue::GameError(
@@ -71,6 +73,7 @@ impl WorldData {
         .position(|name| *name == player.get_name()).ok_or("Err you are not invited\n")?;
         player.set_group(&group_name);
         group.invitations.remove(index);
+        let mut events = Vec::new();
         let event = ServerEvent::EventGroupJoin(GroupJoin{
             group_name: group_name.clone(),
             player_name: player.get_name()
@@ -79,16 +82,17 @@ impl WorldData {
         //     group_name: group_name.clone(),
         //     player_name: player.get_name()
         // };
+        events.push(event);
         return Ok(
             (CommandValue::GroupJoinValue(format!("OK group={}\n", group_name)),
-            Some(event)))
+            Some(events)))
         
     }
 
     pub fn cmd_group_invite(
         &mut self,
         command: &Command
-    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 2 {
             return Ok(
                 (CommandValue::GameError("Invalid argument for command GROUP INVITE\n".to_string()),
@@ -101,6 +105,7 @@ impl WorldData {
         if target_group.is_none() {
             let group = self.groups_state.get_mut(group_name).ok_or("Err group unknown.\n").unwrap();
             group.invitations.push(target.get_name());
+            let mut events = Vec::new();
             let event = ServerEvent::EventGroupInvite(
                 GroupInvite{
                     group_name: group_name.to_string(),
@@ -108,14 +113,10 @@ impl WorldData {
                     to_name: target.get_name()
                 }
             );
-            // {
-            //     group_name: group_name.to_string(),
-            //     from_name: player.get_name(),
-            //     to_name: target.get_name()
-            // };
+            events.push(event);
             return Ok(
                 (CommandValue::GroupInviteValue("OK\n".to_string()),
-                Some(event)))
+                Some(events)))
         }
         else {
             return Err("Err target are already in a group\n".to_string())
@@ -126,7 +127,7 @@ impl WorldData {
     pub fn cmd_group_create(
         &mut self,
         command: &Command
-    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 2 {
             return Ok(
                 (CommandValue::GameError("Invalid argument for command GROUP CREATE\n".to_string()),

@@ -23,8 +23,8 @@ impl WorldData {
             .locations
             .get_mut(&player.get_location_id())
             .unwrap();
-        player.drop_inventory(object.clone());
-        room.items.push(object.clone());
+        let droped_item = player.drop_inventory(object.clone())?;
+        room.items.push(droped_item);
         let room_id = self.map_location_name_id.get(&room.name).ok_or("Err room unknow\n")?;
         let event_update_room = self.update_room(room_id);
         let mut events = Vec::new();

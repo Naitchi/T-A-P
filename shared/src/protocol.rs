@@ -23,7 +23,8 @@ pub enum CommandValue {
     // Error(String),
     LookValue(Room),
     MoveValue(Vec<String>), //seed map
-    InventoryValue(Vec<(String, u32, u32)>),
+    // InventoryValue(Vec<(String, u32, u32)>),
+    InventoryValue(InventoryView),
     TakeValue(String),
     DropValue(String),
     TalkValue(String, String),
@@ -105,7 +106,7 @@ pub struct Room {
     pub description: String,
     pub exits: HashMap<String, String>,
     pub players: Vec<String>,
-    pub items: Vec<String>,
+    pub items: Vec<ItemView>,
     pub npcs: Vec<String>,
     pub seed: Vec<String>,
 }
@@ -140,7 +141,7 @@ impl ModStatView for ConsumableItemView {
 pub struct ItemView {
     pub id: String,
     pub name: String,
-    pub desc: String,
+    pub description: String,
     pub cost: i32,
     // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
     #[serde(flatten)] 

@@ -6,7 +6,7 @@ impl WorldData {
     pub fn cmd_quest(
         &mut self,
         command: &mut Command
-    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 1 {
             return Err("Error parameter for cmd QUEST: expected 1 argument".to_string());
         }

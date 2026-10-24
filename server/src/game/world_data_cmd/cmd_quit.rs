@@ -6,7 +6,7 @@ impl WorldData {
     pub fn cmd_quit(
         &mut self,
         command: &mut Command
-    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.username == "" {
             return Ok((CommandValue::GameError("Error missing username.".to_string()), None))
         }

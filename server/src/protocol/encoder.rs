@@ -1,4 +1,4 @@
-use shared::protocol::{CommandValue, GroupInvite, GroupJoin, Room, ServerEvent};
+use shared::protocol::{CommandValue, GroupInvite, GroupJoin, InventoryView, Room, ServerEvent};
 use std::{collections::HashMap, hash::Hash, result::Result};
 
 // note: Traiter les Err() CommandResult en amont et envoyer seulement les Ok(CommandValue)
@@ -70,7 +70,7 @@ fn encode_talk(value: (String, String)) -> Result<String, String> {
     return Ok(message)
 }
 
-fn encode_inventory(value: Vec<(String, u32, u32)>) -> Result<String, String>{
+fn encode_inventory(value: InventoryView) -> Result<String, String>{
     let mut message = "OK ".to_string();
     let inventory = serde_json::to_string(&value)
             .map_err(|e| e.to_string())?;

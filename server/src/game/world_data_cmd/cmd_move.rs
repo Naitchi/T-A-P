@@ -6,7 +6,7 @@ impl WorldData {
     pub fn cmd_move(
         &mut self,
         command: &mut Command
-    ) -> Result<(CommandValue, Option<ServerEvent>) , String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>) , String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command MOVE".to_string());
         }
@@ -41,12 +41,14 @@ impl WorldData {
                 return Err("Next room unknown".to_string());
             };
             let result = CommandValue::MoveValue(o_next_room.seed.clone());
+            let mut events = Vec::new();
             let event = ServerEvent::EventMoveRoom(PlayerMoveRoom{
                 player_name: command.username.clone(),
                 from_room: actual_room_name.clone(),
                 to_room: next_room_name.to_string()
             });
-            Ok((result, Some(event)))
+            events.push(event);
+            Ok((result, Some(events)))
         }
     }
 }

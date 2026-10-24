@@ -23,31 +23,22 @@ impl WorldData {
         let item_idx_room = room
         .items
         .iter()
-        .position(|i| i.to_string() == item_id)
+        .position(|i| i.id == item_id)
         .ok_or("Err item not found in room\n".to_string())?;
         room.items.remove(item_idx_room);
-        player.add_inventory(item_id.to_string());
-        // let mut index_item = -1;
-        // for (index, item) in room.items.iter().enumerate() {
-        //     if *item == object {
-        //         index_item = index as i32;
-        //     }
-        // }
-        // if index_item == -1 {
-        //     let text = format!("{} not available in room", object);
-        //     return Err(text);
-        // }
-        // let Some(item_definition) = self.world_config.items.get(&object) else {
-        //     let text = format!("{} not a valid item", object);
-        //     return Err(text);
-        // };
-        // player.add_inventory(item_definition.cost, object.clone());
-        // room.items.remove(index_item as usize);
+        // player.add_inventory(item_id.to_string());
+        let item = self
+        .world_config.items
+        .get(&item_id)
+        .ok_or(format!("Err item not found with id: {}\n", item_id))?;
+        player.add_inventory(item.clone());
         let mut events = Vec::new();
         let room_id = player.get_location_id().to_owned();
+        let player_name = player.get_name();
         let event_update_room = self.update_room(&room_id)?;
         events.push(event_update_room);
-        let event_update_inventory = self.update_inventory(&player.get_name());
+        let event_update_inventory = self.update_inventory(&player_name)?;
+        events.push(event_update_inventory);
         return Ok((CommandValue::TakeValue(format!("OK taken={}\n",item_id.to_string())), Some(events)));
     }
 }

@@ -157,22 +157,24 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         // TODO recup un Vec<ServerEvent> au lien d'un seul ServerEvent et
         // boucler dessus pour recupere un Vec<HashMap<String, String>> pour send tous les event result
         // car certaine action genere plusieur event ex: Move => EventMooveRoom + EventUpdateRoom
-        if let Some(event) = event_result {
+        if let Some(events) = event_result {
             let world = world_data.lock().map_err(|_| {
                 std::io::Error::other("Error mutex world")})?; 
-            let message = world.encode_event(event);
-            match message {
-                Ok(dict_messages) => {
-                    let connections = client_connections
-                    .lock()
-                    .map_err(|_| Error::other("Error mutex connections"))?;
-                    for (player, message) in dict_messages.iter() {
-                        let _ = connections.send_event_result(player, message.to_string());
+            for event in events {
+                let message = world.encode_event(event);
+                match message {
+                    Ok(dict_messages) => {
+                        let connections = client_connections
+                        .lock()
+                        .map_err(|_| Error::other("Error mutex connections"))?;
+                        for (player, message) in dict_messages.iter() {
+                            let _ = connections.send_event_result(player, message.to_string());
+                        }
                     }
-                }
-                Err(error) => {
-                    println!("Err during encode event: {}\n", error);
-                    continue;
+                    Err(error) => {
+                        println!("Err during encode event: {}\n", error);
+                        continue;
+                    }
                 }
             }
         }

@@ -8,7 +8,7 @@ impl WorldData {
     pub fn cmd_talk(
         &mut self,
         command: &mut Command
-    ) -> Result<(CommandValue, Option<ServerEvent>), String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         let entity_player = self.players_state.get(&command.username).unwrap();
         if command.parameters.len() != 1 {
             return Err("TALK must have the pnj name as parameter\n".to_string());

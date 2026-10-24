@@ -3,143 +3,10 @@ use std::collections::{HashMap, HashSet};
 use shared::entity_view::*;
 use shared::protocol::{InventoryView, ItemView, ModStatView};
 use serde::Serialize;
+use super::struct_world_config::{Inventory, Item};
 
 
-// =========================================================================
-// 1. LES TRAITS (Pour le polymorphisme)
-// =========================================================================
 
-pub trait CloneBox {
-    fn clone_box(&self) -> Box<dyn ItemBehavior>;
-}
-
-// Implémentation automatique du clonage de la Box pour tout type éligible
-impl<T> CloneBox for T
-where
-    T: 'static + ItemBehavior + Clone + Send + Sync,
-{
-    fn clone_box(&self) -> Box<dyn ItemBehavior> {
-        Box::new(self.clone())
-    }
-}
-
-// On ajoute "+ CloneBox" ici pour lier les deux traits
-pub trait ItemBehavior: std::fmt::Debug + CloneBox + Send + Sync {
-    fn appl_effect(&self);
-    fn get_details_view(&self) -> serde_json::Value;
-}
-
-// =========================================================================
-// 2. LA STRUCTURE PRINCIPALE ITEM (Sans génériques et sans Enum)
-// =========================================================================
-
-// On retire "Serialize" et "Clone" du derive automatique car le Box l'empêche
-#[derive(Debug)] 
-pub struct Item {
-    pub id: String,
-    pub name: String,
-    pub desc: String,
-    pub cost: i32,
-    pub behavior: Box<dyn ItemBehavior + Send + Sync>, 
-}
-
-// On implémente Clone manuellement en utilisant notre sous-trait CloneBox
-impl Clone for Item {
-    fn clone(&self) -> Self {
-        Item {
-            id: self.id.clone(),
-            name: self.name.clone(),
-            desc: self.desc.clone(),
-            cost: self.cost,
-            behavior: self.behavior.clone_box(), // <-- La magie opère ici
-        }
-    }
-}
-
-// On implémente Serialize manuellement pour le serveur (si besoin)
-impl Serialize for Item {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        // Si le serveur a besoin de sérialiser un Item entier, on utilise sa structure de View 
-        // ou on délègue. Si le serveur n'en a pas besoin, vous pouvez même supprimer cette implémentation.
-        let view = self.behavior.get_details_view();
-        view.serialize(serializer)
-    }
-}
-
-// =========================================================================
-// 3. VOS DIFFERENTS TYPES D'ITEMS (Structures concrètes)
-// =========================================================================
-
-#[derive(Debug, Serialize, Clone)]
-pub struct EquipementItem {
-    pub stat_mod: HashMap<String, i32>,
-}
-
-impl ItemBehavior for EquipementItem {
-    fn appl_effect(&self) {
-       // Logic d'équipement
-    }
-
-    fn get_details_view(&self) -> serde_json::Value {
-        serde_json::json!({
-            "stat_mod": self.stat_mod
-        })
-    }
-}
-
-#[derive(Debug, Serialize, Clone)]
-pub struct ConsumableItem {
-    pub stat_mod: HashMap<String, i32>,
-}
-
-impl ItemBehavior for ConsumableItem {
-    fn appl_effect(&self) {
-       // Logic d'utilisation de potion
-    }
-
-    fn get_details_view(&self) -> serde_json::Value {
-        serde_json::json!({
-            "stat_mod": self.stat_mod
-        })
-    }
-}
-
-// NOTE : L'enum ItemType a été supprimé car il est remplacé par Box<dyn ItemBehavior>
-
-// =========================================================================
-// 4. L'INVENTAIRE (Reste simple, propre, sans aucun <T>)
-// =========================================================================
-
-#[derive(Debug, Clone)] // On peut dériver Clone car Item implémente désormais Clone !
-pub struct Inventory {
-    pub size: u32,
-    pub items: Vec<Item>,
-}
-
-impl Inventory {
-    pub fn new(size: u32) -> Inventory {
-        Inventory {
-            size,
-            items: Vec::new(),
-        }
-    }
-
-    pub fn add_item(&mut self, item: Item) {
-        self.items.push(item);
-    }
-
-    pub fn remove_item(&mut self, item_id: String) -> Result<(), String> {
-        let item_idx = self.items
-            .iter()
-            .position(|i| i.id == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
-            .ok_or("Err item not found\n".to_string())?;
-        self.items.remove(item_idx);
-        Ok(())
-    }
-}
 
 #[derive(Debug, Clone)]
 pub struct Entity {
@@ -268,9 +135,9 @@ impl Entity {
         self.inventory.add_item(item);
     }
 
-    pub fn drop_inventory(&mut self, item_id: String) -> String {
-        self.inventory.remove_item(item_id.clone());
-        item_id
+    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, String> {
+        let item = self.inventory.remove_item(item_id.clone())?;
+        Ok(item)
     }
 
     pub fn talk(&mut self, player_name: String) -> String {
