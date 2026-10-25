@@ -26,10 +26,16 @@ impl WorldData {
         event: ChatMessage,
     ) -> Result<HashMap<String, String>, String> {
         let mut messages: HashMap<String, String> = HashMap::new();
-        let chatmsg_string = serde_json::to_string(&event)
+        let mut scope = serde_json::to_string_pretty(&event.scope)
         .map_err(|e|e.to_string())?;
-        let mut message = "EVT CHAT message=".to_string() + &chatmsg_string;
-        message = message + "\n";
+        scope = scope.strip_prefix('"').map_or(scope.clone(), |s| s.to_string());
+        scope = scope.strip_suffix('"').map_or(scope.clone(), |s| s.to_string());
+        let mut from = serde_json::to_string_pretty(&event.from)
+        .map_err(|e| e.to_string())?;
+        from = from.strip_prefix('"').map_or(from.clone(), |s| s.to_string());
+        from = from.strip_suffix('"').map_or(from.clone(), |s| s.to_string());
+        let content = event.message;
+        let message = format!("EVT {} CHAT {} {}\n", scope, from, content);
         let player_name = event.to.clone();
         messages.insert(player_name, message);
         Ok(messages)
