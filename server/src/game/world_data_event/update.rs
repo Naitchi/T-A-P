@@ -8,7 +8,7 @@ impl WorldData {
         .get(room_id)
         .ok_or("Err location unknown\n")?;
         let room_name = location.name.clone();
-        let lst_player = self.get_players_room(&room_name);
+        let lst_player = self.get_room_players(&room_name);
         let mut lst_npcs: Vec<String> = Vec::new();
         for spawn_config in location.spawns.iter() {
             // let npc: String = spawn_config.npc_type.clone();

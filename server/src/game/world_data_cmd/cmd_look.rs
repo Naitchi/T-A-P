@@ -53,7 +53,7 @@ impl WorldData {
                 .collect();
             let mut lst_npcs: Vec<String> = Vec::new();
             for spawn_config in location.spawns.iter() {
-                let npc: String = spawn_config.npc_type.clone();
+                // let npc: String = spawn_config.npc_type.clone();
                 for _ in 0..spawn_config.count {
                     lst_npcs.push(spawn_config.npc_type.clone());
                 }

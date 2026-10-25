@@ -9,3 +9,4 @@ mod cmd_quit;
 mod cmd_group;
 mod cmd_take;
 mod cmd_talk;
+mod cmd_chat;

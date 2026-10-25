@@ -1,5 +1,5 @@
 use crate::game::struct_world_data::WorldData;
-use shared::protocol::{GroupInvite, GroupJoin, GroupLeave, InventoryView, PlayerMoveRoom, Room, ServerEvent, UpdateInventory};
+use shared::protocol::{ChatMessage, GroupInvite, GroupJoin, GroupLeave, InventoryView, PlayerMoveRoom, Room, ServerEvent, UpdateInventory};
 use std::collections::HashMap;
 
 // TODO
@@ -12,12 +12,27 @@ impl WorldData {
             ServerEvent::EventMoveRoom(event) => self.evt_move_room(event),
             ServerEvent::EventUpdateRoom(event) => self.evt_update_room(event),
             ServerEvent::EventUpdateInventory(event) => self.evt_update_inventory(event),
+            ServerEvent::EventChat(event) => self.evt_chat(event),
             _ => Err("Err event unknown".to_string())
         };
         match message {
             Ok(result) => return Ok(result),
             Err(error) => return Err(error)
         }
+    }
+
+    fn evt_chat(
+        &self,
+        event: ChatMessage,
+    ) -> Result<HashMap<String, String>, String> {
+        let mut messages: HashMap<String, String> = HashMap::new();
+        let chatmsg_string = serde_json::to_string(&event)
+        .map_err(|e|e.to_string())?;
+        let mut message = "EVT CHAT message=".to_string() + &chatmsg_string;
+        message = message + "\n";
+        let player_name = event.to.clone();
+        messages.insert(player_name, message);
+        Ok(messages)
     }
 
     // TODO
@@ -27,7 +42,7 @@ impl WorldData {
         let inv_str = serde_json::to_string(&event).map_err(|e| e.to_string())?;
         let mut message = "EVT UPDATE inventory=".to_string() + &inv_str;
         message = message + "\n";
-        let player_name = event.player_name;
+        let player_name = event.player_name.clone();
         messages.insert(player_name, message);
         Ok(messages)
     }
@@ -36,8 +51,8 @@ impl WorldData {
         let mut messages: HashMap<String, String> = HashMap::new();
         let from_message = format!("EVT ROOM PRESENCE LEAVE\n");
         let to_message = format!("EVT ROOM PRESENCE JOIN\n");
-        let from_lst_player = self.get_players_room(&event.from_room);
-        let mut to_lst_player = self.get_players_room(&event.to_room);
+        let from_lst_player = self.get_room_players(&event.from_room);
+        let mut to_lst_player = self.get_room_players(&event.to_room);
         let idx_player = to_lst_player.iter().position(|p| p.to_string() == event.player_name)
         .ok_or("Err player are not in next room\n".to_string())?;
         to_lst_player.remove(idx_player);

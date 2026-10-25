@@ -34,6 +34,7 @@ pub enum CommandValue {
     GroupInviteValue(String),
     GroupJoinValue(String),
     GroupLeaveValue(String),
+    ChatValue(String),
     QuitValue,
 }
 
@@ -49,6 +50,14 @@ pub struct PlayerMoveRoom {
     pub player_name: String,
     pub from_room: String,
     pub to_room: String
+}
+
+#[derive(Debug, Serialize)]
+pub struct ChatMessage {
+    pub from: String,
+    pub to: String,
+    pub scope: String,
+    pub message: String
 }
 
 #[derive(Debug, Serialize)]
@@ -96,6 +105,7 @@ pub enum ServerEvent {
     EventGroupJoin(GroupJoin),
     EventUpdateRoom(Room),
     EventUpdateInventory(UpdateInventory),
+    EventChat(ChatMessage)
 
 }
 

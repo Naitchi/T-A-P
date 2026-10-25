@@ -19,7 +19,8 @@ pub fn encode_result(cmd_value: CommandValue) -> Result<String, String> {
         CommandValue::QuitValue => Ok("OK bye\n".to_string()),
         CommandValue::GameError(value) => Ok(value),
         CommandValue::QuestValue(s1, s2) => encode_quest(s1, s2),
-        CommandValue::QuestsValue(value) => encode_quests(&value)
+        CommandValue::QuestsValue(value) => encode_quests(&value),
+        CommandValue::ChatValue(value) => Ok(value)
         // _ => Err("Err command value unknown".to_string())
     };
     match message {

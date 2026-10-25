@@ -72,6 +72,7 @@ impl WorldData {
         let index = group.invitations.iter()
         .position(|name| *name == player.get_name()).ok_or("Err you are not invited\n")?;
         player.set_group(&group_name);
+        group.members.push(player.get_name());
         group.invitations.remove(index);
         let mut events = Vec::new();
         let event = ServerEvent::EventGroupJoin(GroupJoin{

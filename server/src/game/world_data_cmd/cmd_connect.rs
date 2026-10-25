@@ -31,9 +31,9 @@ impl WorldData {
             player_name,
             spawn_coord,
             true,
-            100,
+            100, 
             spawn_name,
-            "start".to_string(),
+            "start".to_string()
         );
         self.add_player(to_add);
         let evt_update_room = self.update_room("start")?;

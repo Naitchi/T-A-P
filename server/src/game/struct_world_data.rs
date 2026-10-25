@@ -68,6 +68,7 @@ impl WorldData {
             (CommandType::Connect, WorldData::cmd_connect as FnCmdResult),
             (CommandType::Look, WorldData::cmd_look as FnCmdResult),
             (CommandType::Move, WorldData::cmd_move as FnCmdResult),
+            (CommandType::Chat, WorldData::cmd_chat as FnCmdResult),
             (CommandType::Take, WorldData::cmd_take as FnCmdResult),
             (CommandType::Drop, WorldData::cmd_drop as FnCmdResult),
             (CommandType::Inventory, WorldData::cmd_inventory as FnCmdResult),
@@ -82,7 +83,17 @@ impl WorldData {
         ]);
         dict
     }
-    pub fn get_players_room(&self, room_name: &str) -> Vec<String> {
+
+    pub fn get_player_room_name(&self, player_name: &str) -> Result<String, String> {
+        let player = self
+        .players_state
+        .get(player_name)
+        .ok_or("Err player name unknown\n".to_string())?;
+        let room_name = player.get_location();
+        Ok(room_name)
+    }
+
+    pub fn get_room_players(&self, room_name: &str) -> Vec<String> {
         let lst_players = self.players_state
         .iter()
         .filter(|(_, v)| v.get_location() == room_name)

@@ -31,9 +31,15 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     };
 
     let mut parameters = Vec::new();
-
-    for param in &vec_line[1..] {
-        parameters.push(String::from(*param))
+    if command_type == CommandType::Chat {
+        parameters.push(String::from(vec_line[1]));
+        let message = vec_line[2..].join(" ");
+        parameters.push(message);
+    }
+    else {
+        for param in &vec_line[1..] {
+            parameters.push(String::from(*param))
+        }
     }
     let command = Command {
         command_type,
