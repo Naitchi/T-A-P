@@ -1,9 +1,8 @@
-use shared::struct_fight::{Status, Team};
+use shared::struct_fight::{Fight, Status, Team};
 use uuid::Uuid;
 
-use crate::game::{struct_player::Entity, struct_world_data::WorldData};
+use crate::game::struct_world_data::WorldData;
 
-// TODO implementer ca dans le monde dans un hash map qui contient tout les fight non-terminer
 pub struct FightPrivate {
     id: Uuid,
     turn_nb: u32,
@@ -15,23 +14,15 @@ pub struct FightPrivate {
     ready: Vec<String>,
 }
 
-pub struct FightInfo {
-    pub turn_nb: u32,
-    pub player_turn: Option<String>,
-    pub status: Status,
-    pub red: Vec<String>,
-    pub blue: Vec<String>,
-}
-
 /*
-    TODO il me faut une commande pour commencer une attaque: ATTACK
-     il me faut une commande pour join un combat d'un joueur en mode ATTACK JOIN <name>
-     il me faut une commande pour ready up => READY => UNREADY
-     si 50% des joueurs sont pret -> timer -> changement du status
-     si 100% des joueurs sont pret -> changement de status
-     il me faut une commande pour quand le joueur fait une action
-     il me faut un event pour prevenir les autres joueurs.
-     ou un event pour le joueur pour lui dire qu'il peut pas faire ca.
+    Commandes dans world_data_cmd/cmd_attack.rs :
+     - ATTACK <pnj>          : commence un combat, ou attaque pendant son tour
+     - ATTACK JOIN <joueur>  : rejoint le combat d'un joueur (avant qu'il commence)
+     - ATTACK READY / UNREADY
+     - ATTACK FLEE           : fuir, une chance sur deux pendant son tour
+     - STATUS                : dans cmd_status.rs
+    TODO si 50% des joueurs sont pret -> timer -> changement du status ? (je sais pas trop si c'est chiant a faire mais pour moi il faut des threads et tout)
+    TODO un event pour prevenir les autres joueurs du combat (le serveur ne repond qu'a celui qui envoie la commande)
 */
 
 impl FightPrivate {
@@ -48,14 +39,46 @@ impl FightPrivate {
         }
     }
 
-    pub fn get_info_for_client(&self) -> FightInfo {
-        return FightInfo {
+    pub fn id(&self) -> String {
+        self.id.to_string()
+    }
+
+    pub fn status(&self) -> &Status {
+        &self.status
+    }
+
+    pub fn is_over(&self) -> bool {
+        self.status == Status::REDWIN || self.status == Status::BLUEWIN
+    }
+
+    pub fn red(&self) -> Vec<String> {
+        self.red.clone()
+    }
+
+    pub fn blue(&self) -> Vec<String> {
+        self.blue.clone()
+    }
+
+    // Tout le monde dans le combat, les deux equipes
+    pub fn members(&self) -> Vec<String> {
+        self.red.iter().chain(self.blue.iter()).cloned().collect()
+    }
+
+    pub fn get_info_for_client(&self, world: &WorldData) -> Fight {
+        let states_of = |team: &Vec<String>| {
+            team.iter()
+                .filter_map(|name| world.get_entity(name).ok())
+                .map(|entity| entity.get_state())
+                .collect()
+        };
+        Fight {
+            id: self.id(),
             status: self.status.clone(),
             turn_nb: self.turn_nb,
             player_turn: self.current_player().cloned(),
-            red: self.red.clone(),
-            blue: self.blue.clone(),
-        };
+            red: states_of(&self.red),
+            blue: states_of(&self.blue),
+        }
     }
 
     pub fn add_in_team(&mut self, player_name: &String, team: Team) -> Result<(), String> {
@@ -79,24 +102,16 @@ impl FightPrivate {
         }
     }
 
-    // TODO je crois qu'il y a un gros probleme la dessus attention. A revoir ASAP avec Jsam ou paul
+    // Les pnj sont ranges par id dans WorldData::pnj_state, les joueurs dans players_state.
     // Aurait plus sa place dans World data aussi.
     pub fn is_a_npc(name: &String, world: &WorldData) -> bool {
-        match world.get_player(name) {
-            Ok(player) => {
-                if player.is_playable() {
-                    return false;
-                } else {
-                    return true;
-                }
-            }
-            Err(_) => {
-                return true;
-            }
-        }
+        world.pnj_state.contains_key(name)
     }
 
-    // TODO faire une verif dans la commande avant de trigger le switch
+    pub fn is_ready(&self, name: &String) -> bool {
+        self.ready.contains(name)
+    }
+
     pub fn switch_ready(&mut self, name: &String) {
         if self.ready.contains(&name) {
             self.ready.retain(|n| n != name);
@@ -115,22 +130,20 @@ impl FightPrivate {
             .all(|name| self.ready.contains(name))
     }
 
-    // TODO je crois qu'il y a un gros probleme la dessus attention a get_player (est ce qu'il check les npc ou pas ???). A revoir ASAP avec Jsam ou paul
     // Aurait plus sa place dans World data aussi.
     pub fn get_turn_order(
         world: &WorldData,
         red: Vec<String>,
         blue: Vec<String>,
     ) -> Result<Vec<String>, String> {
-        let entities: Vec<&Entity> = blue // TODO remettre en mut pour le trier
-            .iter()
-            .chain(red.iter())
-            .map(|name| world.get_player(name))
-            .collect::<Result<Vec<_>, String>>()?;
+        let mut turn_order: Vec<String> = Vec::new();
+        for name in blue.iter().chain(red.iter()) {
+            // verifie que chaque combattant existe (joueur ou pnj)
+            world.get_entity(name)?;
+            turn_order.push(name.clone());
+        }
 
         // TODO comparer les states de vitesses et trier en fonction.
-
-        let turn_order: Vec<String> = entities.iter().map(|entity| entity.get_name()).collect();
 
         Ok(turn_order)
     }
@@ -159,6 +172,15 @@ impl FightPrivate {
     pub fn is_npc_turn(&self, world: &WorldData) -> bool {
         self.current_player()
             .is_some_and(|name| Self::is_a_npc(name, world))
+    }
+
+    // TODO Fonction qui choisi la cible des pnj, a voir si on veut autrement (le plus faible, au hasard...)
+    pub fn first_opponent_of(&self, name: &String) -> Option<String> {
+        let opponents = match self.team_of(name)? {
+            Team::Red => &self.blue,
+            Team::Blue => &self.red,
+        };
+        opponents.first().cloned()
     }
 
     pub fn set_next_player_turn(&mut self) {
@@ -196,6 +218,7 @@ impl FightPrivate {
         if self.status != Status::RUNNING {
             return;
         }
+        // TODO si les deux equipes sont vides en meme temps il faudrait une egalite (pas de status DRAW)
         if self.red.iter().all(|name| !self.turn_order.contains(name)) {
             self.status = Status::BLUEWIN
         }
