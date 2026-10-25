@@ -1,6 +1,6 @@
 use super::super::struct_world_data::WorldData;
 use super::super::struct_group::Group;
-use shared::protocol::{CommandValue, GroupInvite, GroupJoin, GroupLeave, ServerEvent};
+use shared::protocol::{CommandValue, GroupInvite, GroupJoin, GroupLeave, GroupUpdateLeader, ServerEvent};
 use crate::protocol::struct_commands::Command;
 
 impl WorldData {
@@ -51,8 +51,34 @@ impl WorldData {
                 player_name: player.get_name()
             });
             events.push(event);
+        if group.members.len() == 0 {
+            self.groups_state.remove(group_name);
+            return Ok((CommandValue::GroupLeaveValue("OK".to_string()), None))
+        }
+        else if !group.members.contains(group_name) {
+            println!("group members = {:#?}", group.members.clone());
+            let new_leader = group.members[0].clone();
+            group.leader = new_leader.clone();
+            group.group_name = new_leader.clone();
+            for player in group.members.clone() {
+                let p = self.players_state.get_mut(&player)
+                .ok_or("Err player unknown\n")?;
+                p.set_group(&group.group_name.clone());
+            }
+
+            let event = ServerEvent::EventGroupNewLeader(
+                GroupUpdateLeader{
+                    group_name: group.group_name.clone()
+                }
+            );
+            let group = self.groups_state.remove(group_name)
+            .ok_or("Error group unknown for remove\n")?;
+            self.groups_state.insert(group.group_name.clone(), group);
+            events.push(event);
+            
+        }
         return Ok(
-            (CommandValue::GroupLeaveValue("OK".to_string()),
+            (CommandValue::GroupLeaveValue("OK\n".to_string()),
             Some(events)))
     }
 
@@ -79,10 +105,6 @@ impl WorldData {
             group_name: group_name.clone(),
             player_name: player.get_name()
         });
-        // {
-        //     group_name: group_name.clone(),
-        //     player_name: player.get_name()
-        // };
         events.push(event);
         return Ok(
             (CommandValue::GroupJoinValue(format!("OK group={}\n", group_name)),
@@ -129,14 +151,14 @@ impl WorldData {
         &mut self,
         command: &Command
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
-        if command.parameters.len() != 2 {
+        if command.parameters.len() != 1 {
             return Ok(
                 (CommandValue::GameError("Invalid argument for command GROUP CREATE\n".to_string()),
                 None));
         }
         let mut lst_members = Vec::new();
         lst_members.push(command.username.clone());
-        let group_name = command.parameters[1].clone();
+        let group_name = command.username.clone();
         if self.groups_state.keys().any(|k|*k == group_name) {
             return Err("Err groupe name already exist.".to_string())
         }

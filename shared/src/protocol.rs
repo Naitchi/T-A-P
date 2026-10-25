@@ -80,6 +80,11 @@ pub struct GroupJoin {
 }
 
 #[derive(Debug, Serialize)]
+pub struct GroupUpdateLeader {
+    pub group_name: String,
+}
+
+#[derive(Debug, Serialize)]
 pub struct UpdateInventory {
     pub player_name: String,
     pub inventory_view: InventoryView
@@ -103,6 +108,7 @@ pub enum ServerEvent {
     EventGroupInvite(GroupInvite),
     EventGroupLeave(GroupLeave),
     EventGroupJoin(GroupJoin),
+    EventGroupNewLeader(GroupUpdateLeader),
     EventUpdateRoom(Room),
     EventUpdateInventory(UpdateInventory),
     EventChat(ChatMessage)

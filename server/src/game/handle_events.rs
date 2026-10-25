@@ -1,5 +1,5 @@
 use crate::game::struct_world_data::WorldData;
-use shared::protocol::{ChatMessage, GroupInvite, GroupJoin, GroupLeave, InventoryView, PlayerMoveRoom, Room, ServerEvent, UpdateInventory};
+use shared::protocol::{ChatMessage, GroupInvite, GroupJoin, GroupLeave, GroupUpdateLeader, InventoryView, PlayerMoveRoom, Room, ServerEvent, UpdateInventory};
 use std::collections::HashMap;
 
 // TODO
@@ -9,6 +9,7 @@ impl WorldData {
             ServerEvent::EventGroupInvite(event) => self.evt_group_invite(event),
             ServerEvent::EventGroupJoin(event) => self.evt_group_join(event),
             ServerEvent::EventGroupLeave(event) => self.evt_group_leave(event),
+            ServerEvent::EventGroupNewLeader(event) => self.evt_group_update_leader(event),
             ServerEvent::EventMoveRoom(event) => self.evt_move_room(event),
             ServerEvent::EventUpdateRoom(event) => self.evt_update_room(event),
             ServerEvent::EventUpdateInventory(event) => self.evt_update_inventory(event),
@@ -71,9 +72,23 @@ impl WorldData {
         return Ok(messages)
     }
 
+    fn evt_group_update_leader(
+        &self,
+        event: GroupUpdateLeader
+    ) -> Result<HashMap<String, String>, String> {
+        let mut messages = HashMap::new();
+        let message = format!("EVT GROUP UPDATE LEADER leader={}\n", event.group_name);
+        let lst_players =  self.groups_state.get(&event.group_name)
+        .ok_or(format!("Err group not found group={}\n", event.group_name))?.members.clone();
+        for name in lst_players {
+            messages.insert(name.clone(), message.clone());
+        }
+        Ok(messages)
+    }
+
     fn evt_group_invite(&self, event: GroupInvite) -> Result<HashMap<String, String>, String> {
         let mut messages: HashMap<String, String> = HashMap::new();
-        let message = format!("EVT GROUP INVITE group={}\n", event.group_name);
+        let message = format!("EVT GROUP INVITE {}\n", event.group_name);
         messages.insert(event.to_name, message);
         Ok(messages)
     }
@@ -84,6 +99,9 @@ impl WorldData {
         let message = format!("{} join the group.\n", event.player_name.clone());
         let mut messages: HashMap<String, String> = HashMap::new();
         for player in lst_players {
+            if player.to_string() == event.player_name {
+                continue;
+            }
             messages.insert(player.to_string(), message.clone());
         }
         Ok(messages)
@@ -95,6 +113,9 @@ impl WorldData {
         .ok_or("Err group unknown.")?.members;
         let message = format!("{} leave the group.\n", event.player_name.clone());
         for player in lst_players {
+            if player.to_string() == event.player_name {
+                continue;
+            }
             messages.insert(player.to_string(), message.clone());
         }
         Ok(messages)
