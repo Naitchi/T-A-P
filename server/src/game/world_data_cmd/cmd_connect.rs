@@ -1,7 +1,7 @@
 use super::super::struct_player::Entity;
 use super::super::struct_world_data::WorldData;
-use shared::protocol::{CommandValue, ServerEvent};
-use crate::protocol::struct_commands::Command;
+use shared::protocol::{CommandValue, ServerEvent, Room};
+use crate::{game::trait_view::View, protocol::struct_commands::Command};
 
 impl WorldData {
     pub fn cmd_connect(&mut self, command: &mut Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>) , String> {
@@ -36,6 +36,9 @@ impl WorldData {
             "start".to_string(),
         );
         self.add_player(to_add);
-        return Ok((CommandValue::ConnectValue, None));
+        let evt_update_room = self.update_room("start")?;
+        let mut events = Vec::new();
+        events.push(evt_update_room);
+        return Ok((CommandValue::ConnectValue, Some(events)));
     }
 }

@@ -47,9 +47,6 @@ impl WorldData {
         for p in to_lst_player {
             messages.insert(p, to_message.clone());
         }
-        // println!("room from {:#?}", event.from_room.clone());
-        // println!("room to {}", event.to_room.clone());
-        // println!("messages dict :{:#?}", messages);
         return Ok(messages)
     }
 

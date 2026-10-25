@@ -1,4 +1,3 @@
-use std::f32::consts::E;
 
 use super::super::struct_player::Entity;
 use super::super::struct_world_config::LocationConfig;

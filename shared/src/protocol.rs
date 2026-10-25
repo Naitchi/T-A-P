@@ -99,6 +99,8 @@ pub enum ServerEvent {
 
 }
 
+
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Room {
     pub id: String,
@@ -110,6 +112,14 @@ pub struct Room {
     pub npcs: Vec<String>,
     pub seed: Vec<String>,
 }
+// pub struct LocationView {
+//     pub id: String,
+//     pub name: String,
+//     pub description: String,
+//     pub exits: HashMap<String, String>,
+//     pub seed: Vec<String>,
+//     pub items: Vec<String>,
+// }
 
 pub trait ModStatView {
     fn get_mod(&self) -> &HashMap<String, i32>;

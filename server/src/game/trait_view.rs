@@ -1,6 +1,6 @@
-use crate::game::struct_world_config::{ConsumableItem, Inventory, Item};
+use crate::game::struct_world_config::{ConsumableItem, Inventory, Item, LocationConfig};
 use crate::game::struct_player::{Entity};
-use shared::protocol::{InventoryView, ItemTypeView, ItemView, ModStatView, EntityView};
+use shared::protocol::{EntityView, InventoryView, ItemTypeView, ItemView, ModStatView};
 
 
 pub trait View {
@@ -8,7 +8,24 @@ pub trait View {
     fn get_view(&self) -> Self::StructView;
 }
 
+// impl View for LocationConfig {
+//     type StructView = LocationView;
+//     fn get_view(&self) -> LocationView {
+//         let mut items_key = Vec::new();
+//         for i in self.items.clone() {
+//             items_key.push(i);
+//         }
 
+//         LocationView {
+//             id:self.id.clone(),
+//             name:self.name.clone(),
+//             description:self.description.clone(),
+//             exits:self.exits.clone(),
+//             seed:self.seed.clone(),
+//             items:items_key,
+//         } 
+//     }
+// }
 
 impl View for Item {
     type StructView = ItemView;

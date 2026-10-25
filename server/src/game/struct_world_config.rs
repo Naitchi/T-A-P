@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::{collections::HashMap, hash::Hash};
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -15,6 +15,8 @@ pub struct SpawnConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct LocationConfig {
+    #[serde(default = "generate_uuid")]
+    pub id: String,
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,
@@ -23,18 +25,7 @@ pub struct LocationConfig {
     pub spawns: Vec<SpawnConfig>,
 }
 
-// #[derive(Debug, Deserialize, Serialize)]
-// pub struct Item {
-//     #[serde(default = "Uuid::new_v4")]
-//     pub id: Uuid,
-//     pub name: String,
-//     pub description: String,
-//     pub cost: u32,
-//     pub consum: bool,
 
-//     #[serde(default)]
-//     pub stats: HashMap<String, u32>,
-// }
 
 #[derive(Debug, Deserialize)]
 pub struct NpcStats {
