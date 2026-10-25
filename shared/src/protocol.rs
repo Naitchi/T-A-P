@@ -22,7 +22,7 @@ pub enum CommandValue {
     ConnectValue,
     // Error(String),
     LookValue(Room),
-    MoveValue(Vec<String>), //seed map
+    MoveValue(String), //room id
     // InventoryValue(Vec<(String, u32, u32)>),
     InventoryValue(InventoryView),
     TakeValue(String),

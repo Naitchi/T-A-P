@@ -76,11 +76,12 @@ fn encode_inventory(value: InventoryView) -> Result<String, String>{
     return Ok(message)
 }
 
-fn encode_move(value: Vec<String>) -> Result<String, String> {
+fn encode_move(value: String) -> Result<String, String> {
     let mut message = "OK room=".to_string();
-    let room = serde_json::to_string(&value)
-            .map_err(|e| e.to_string())?;
-    message = message + &room;
+    // let room = serde_json::to_string(&value)
+            // .map_err(|e| e.to_string())?;
+    // message = message + &room;
+    message = message + &value;
     message = message + "\n";
     return Ok(message)
 }

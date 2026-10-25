@@ -49,17 +49,19 @@ impl WorldData {
                 .get_mut(&command.username)
                 .unwrap()
                 .set_location(&next_room_name, &next_room_id);
-            let Some(o_next_room) = self.world_config.world.locations.get(&next_room_id) else {
-                return Err("Next room unknown".to_string());
-            };
-            let result = CommandValue::MoveValue(o_next_room.seed.clone());
+            // let Some(o_next_room) = self.world_config.world.locations.get(&next_room_id) else {
+            //     return Err("Next room unknown".to_string());
+            // };
+            let result = CommandValue::MoveValue(next_room_id.clone());
             let mut events = Vec::new();
             let event = ServerEvent::EventMoveRoom(PlayerMoveRoom{
                 player_name: command.username.clone(),
                 from_room: actual_room_name.clone(),
                 to_room: next_room_name.to_string()
             });
+            let evt_update_room = self.update_room(&next_room_id)?;
             events.push(event);
+            events.push(evt_update_room);
             Ok((result, Some(events)))
         }
     }
