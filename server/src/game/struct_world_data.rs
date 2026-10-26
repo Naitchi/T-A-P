@@ -77,8 +77,6 @@ impl WorldData {
         Err(format!("Player {} unknown.", name))
     }
 
-    // TODO un joueur qui s'appellerai comme un pnj serait confondu avec lui
-    // il faudrait l'interdire dans le connect. ou alors rajouter des ids (bcp plus solide imo)
     pub fn get_entity(&self, name: &str) -> Result<&Entity, String> {
         if let Some(player) = self.players_state.get(name) {
             return Ok(player);

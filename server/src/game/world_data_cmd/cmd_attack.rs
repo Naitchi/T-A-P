@@ -49,7 +49,6 @@ impl WorldData {
         result
     }
 
-    // ATTACK JOIN <joueur> : rejoindre le combat d'un joueur de la meme salle
     fn cmd_attack_join(&mut self, command: &Command) -> Result<CommandValue, String> {
         if command.parameters.len() != 2 {
             return Err("Invalid argument for command ATTACK JOIN".to_string());
@@ -185,7 +184,6 @@ impl WorldData {
         self.store_or_finish(fight);
     }
 
-    // TODO revoir si on peut attaquer n'importe qui ou pas pour l'instant non
     fn check_can_attack(&self, player_name: &str, npc_id: &str) -> Result<(), String> {
         let player = self
             .players_state
@@ -209,7 +207,6 @@ impl WorldData {
         if !is_enemy {
             return Err("ERR 405 NPC_NOT_HOSTILE".to_string());
         }
-        // TODO revoir se qu'on veut quand on bat un pnj pour l'instant il reste mort pour toujours
         if npc.get_hp() <= 0 {
             return Err(format!("Err {} is dead", npc_id));
         }
@@ -317,7 +314,6 @@ impl WorldData {
 
     fn on_death(&mut self, name: &String) -> Result<(), String> {
         if self.players_state.contains_key(name) {
-            // TODO pour l'instant on respawn au start voir pour avoir d'autre check point ou pas
             let spawn_name = self
                 .world_config
                 .world
@@ -377,8 +373,6 @@ impl WorldData {
         })
     }
 
-    // Reponse a ATTACK FLEE : les PV du joueur apres sa tentative.
-    // TODO FLEE n'est pas dans la RFC : a documenter dans le README avec les valeurs de status
     fn flee_answer(&self, fight: &FightPrivate, player_name: &String, fled: bool) -> CommandValue {
         let (hp, max_hp) = self
             .get_entity(player_name)
