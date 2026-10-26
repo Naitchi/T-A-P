@@ -1,3 +1,4 @@
+use crate::struct_fight::Fight;
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -31,6 +32,9 @@ pub enum CommandValue {
     GroupInvitValue(String),
     GroupJoinValue(String),
     GroupLeaveValue(String),
+    AttackValue(AttackResult),
+    StatusValue(StatusResult),
+    FightValue(Fight),
 }
 
 #[derive(Debug, Serialize)]
@@ -96,8 +100,17 @@ pub struct Position {
 
 #[derive(Debug, Serialize)]
 pub struct AttackResult {
-    pub success: bool,
-    pub damage: u32,
+    pub attacker_hp: i32,
+    pub target_hp: i32,
+    pub damage: i32,
+    pub status: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct StatusResult {
+    pub hp: i32,
+    pub max_hp: i32,
+    pub status: String,
 }
 
 #[derive(Debug)]

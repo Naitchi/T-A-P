@@ -1,0 +1,400 @@
+use super::super::struct_fight_private::FightPrivate;
+use super::super::struct_world_data::WorldData;
+use crate::protocol::struct_commands::Command;
+use rand::Rng;
+use shared::protocol::{AttackResult, CommandValue, StatusResult};
+use shared::struct_fight::{Status, Team};
+
+// TODO formule de degats a definir (stats d'attaque/defense, critiques etc etc)
+// Pour l'instant tout le monde fait le meme nombre de degats. a changer une fois qu'on aura des stats
+const PLACEHOLDER_DAMAGE: i32 = 10;
+
+impl WorldData {
+    pub fn cmd_attack(&mut self, command: &Command) -> Result<CommandValue, String> {
+        if command.parameters.is_empty() || command.parameters.len() > 2 {
+            return Err("Invalid argument for command ATTACK".to_string());
+        }
+        match command.parameters[0].as_str() {
+            "JOIN" => self.cmd_attack_join(command),
+            "READY" => self.cmd_attack_ready(command, true),
+            "UNREADY" => self.cmd_attack_ready(command, false),
+            "FLEE" => self.cmd_attack_flee(command),
+            _ => self.cmd_attack_npc(command),
+        }
+    }
+
+    fn cmd_attack_npc(&mut self, command: &Command) -> Result<CommandValue, String> {
+        if command.parameters.len() != 1 {
+            return Err("Invalid argument for command ATTACK".to_string());
+        }
+        let player_name = command.username.clone();
+        let npc_id = command.parameters[0].clone();
+        self.check_can_attack(&player_name, &npc_id)?;
+
+        let (mut fight, just_created) = match self.fight_id_of(&player_name) {
+            Some(id) => (
+                self.fights_state.remove(&id).ok_or("Err fight unknown")?,
+                false,
+            ),
+            None => (self.new_fight_against(&player_name, &npc_id)?, true),
+        };
+        let in_group = self
+            .players_state
+            .get(&player_name)
+            .is_some_and(|player| player.get_group().is_some());
+        let counts_as_ready = !(just_created && in_group);
+
+        let result = self.attack_in_fight(&mut fight, &player_name, &npc_id, counts_as_ready);
+        self.store_or_finish(fight);
+        result
+    }
+
+    // ATTACK JOIN <joueur> : rejoindre le combat d'un joueur de la meme salle
+    fn cmd_attack_join(&mut self, command: &Command) -> Result<CommandValue, String> {
+        if command.parameters.len() != 2 {
+            return Err("Invalid argument for command ATTACK JOIN".to_string());
+        }
+        let player_name = command.username.clone();
+        let target_name = command.parameters[1].clone();
+        if self.fight_id_of(&player_name).is_some() {
+            return Err("Err you are already in a fight".to_string());
+        }
+        let player_room = self
+            .players_state
+            .get(&player_name)
+            .ok_or("Err username unknown")?
+            .get_location_id();
+        let target_room = self
+            .players_state
+            .get(&target_name)
+            .ok_or("Err target unknown")?
+            .get_location_id();
+        if player_room != target_room {
+            return Err("Err target is not in your room".to_string());
+        }
+        let fight_id = self
+            .fight_id_of(&target_name)
+            .ok_or("Err target is not in a fight")?;
+        let team = self
+            .fights_state
+            .get(&fight_id)
+            .and_then(|fight| fight.team_of(&target_name))
+            .ok_or("Err target is not in a fight")?;
+
+        let mut fight = self
+            .fights_state
+            .remove(&fight_id)
+            .ok_or("Err fight unknown")?;
+
+        let joined = fight.add_in_team(&player_name, team);
+        if joined.is_ok() {
+            if let Some(player) = self.players_state.get_mut(&player_name) {
+                player.set_fighting(true);
+            }
+        }
+        let info = fight.get_info_for_client(self);
+        self.store_or_finish(fight);
+        joined?;
+        Ok(CommandValue::FightValue(info))
+    }
+
+    fn cmd_attack_ready(&mut self, command: &Command, ready: bool) -> Result<CommandValue, String> {
+        if command.parameters.len() != 1 {
+            return Err("Invalid argument for command ATTACK READY".to_string());
+        }
+        let player_name = command.username.clone();
+        let fight_id = self
+            .fight_id_of(&player_name)
+            .ok_or("Err you are not in a fight")?;
+        let mut fight = self
+            .fights_state
+            .remove(&fight_id)
+            .ok_or("Err fight unknown")?;
+        if *fight.status() != Status::WAITING4START {
+            self.store_or_finish(fight);
+            return Err("Err the fight already started".to_string());
+        }
+        if fight.is_ready(&player_name) != ready {
+            fight.switch_ready(&player_name);
+        }
+        let started = self.try_start(&mut fight);
+        let info = fight.get_info_for_client(self);
+        self.store_or_finish(fight);
+        started?;
+        Ok(CommandValue::FightValue(info))
+    }
+
+    fn cmd_attack_flee(&mut self, command: &Command) -> Result<CommandValue, String> {
+        if command.parameters.len() != 1 {
+            return Err("Invalid argument for command ATTACK FLEE".to_string());
+        }
+        let player_name = command.username.clone();
+        let fight_id = self
+            .fight_id_of(&player_name)
+            .ok_or("Err you are not in a fight")?;
+        let mut fight = self
+            .fights_state
+            .remove(&fight_id)
+            .ok_or("Err fight unknown")?;
+        let result = self.flee_from_fight(&mut fight, &player_name);
+        self.store_or_finish(fight);
+        result
+    }
+
+    fn flee_from_fight(
+        &mut self,
+        fight: &mut FightPrivate,
+        player_name: &String,
+    ) -> Result<CommandValue, String> {
+        if *fight.status() != Status::RUNNING {
+            return Err("Err the fight has not started".to_string());
+        }
+        if !fight.is_turn_of(player_name) {
+            return Err("Err it is not your turn".to_string());
+        }
+        // TODO voir pour que la stat de vitesse scale la dessus. ou pas
+        if !rand::thread_rng().gen_bool(0.5) {
+            fight.set_next_player_turn();
+            self.play_npc_turns(fight)?;
+            return Ok(self.flee_answer(fight, player_name, false));
+        }
+        fight.leave_fight(player_name);
+        if let Ok(player) = self.get_entity_mut(player_name) {
+            player.set_fighting(false);
+        }
+        fight.check_end();
+        self.play_npc_turns(fight)?;
+        Ok(self.flee_answer(fight, player_name, true))
+    }
+
+    pub fn leave_current_fight(&mut self, name: &str) {
+        let Some(fight_id) = self.fight_id_of(name) else {
+            return;
+        };
+        let Some(mut fight) = self.fights_state.remove(&fight_id) else {
+            return;
+        };
+        fight.leave_fight(&name.to_string());
+        if let Ok(entity) = self.get_entity_mut(name) {
+            entity.set_fighting(false);
+        }
+        fight.check_end();
+
+        let _ = self.try_start(&mut fight);
+        let _ = self.play_npc_turns(&mut fight);
+        self.store_or_finish(fight);
+    }
+
+    // TODO revoir si on peut attaquer n'importe qui ou pas pour l'instant non
+    fn check_can_attack(&self, player_name: &str, npc_id: &str) -> Result<(), String> {
+        let player = self
+            .players_state
+            .get(player_name)
+            .ok_or("Err username unknown")?;
+        let npc = self.pnj_state.get(npc_id).ok_or("ERR 404 NPC_NOT_FOUND")?;
+        let in_room = self
+            .world_config
+            .world
+            .locations
+            .get(&player.get_location_id())
+            .is_some_and(|location| location.spawns.iter().any(|spawn| spawn.npc_type == npc_id));
+        if !in_room {
+            return Err("ERR 404 NPC_NOT_FOUND".to_string());
+        }
+        let is_enemy = self
+            .world_config
+            .npcs
+            .get(npc_id)
+            .is_some_and(|definition| definition.enemy);
+        if !is_enemy {
+            return Err("ERR 405 NPC_NOT_HOSTILE".to_string());
+        }
+        // TODO revoir se qu'on veut quand on bat un pnj pour l'instant il reste mort pour toujours
+        if npc.get_hp() <= 0 {
+            return Err(format!("Err {} is dead", npc_id));
+        }
+        Ok(())
+    }
+
+    fn new_fight_against(
+        &mut self,
+        player_name: &String,
+        npc_id: &String,
+    ) -> Result<FightPrivate, String> {
+        if self.fight_id_of(npc_id).is_some() {
+            return Err(format!(
+                "Err {} is already fighting, use ATTACK JOIN <player>",
+                npc_id
+            ));
+        }
+        let mut fight = FightPrivate::new_fight();
+        fight.add_in_team(player_name, Team::Red)?;
+        fight.add_in_team(npc_id, Team::Blue)?;
+        self.get_entity_mut(player_name)?.set_fighting(true);
+        self.get_entity_mut(npc_id)?.set_fighting(true);
+        Ok(fight)
+    }
+
+    fn attack_in_fight(
+        &mut self,
+        fight: &mut FightPrivate,
+        player_name: &String,
+        npc_id: &String,
+        counts_as_ready: bool,
+    ) -> Result<CommandValue, String> {
+        if *fight.status() == Status::WAITING4START {
+            if counts_as_ready && !fight.is_ready(player_name) {
+                fight.switch_ready(player_name);
+            }
+            self.try_start(fight)?;
+            if *fight.status() == Status::WAITING4START {
+                return Ok(self.attack_answer(fight, player_name, npc_id, 0));
+            }
+        }
+
+        if fight.is_over() || fight.team_of(player_name).is_none() {
+            return Ok(self.attack_answer(fight, player_name, npc_id, 0));
+        }
+        if !fight.is_turn_of(player_name) {
+            return Err("Err it is not your turn".to_string());
+        }
+        let npc_team = fight.team_of(npc_id);
+        if npc_team.is_none() || npc_team == fight.team_of(player_name) {
+            return Err(format!("Err {} is not your opponent in this fight", npc_id));
+        }
+
+        let damage = self.hit(fight, player_name, npc_id)?;
+        fight.set_next_player_turn();
+        fight.check_end();
+        self.play_npc_turns(fight)?;
+        Ok(self.attack_answer(fight, player_name, npc_id, damage))
+    }
+
+    fn try_start(&mut self, fight: &mut FightPrivate) -> Result<(), String> {
+        if *fight.status() == Status::WAITING4START && fight.is_everyone_ready(self) {
+            let turn_order = FightPrivate::get_turn_order(self, fight.red(), fight.blue())?;
+            fight.start(turn_order).map_err(|e| e.to_string())?;
+            self.play_npc_turns(fight)?;
+        }
+        Ok(())
+    }
+
+    fn play_npc_turns(&mut self, fight: &mut FightPrivate) -> Result<(), String> {
+        while *fight.status() == Status::RUNNING && fight.is_npc_turn(self) {
+            let npc_id = fight
+                .current_player()
+                .cloned()
+                .ok_or("Err no current player")?;
+            if let Some(target) = fight.first_opponent_of(&npc_id) {
+                self.hit(fight, &npc_id, &target)?;
+            }
+            fight.set_next_player_turn();
+            fight.check_end();
+        }
+        Ok(())
+    }
+
+    fn hit(
+        &mut self,
+        fight: &mut FightPrivate,
+        attacker: &str,
+        target: &String,
+    ) -> Result<i32, String> {
+        let damage = self.compute_damage(attacker, target);
+        let is_dead = self.get_entity_mut(target)?.modif_hp(-damage);
+        // TODO logger le resultat et le diffuser aux joueurs concernes
+        if is_dead {
+            fight.leave_fight(target);
+            self.on_death(target)?;
+        }
+        Ok(damage)
+    }
+
+    fn compute_damage(&self, _attacker: &str, _target: &str) -> i32 {
+        // TODO formule de degats avec les stats de l'arme et du perso ou idk
+        PLACEHOLDER_DAMAGE
+    }
+
+    fn on_death(&mut self, name: &String) -> Result<(), String> {
+        if self.players_state.contains_key(name) {
+            // TODO pour l'instant on respawn au start voir pour avoir d'autre check point ou pas
+            let spawn_name = self
+                .world_config
+                .world
+                .locations
+                .get("start")
+                .ok_or("Err no start location")?
+                .name
+                .clone();
+            self.get_entity_mut(name)?.respawn(&spawn_name, "start");
+        } else {
+            self.get_entity_mut(name)?.set_fighting(false);
+        }
+        Ok(())
+    }
+
+    fn store_or_finish(&mut self, fight: FightPrivate) {
+        let players_left = fight
+            .members()
+            .iter()
+            .any(|name| self.players_state.contains_key(name));
+        if fight.is_over() || !players_left {
+            for name in fight.members() {
+                if let Ok(entity) = self.get_entity_mut(&name) {
+                    entity.set_fighting(false);
+                }
+            }
+        } else {
+            self.fights_state.insert(fight.id(), fight);
+        }
+    }
+
+    fn attack_answer(
+        &self,
+        fight: &FightPrivate,
+        player_name: &String,
+        npc_id: &str,
+        damage: i32,
+    ) -> CommandValue {
+        let attacker_hp = self
+            .get_entity(player_name)
+            .map(|e| e.get_hp())
+            .unwrap_or(0);
+        let target_hp = self.get_entity(npc_id).map(|e| e.get_hp()).unwrap_or(0);
+        let status = match fight.status() {
+            Status::WAITING4START => "waiting",
+            Status::RUNNING if fight.team_of(player_name).is_some() => "combat",
+            Status::RUNNING => "dead",
+            Status::REDWIN if fight.team_of(player_name).is_some() => "victory",
+            Status::REDWIN => "dead",
+            Status::BLUEWIN => "defeat",
+        };
+        CommandValue::AttackValue(AttackResult {
+            attacker_hp,
+            target_hp,
+            damage,
+            status: status.to_string(),
+        })
+    }
+
+    // Reponse a ATTACK FLEE : les PV du joueur apres sa tentative.
+    // TODO FLEE n'est pas dans la RFC : a documenter dans le README avec les valeurs de status
+    fn flee_answer(&self, fight: &FightPrivate, player_name: &String, fled: bool) -> CommandValue {
+        let (hp, max_hp) = self
+            .get_entity(player_name)
+            .map(|e| (e.get_hp(), e.get_hp_max()))
+            .unwrap_or((0, 0));
+        let status = if fled {
+            "fled"
+        } else if fight.team_of(player_name).is_some() {
+            "combat"
+        } else {
+            "dead"
+        };
+        CommandValue::StatusValue(StatusResult {
+            hp,
+            max_hp,
+            status: status.to_string(),
+        })
+    }
+}

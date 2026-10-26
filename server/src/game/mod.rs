@@ -1,4 +1,4 @@
-pub mod struct_fight;
+pub mod struct_fight_private;
 pub mod struct_player;
 pub mod pnj_behavs;
 pub mod struct_world_data;
