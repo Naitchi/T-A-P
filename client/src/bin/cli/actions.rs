@@ -67,13 +67,65 @@ impl App {
             Actions::Who => self.fn_who(),
             Actions::Quest => self.fn_quest(vec![]),
             Actions::Inventory => self.fn_inventory(vec![]), // TODO faire un menu sinde en deux horizontalement, gauche les trucs sur ton equipement a la fallout et a droite la listes de tes items quand on clique sur un item on a le choix entre le desequiper si il est sur nous ou l'equiper , ou de le DROP
-            Actions::Attack // TODO une liste de choix de qui attaquer puis tour par tour tu en mode pokemon.
-            | Actions::Status // TODO un petit menu en mode avec des barres colore pour donner le status du joueur
-            | Actions::Quests // Faire un truc comme logs mais avec des quests dans des ascii de parchemins ?
-            | Actions::Group => self.log(&format!( // TODO faire toutes les fonctions de merde ou personnes en a rien a branler des groupes de con :)
-                "{}: No action defined for this option",
-                action.label()
-            )),
+            Actions::Group => self.fn_group(vec![]),
+            Actions::Status => self.fn_status(),
+            Actions::Attack => self.fn_attack(),
+            Actions::Quests => self.fn_quests(),
+        }
+    }
+
+    pub fn fn_attack(&mut self) {
+        self.log("TODO coder cette merde.");
+    }
+
+    pub fn fn_quests(&mut self) {
+        self.log("TODO coder cette merde.");
+    }
+
+    pub fn fn_group(&mut self, args: Vec<String>) {
+        let options = [
+            "CREATE".to_string(),
+            "INVITE".to_string(),
+            "JOIN".to_string(),
+            "LEAVE".to_string(),
+        ];
+
+        if args.is_empty() {
+            self.select.show = true;
+            self.select.options = options.to_vec();
+            self.select.callback = Some(App::fn_group);
+            self.select.title = "the option you want to use: ".to_string();
+        } else if args.len() == 1 {
+            match args[0].as_str() {
+                "CREATE" | "LEAVE" => {
+                    if let Err(e) = send_command_to_serv(
+                        &mut self.connection.writer,
+                        &format!("GROUP {}", args[0]),
+                    ) {
+                        self.log(&e);
+                    }
+                    self.reset_select_options();
+                }
+                "INVITE" => {
+                    self.input.show = true;
+                    self.input.title = " Enter the user you want to invite: ".to_string();
+                    self.select.show = false;
+                }
+                "JOIN" => {
+                    self.input.show = true;
+                    self.input.title = " Enter the group name you want to join: ".to_string();
+                    self.select.show = false;
+                }
+                _ => self.log("Error invalid option for GROUP."),
+            }
+        } else {
+            if let Err(e) = send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("GROUP {} {}", args[0], args[1]),
+            ) {
+                self.log(&e);
+            }
+            self.reset_select_options();
         }
     }
 
@@ -232,6 +284,13 @@ impl App {
 
     pub fn fn_who(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "WHO") {
+            Ok(_) => return,
+            Err(e) => self.log(&e),
+        }
+    }
+
+    pub fn fn_status(&mut self) {
+        match send_command_to_serv(&mut self.connection.writer, "STATUS") {
             Ok(_) => return,
             Err(e) => self.log(&e),
         }
