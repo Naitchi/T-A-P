@@ -76,10 +76,13 @@ impl App {
 
     pub fn fn_attack(&mut self) {
         self.log("TODO coder cette merde.");
+        // TODO faire une mok pour quand il clique sur attaque je suis sense lui montrer tout les gens sur la map mais pour l'instant je stock pas donc useless.
+        // TODO afficher un Select 
     }
 
     pub fn fn_quests(&mut self) {
         self.log("TODO coder cette merde.");
+        // TODO est ce que j'affiche tout ou est ce que je balance tout dans mes logs ?
     }
 
     pub fn fn_group(&mut self, args: Vec<String>) {
