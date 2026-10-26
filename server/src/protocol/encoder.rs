@@ -20,13 +20,31 @@ pub fn encode_result(cmd_value: CommandValue) -> Result<String, String> {
         CommandValue::GameError(value) => Ok(value),
         CommandValue::QuestValue(s1, s2) => encode_quest(s1, s2),
         CommandValue::QuestsValue(value) => encode_quests(&value),
-        CommandValue::ChatValue(value) => Ok(value)
+        CommandValue::ChatValue(value) => Ok(value),
+        CommandValue::AttackValue(value) => encode_attack(),
+        CommandValue::FightValue(value) => encode_fight(),
+        CommandValue::StatusValue(value) => encode_status()
         // _ => Err("Err command value unknown".to_string())
     };
     match message {
         Ok(msg) => return Ok(msg),
         Err(error) => return Err(error)
     }
+}
+
+fn encode_status() -> Result<String, String> {
+    let todo = "tmp".to_string();
+    Ok(todo)
+}
+
+fn encode_fight() -> Result<String, String> {
+    let todo = "tmp".to_string();
+    Ok(todo)
+}
+
+fn encode_attack() -> Result<String, String> {
+    let todo = "tmp".to_string();
+    Ok(todo)
 }
 
 fn encode_quests(value: &[(String, String, String)]) -> Result<String, String> {

@@ -63,6 +63,18 @@ pub struct Quest {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct QuestDefinition {
+    pub name: String,
+    pub description: String,
+
+    #[serde(default)]
+    pub needs: Vec<(String, u32)>,
+
+    #[serde(default)]
+    pub success: Vec<(String, u32)>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct WorldConfig {
     pub world: WorldDefinition,
     pub items: HashMap<String, Item>,

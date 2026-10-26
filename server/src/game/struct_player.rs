@@ -1,9 +1,13 @@
 use std::collections::{HashMap, HashSet};
 
 use shared::entity_view::*;
+use shared::entity_state::EntityState;
 use shared::protocol::{InventoryView, ItemView, ModStatView};
 use serde::Serialize;
+use crate::game::trait_view::View;
+
 use super::struct_world_config::{Inventory, Item};
+
 
 
 
@@ -17,6 +21,7 @@ pub struct Entity {
     coord: (f32, f32),
     playable: bool,
     in_fight: bool,
+    
     dialogues: Vec<String>,
     hp: i32,
     hp_max: i32,
@@ -211,6 +216,18 @@ impl Entity {
                 true
             }
             _ => false,
+        }
+    }
+
+    pub fn get_state(&self) -> EntityState {
+        EntityState {
+            name: self.name.clone(),
+            coord: self.coord,
+            hp: self.hp,
+            hp_max: self.hp_max,
+            location: self.location.clone(),
+            inventory: self.get_inventory().get_view(),
+            is_fighting: self.is_fighting(),
         }
     }
 

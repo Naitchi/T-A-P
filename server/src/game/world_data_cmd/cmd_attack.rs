@@ -2,7 +2,7 @@ use super::super::struct_fight_private::FightPrivate;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use rand::Rng;
-use shared::protocol::{AttackResult, CommandValue, StatusResult};
+use shared::protocol::{AttackResult, CommandValue, PlayerJoinFight, ServerEvent, StatusResult};
 use shared::struct_fight::{Status, Team};
 
 // TODO formule de degats a definir (stats d'attaque/defense, critiques etc etc)
@@ -10,7 +10,7 @@ use shared::struct_fight::{Status, Team};
 const PLACEHOLDER_DAMAGE: i32 = 10;
 
 impl WorldData {
-    pub fn cmd_attack(&mut self, command: &Command) -> Result<CommandValue, String> {
+    pub fn cmd_attack(&mut self, command: &mut Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.is_empty() || command.parameters.len() > 2 {
             return Err("Invalid argument for command ATTACK".to_string());
         }
@@ -23,7 +23,7 @@ impl WorldData {
         }
     }
 
-    fn cmd_attack_npc(&mut self, command: &Command) -> Result<CommandValue, String> {
+    fn cmd_attack_npc(&mut self, command: &Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command ATTACK".to_string());
         }
@@ -50,7 +50,7 @@ impl WorldData {
     }
 
     // ATTACK JOIN <joueur> : rejoindre le combat d'un joueur de la meme salle
-    fn cmd_attack_join(&mut self, command: &Command) -> Result<CommandValue, String> {
+    fn cmd_attack_join(&mut self, command: &Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 2 {
             return Err("Invalid argument for command ATTACK JOIN".to_string());
         }
@@ -86,6 +86,16 @@ impl WorldData {
             .remove(&fight_id)
             .ok_or("Err fight unknown")?;
 
+        let members_in = fight.members();
+        let mut players_in = Vec::new();
+        for m in members_in {
+            if self.players_state.get(&m).is_none() {
+                continue;
+            }
+            else {
+                players_in.push(m.clone());
+            }
+        }
         let joined = fight.add_in_team(&player_name, team);
         if joined.is_ok() {
             if let Some(player) = self.players_state.get_mut(&player_name) {
@@ -95,10 +105,16 @@ impl WorldData {
         let info = fight.get_info_for_client(self);
         self.store_or_finish(fight);
         joined?;
-        Ok(CommandValue::FightValue(info))
+        let mut events = Vec::new();
+        let event = ServerEvent::EventJoinFight(PlayerJoinFight{
+                player_name:command.username.clone(),
+                players:players_in
+            });
+        events.push(event);
+        Ok((CommandValue::FightValue(info), Some(events)))
     }
 
-    fn cmd_attack_ready(&mut self, command: &Command, ready: bool) -> Result<CommandValue, String> {
+    fn cmd_attack_ready(&mut self, command: &Command, ready: bool) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command ATTACK READY".to_string());
         }
@@ -121,10 +137,10 @@ impl WorldData {
         let info = fight.get_info_for_client(self);
         self.store_or_finish(fight);
         started?;
-        Ok(CommandValue::FightValue(info))
+        Ok((CommandValue::FightValue(info), None))
     }
 
-    fn cmd_attack_flee(&mut self, command: &Command) -> Result<CommandValue, String> {
+    fn cmd_attack_flee(&mut self, command: &Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command ATTACK FLEE".to_string());
         }
@@ -145,7 +161,7 @@ impl WorldData {
         &mut self,
         fight: &mut FightPrivate,
         player_name: &String,
-    ) -> Result<CommandValue, String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if *fight.status() != Status::RUNNING {
             return Err("Err the fight has not started".to_string());
         }
@@ -156,7 +172,7 @@ impl WorldData {
         if !rand::thread_rng().gen_bool(0.5) {
             fight.set_next_player_turn();
             self.play_npc_turns(fight)?;
-            return Ok(self.flee_answer(fight, player_name, false));
+            return Ok((self.flee_answer(fight, player_name, false), None));
         }
         fight.leave_fight(player_name);
         if let Ok(player) = self.get_entity_mut(player_name) {
@@ -164,7 +180,7 @@ impl WorldData {
         }
         fight.check_end();
         self.play_npc_turns(fight)?;
-        Ok(self.flee_answer(fight, player_name, true))
+        Ok((self.flee_answer(fight, player_name, true), None))
     }
 
     pub fn leave_current_fight(&mut self, name: &str) {
@@ -241,19 +257,19 @@ impl WorldData {
         player_name: &String,
         npc_id: &String,
         counts_as_ready: bool,
-    ) -> Result<CommandValue, String> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if *fight.status() == Status::WAITING4START {
             if counts_as_ready && !fight.is_ready(player_name) {
                 fight.switch_ready(player_name);
             }
             self.try_start(fight)?;
             if *fight.status() == Status::WAITING4START {
-                return Ok(self.attack_answer(fight, player_name, npc_id, 0));
+                return Ok((self.attack_answer(fight, player_name, npc_id, 0), None));
             }
         }
 
         if fight.is_over() || fight.team_of(player_name).is_none() {
-            return Ok(self.attack_answer(fight, player_name, npc_id, 0));
+            return Ok((self.attack_answer(fight, player_name, npc_id, 0), None));
         }
         if !fight.is_turn_of(player_name) {
             return Err("Err it is not your turn".to_string());
@@ -267,7 +283,12 @@ impl WorldData {
         fight.set_next_player_turn();
         fight.check_end();
         self.play_npc_turns(fight)?;
-        Ok(self.attack_answer(fight, player_name, npc_id, damage))
+        // TODO EVT
+        // Renvoyer cmd_result pour le joueur qui a executé la command avec ses info a lui update
+        //  ex: utilisation d'un consommable donc -1 quantity
+        // Renvoyer evt_result pour tous les joueurs avec l'update du fight
+        Ok((self.attack_answer(fight, player_name, npc_id, damage), None))
+
     }
 
     fn try_start(&mut self, fight: &mut FightPrivate) -> Result<(), String> {

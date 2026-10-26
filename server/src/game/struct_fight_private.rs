@@ -9,7 +9,7 @@ pub struct FightPrivate {
     turn_order: Vec<String>,
     player_turn: usize,
     status: Status,
-    red: Vec<String>,
+    red: Vec<String>,   // player team
     blue: Vec<String>,
     ready: Vec<String>,
 }

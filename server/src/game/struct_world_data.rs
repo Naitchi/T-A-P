@@ -3,8 +3,7 @@
 use shared::protocol::{CommandResult, CommandValue, ModStatView, Room, ServerEvent};
 
 use super::struct_player::Entity;
-use super::struct_world_config::{Quest, WorldConfig, Item};
-use super::struct_world_config::{QuestDefinition, WorldConfig};
+use super::struct_world_config::{Quest, WorldConfig, Item, QuestDefinition};
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
@@ -14,14 +13,14 @@ use std::result::Result;
 type FnCmdResult = fn(&mut WorldData, &mut Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String>;
 pub struct WorldData {
     pub world_config: WorldConfig,
-    pub players_state: HashMap<String, Entity>,
+    pub players_state: HashMap<String, Entity>, // k: player name
     pub pnj_state: HashMap<String, Entity>,
-    pub map_location_name_id: HashMap<String, String>,
-    pub groups_state: HashMap<String, Group>,
-    pub dict_cmd_result: HashMap<CommandType, FnCmdResult>,
-    pub items: HashMap<String, Item>,
-    pub dict_items_by_id: HashMap<String, Item>,
-    pub fights_state: HashMap<String, FightPrivate>,
+    pub map_location_name_id: HashMap<String, String>, // k: loc.name, v: loc.id
+    pub groups_state: HashMap<String, Group>, // k: group.name
+    pub dict_cmd_result: HashMap<CommandType, FnCmdResult>, // k:cmdtype, v: func
+    pub items: HashMap<String, Item>, // k: item.name, v: item
+    pub dict_items_by_id: HashMap<String, Item>, // k: item.id, v: item TODO check if item is unique
+    pub fights_state: HashMap<String, FightPrivate>, //k: fight.id
 }
 
 impl WorldData {
@@ -84,6 +83,7 @@ impl WorldData {
             (CommandType::Who, WorldData::cmd_connect as FnCmdResult),
             (CommandType::Group, WorldData::cmd_group as FnCmdResult),
             (CommandType::Quit, WorldData::cmd_quit as FnCmdResult),
+            (CommandType::Attack, WorldData::cmd_attack as FnCmdResult),
         ]);
         dict
     }
@@ -129,6 +129,11 @@ impl WorldData {
         .get(&command.command_type)
         .ok_or("Err command unknown\n")?;
         let result = fn_cmd(self, command);
+        match result {
+            Ok((cmd_result, cmd_event)) => Ok((CommandResult::Ok(cmd_result), cmd_event)),
+            Err(message) => Err(message),
+        }
+    }
 
 
     // TODO un joueur qui s'appellerai comme un pnj serait confondu avec lui
@@ -179,11 +184,10 @@ impl WorldData {
     //         CommandType::Group => self.cmd_group(command),
     //         CommandType::Quit => self.cmd_quit(command),
     //     };
-        match result {
-            Ok((cmd_result, cmd_event)) => Ok((CommandResult::Ok(cmd_result), cmd_event)),
-            Err(message) => Err(message),
-        }
-    }
+        // match result {
+        //     Ok((cmd_result, cmd_event)) => Ok((CommandResult::Ok(cmd_result), cmd_event)),
+        //     Err(message) => Err(message),
+        // }
 
     pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(&Quest, String), String> {
         let npc = self

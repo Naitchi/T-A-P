@@ -1,5 +1,5 @@
-use crate::entity_state::EntityState;
 use serde::{Deserialize, Serialize};
+use crate::entity_state::{EntityState};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Status {

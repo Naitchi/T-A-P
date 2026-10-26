@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use crate::struct_fight::Fight;
-use serde::Serialize;
 use std::collections::HashMap;
 // Messages envoyés par le client
 pub enum ClientMessage {
@@ -55,6 +54,12 @@ pub struct PlayerMoveRoom {
     pub player_name: String,
     pub from_room: String,
     pub to_room: String
+}
+
+#[derive(Debug, Serialize)]
+pub struct PlayerJoinFight {
+    pub player_name: String, // player who join the fight 
+    pub players: Vec<String> // other player already in fight
 }
 
 #[derive(Debug, Serialize)]
@@ -116,7 +121,8 @@ pub enum ServerEvent {
     EventGroupNewLeader(GroupUpdateLeader),
     EventUpdateRoom(Room),
     EventUpdateInventory(UpdateInventory),
-    EventChat(ChatMessage)
+    EventChat(ChatMessage),
+    EventJoinFight(PlayerJoinFight),
 
 }
 
