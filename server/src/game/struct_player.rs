@@ -152,6 +152,16 @@ impl Entity {
         self.in_fight
     }
 
+    pub fn set_fighting(&mut self, in_fight: bool) {
+        self.in_fight = in_fight
+    }
+
+    pub fn respawn(&mut self, location_name: &str, location_id: &str) {
+        self.hp = self.hp_max / 2; // TODO voir si on remet full life ou pas ?
+        self.in_fight = false;
+        self.set_location(location_name, location_id);
+    }
+
     pub fn get_name(&self) -> String {
         self.name.clone()
     }
