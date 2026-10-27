@@ -80,9 +80,15 @@ impl App {
     }
 
     fn draw_popup(&self, frame: &mut Frame) {
-        let Some(options) = &self.popup.options else {
+        if self.popup.options.is_empty() {
             return;
         };
+        let options = self
+            .popup
+            .options
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect::<Vec<String>>();
         let area = frame
             .area()
             .centered(Constraint::Max(75), Constraint::Max(5));
@@ -91,7 +97,7 @@ impl App {
         render_choice_list(
             frame,
             area,
-            options,
+            &options,
             self.popup.selected,
             format!(" {} ", self.popup.title),
             " <Esc> cancel, <Up> & <Down> navigate, <Enter> select. ",

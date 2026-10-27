@@ -77,12 +77,14 @@ impl App {
     pub fn fn_attack(&mut self) {
         self.log("TODO coder cette merde.");
         // TODO faire une mok pour quand il clique sur attaque je suis sense lui montrer tout les gens sur la map mais pour l'instant je stock pas donc useless.
-        // TODO afficher un Select 
+        // TODO afficher un Select si il veut join ou attacker
+        // soit un input soit une selection de gens/npc dans la salle.
+        // Ensuite on affiche le fight comme sur le draw.io.
     }
 
     pub fn fn_quests(&mut self) {
         self.log("TODO coder cette merde.");
-        // TODO est ce que j'affiche tout ou est ce que je balance tout dans mes logs ?
+        // TODO est ce que j'affiche tout ou est ce que je balance tout dans mes logs ? je sais meme pas si c'est code encore ou pas
     }
 
     pub fn fn_group(&mut self, args: Vec<String>) {
@@ -143,11 +145,38 @@ impl App {
             self.select.title = "an equipement piece:".to_string();
             self.select.options = vec!["Daguer".to_string(), "Shield".to_string()];
         } else if !item.is_empty() {
-            self.popup.options = Some(vec!["Equip".to_string(), "Drop".to_string()]);
             self.popup.title = format!("{}", item[0]);
+            // TODO faire une condition si c'est equiper ou non, faudrait que je vois la struct des objets etc. (pour l'instant je garde comme ca.)
+            self.popup.options = vec![
+                ("Equip".to_string(), App::fn_equip),
+                ("Drop".to_string(), App::fn_drop),
+            ]
         } else {
             self.reset_select_options();
         }
+    }
+
+    pub fn fn_drop(&mut self, items: Vec<String>) {
+        if !items.is_empty() {
+            match send_command_to_serv(&mut self.connection.writer, &format!("DROP {}", items[0])) {
+                Ok(_) => return,
+                Err(e) => self.log(&e),
+            }
+        }
+    }
+
+    pub fn fn_equip(&mut self, items: Vec<String>) {
+        if !items.is_empty() {
+            self.log(&format!("{} has been equiped.", items[0]));
+        }
+
+        // TODO pour l'instant elle doit pas exister dans le serveur donc je la commente et je renvoie juste un log
+        // if !items.is_empty(){
+        //     match send_command_to_serv(&mut self.connection.writer, &format!("EQUIP {}", items[0])) {
+        //         Ok(_) => return,
+        //         Err(e) => self.log(&e),
+        //     }
+        // }
     }
 
     pub fn fn_talk(&mut self, name: Vec<String>) {
@@ -278,7 +307,7 @@ impl App {
         } else if !pnj.is_empty() {
             self.select.show = true;
             self.select.options = pnj.to_vec();
-            self.select.callback = Some(App::fn_talk);
+            self.select.callback = Some(App::fn_quest);
             self.select.title = "the PNJ you want to talk to: ".to_string();
         } else {
             self.log("No PNJ to talk to.");

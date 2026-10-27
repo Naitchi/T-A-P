@@ -39,8 +39,8 @@ impl App {
             } else {
                 self.exit();
             }
-        } else if self.popup.options.is_some() {
-            /* TODO */
+        } else if !self.popup.options.is_empty() {
+            self.submit_popup();
         } else if self.input.show {
             self.submit_input();
         } else if self.select.show {
@@ -48,6 +48,13 @@ impl App {
         } else {
             self.select_option();
         }
+    }
+
+    fn submit_popup(&mut self) {
+        let choice = self.select.options[self.select.selected].clone();
+        let (_, callback) = self.popup.options[self.popup.selected].clone();
+        callback(self, vec![choice]);
+        self.reset_select_options();
     }
 
     fn submit_input(&mut self) {
@@ -70,7 +77,9 @@ impl App {
     }
 
     fn scroll_up(&mut self) {
-        if self.select.show {
+        if !self.popup.options.is_empty() {
+            self.change_popup_selected_option(-1);
+        } else if self.select.show {
             self.change_selected_option(-1);
         } else {
             self.logs.scroll = self
@@ -82,11 +91,17 @@ impl App {
     }
 
     fn scroll_down(&mut self) {
-        if self.select.show {
+        if !self.popup.options.is_empty() {
+            self.change_popup_selected_option(-1);
+        } else if self.select.show {
             self.change_selected_option(1);
         } else {
             self.logs.scroll = self.logs.scroll.saturating_sub(1);
         }
+    }
+
+    fn change_popup_selected_option(&mut self, delta: isize) {
+        self.popup.selected = move_cursor(self.popup.selected, delta, self.popup.options.len());
     }
 
     fn change_selected_option_menu(&mut self, delta: isize) {

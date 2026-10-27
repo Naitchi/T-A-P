@@ -51,7 +51,7 @@ pub struct Input {
 #[derive(Debug, Default)]
 pub struct Popup {
     pub title: String,
-    pub options: Option<Vec<String>>,
+    pub options: Vec<(String, fn(&mut App, Vec<String>))>,
     pub selected: usize,
 }
 
