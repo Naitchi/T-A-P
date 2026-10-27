@@ -150,7 +150,7 @@ impl App {
             self.popup.options = vec![
                 ("Equip".to_string(), App::fn_equip),
                 ("Drop".to_string(), App::fn_drop),
-            ]
+            ];
         } else {
             self.reset_select_options();
         }

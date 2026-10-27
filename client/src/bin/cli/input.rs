@@ -70,7 +70,7 @@ impl App {
             let choice = self.select.options[self.select.selected].clone();
             callback(self, vec![choice]);
             // Le callback a pu ouvrir une saisie (ex : le message du chat), on la laisse ouverte
-            if !self.input.show {
+            if !self.input.show && self.popup.options.is_empty() {
                 self.reset_select_options();
             }
         }
@@ -92,7 +92,7 @@ impl App {
 
     fn scroll_down(&mut self) {
         if !self.popup.options.is_empty() {
-            self.change_popup_selected_option(-1);
+            self.change_popup_selected_option(1);
         } else if self.select.show {
             self.change_selected_option(1);
         } else {

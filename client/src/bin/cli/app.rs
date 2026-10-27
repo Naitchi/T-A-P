@@ -110,5 +110,6 @@ impl App {
     pub fn reset_select_options(&mut self) {
         self.select = Select::default();
         self.input = Input::default();
+        self.popup = Popup::default();
     }
 }
