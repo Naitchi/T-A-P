@@ -51,11 +51,11 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::DoubleWall => (3.5, 5.0, 2.0),
         Tile::NWall1 => (1.0, 0.0, 1.0),
         Tile::NWall2 => (3.0, 0.0, 1.0),
-        Tile::SwAngle => (0.0, 4.0, 2.0),
+        Tile::SwAngle => (0.0, 4.0, 1.0),
         Tile::S5 => (0.0, 5.0, 2.0),
         Tile::S4 => (3.0, 5.0, 2.0),
         Tile::SWall => (1.0, 4.0, 1.0),
-        Tile::SeAngle => (5.0, 4.0, 2.0),
+        Tile::SeAngle => (5.0, 4.0, 1.0),
         Tile::EWall1 => (5.0, 0.0, 2.0),
         Tile::EWall2 => (5.0, 1.0, 2.0),
 

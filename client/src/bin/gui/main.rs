@@ -69,7 +69,7 @@ impl App {
             inventory: vec![],
             is_fighting: false,
         };
-        let asset_player: Characters = Characters::CharGreenKnightFight;
+        let asset_player: Characters = Characters::CharRedKnightFight;
         let asset_path: &str = "data/assets/player_assets.png";
         let map_objects: Vec<Vec<Vec<Tile>>> = vec![
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],

@@ -1,8 +1,14 @@
 use crate::drawing_utils::*;
 use crate::game::Game;
 use macroquad::prelude::*;
-use shared::const_def::*;
+use shared::{const_def::*, entity_state};
 use std::time::Instant;
+
+pub fn dist(pos1: (f32, f32), pos2: (f32, f32)) -> f32 {
+    let (x1, y1) = pos1;
+    let (x2, y2) = pos2;
+    ((x1 - x2).powi(2) + (y1 - y2).powi(2)).sqrt()
+}
 
 impl Game {
     pub fn key_player(&mut self) -> (Vec<(String, Instant)>, u8) {
@@ -61,12 +67,29 @@ impl Game {
             self.send_command("OPEN");
         }
         if is_key_pressed(KeyCode::T) {
-            self.send_command("TALK old_man");
+            let mut talking_to: Vec<String> = vec![];
+            for x in self.entities.iter() {
+                if dist(x.pos, self.player.pos) < 1.0 {
+                    let entity_name = x.name.clone();
+                    talking_to.push(entity_name);
+                }
+            }
+            for entity_name in talking_to.iter() {
+                let te = entity_name.trim_matches('"');
+                self.send_command(&format!("TALK {}", te.trim()));
+            }
         }
         if is_key_pressed(KeyCode::K) {
             println!("Player {} tries to fight against someone", self.player.name);
         }
         if is_key_pressed(KeyCode::G) {
+            // let mut grabbing: Vec<String> = vec![];
+            // for x in self.objects.iter() {
+            //     if dist(x.pos, self.player.pos) < 1.0 {
+            //         let entity_name = x.name.clone();
+            //         grabbing.push(entity_name);
+            //     }
+            // }
             self.send_command("TAKE ale");
         }
         if is_key_pressed(KeyCode::Escape) {

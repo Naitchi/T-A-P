@@ -25,9 +25,67 @@ pub struct Game {
     pub tile_height: f32,
     pub writer: TcpStream,
     pub event_box: Option<Receiver<String>>,
+    pub npcs_names: Vec<String>, // DEBUG PURPOSE
 }
 
 impl Game {
+    pub async fn add_entity(&mut self, name: String) {
+        if self.entities.iter().any(|entity| entity.name == name) {
+            return;
+        }
+
+        let asset = match name.as_str() {
+            "\"old_man\"" => Characters::PnjOldMan,
+            "\"merchant\"" => Characters::PnjHoodCharacter,
+            "\"priest\"" => Characters::PnjPriest,
+            "\"skull\"" => Characters::PnjBlueSkull,
+            "\"death\"" => Characters::PnjSquelettonSickle,
+            "\"zombie\"" => Characters::PnjZombie,
+            "\"knight\"" => Characters::PnjKnightStick,
+            "\"orc\"" => Characters::PnjOrc,
+            "\"prisoner\"" => Characters::PnjPrisoner,
+            "\"rock\"" => Characters::PnjRockHitter,
+            "\"vampire\"" => Characters::PnjVampire,
+            "\"nacked_man\"" => Characters::PnjNackedGuy,
+            _ => Characters::PnjHoodCharacter,
+        };
+
+        // Dimensions de la carte
+        let rows = self.map_objects.len();
+        let cols = self.map_objects.first().map_or(0, |row| row.len());
+
+        if rows == 0 || cols == 0 {
+            return;
+        }
+
+        // Coordonnées aléatoires (colonnes, lignes)
+        let x = macroquad::rand::gen_range(0, cols as i32) as f32;
+        let y = macroquad::rand::gen_range(0, rows as i32) as f32;
+
+        let player_state = EntityState {
+            name,
+            coord: (x, y),
+            hp: 100,
+            hp_max: 100,
+            location: "start".to_string(),
+            inventory: vec![],
+            is_fighting: false,
+        };
+
+        let pnj = Game::create_entity(
+            player_state,
+            vec![],
+            "data/assets/pnj_assets.png",
+            asset,
+            false,
+            100,
+            100,
+        )
+        .await;
+
+        self.entities.push(pnj);
+    }
+
     pub async fn init(
         player_state: EntityState,
         asset_path: &str,
@@ -64,6 +122,7 @@ impl Game {
             tile_height,
             writer,
             event_box,
+            npcs_names: vec![],
         }
     }
 
@@ -104,12 +163,18 @@ impl Game {
     }
 
     pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
+        self.change_room("MOVE east");
+        self.change_room("MOVE west");
+
+        self.send_command("LOOK");
         loop {
-            let message = self.interpret_response();
+            for name in self.npcs_names.clone() {
+                self.add_entity(name).await;
+            }
+            self.interpret_response();
+
             clear_background(BLACK);
-            // if self.self.player.is_fighting {
-            //     draw_fight_scene(&fight, tile_width, tile_height, self.entities, self.player);
-            // } else {
+
             draw_dungeon(
                 &self.map_objects,
                 &self.texture_tile,
@@ -118,16 +183,17 @@ impl Game {
                 &mut self.entities,
                 &mut self.player,
             );
-            // }
-            let (message_in_loop, running) = self.key_player();
-            self.chats.extend(message_in_loop);
+
+            let (_, running) = self.key_player();
             draw_chat(&mut self.chats, self.current_message.clone());
             draw_hud(&mut self.player);
+
             match running {
                 QUIT => return (QUIT, self.player.pos),
                 LEAVE_COMBAT => println!("Player ran away from combat"),
                 _ => {}
             }
+
             next_frame().await;
         }
     }

@@ -94,7 +94,7 @@ pub fn draw_dungeon(
                 let text_y = py * th * ZOOM - 5.0;
 
                 draw_text(&text, text_x, text_y, FONT_SIZE as f32, WHITE);
-                joueur.draw_entity(tw, th, (px, py), ZOOM);
+                joueur.draw_entity(tw, th, (py, px), ZOOM);
             }
         }
         for (tile_row, col, x, y, rotation, flip) in not_printed.iter() {

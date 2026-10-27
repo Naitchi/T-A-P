@@ -1,7 +1,8 @@
-use crate::game::Game;
+use crate::{game::Game, graphical_entity::GraphicEntity};
 use client::net::{init, send_command_to_serv};
 use macroquad::prelude::*;
-use shared::tiles_enum::Tile;
+use shared::{characters_enum::Characters, entity_state::EntityState, tiles_enum::Tile};
+use std::time::Instant;
 
 pub fn str_to_tile(index: &str) -> Tile {
     // usefull for the passage from seed to map. convert a str to its corresponding enum
@@ -102,18 +103,44 @@ impl Game {
                 return;
             }
         };
+        println!("response: \n{:#?}\nFIN", response);
         if let Some(lines) = response.get("MoveValue").and_then(|v| v.as_array()) {
+            println!("debut move \n{:#?} FIN MOVE", lines);
             self.interpret_move(lines);
+            self.player.pos = (1.0, 1.0);
         }
         if let Some(room) = response.get("LookValue") {
-            println!("{:#?}", room);
             self.interpret_look(room);
+        }
+        if let Some(talking) = response.get("TalkValue") {
+            self.interpret_talk(talking);
+        }
+    }
+
+    pub fn interpret_talk(&mut self, talking: &serde_json::Value) {
+        let Some(interaction) = talking.as_array() else {
+            return;
+        };
+        if interaction.len() == 2 {
+            self.chats.push((
+                format!("{}: {}", interaction[0], interaction[1]),
+                Instant::now(),
+            ))
         }
     }
 
     pub fn interpret_look(&mut self, room: &serde_json::Value) {
         let npcs = room["npcs"].as_array().unwrap();
+        let players = room["players"].as_array().unwrap();
+        let items = room["items"].as_array().unwrap();
         println!("{:#?}", npcs);
+        self.npcs_names = vec![];
+        self.entities = vec![];
+        for x in npcs {
+            self.npcs_names.push(x.to_string());
+        }
+        println!("{:#?}", players);
+        println!("{:#?}", items);
     }
 
     pub fn interpret_move(&mut self, lines: &[serde_json::Value]) {
@@ -144,26 +171,20 @@ impl Game {
             _ => (),
         }
         let (new_x, new_y) = (move_x + x, move_y + y);
-        if new_y < 0.0 {
-            self.change_room("MOVE north");
-        } else if new_y >= self.map_objects[0].len() as f32 {
-            self.change_room("MOVE south");
-        } else if new_x < 0.0 {
+        if new_x < 0.0 {
             self.change_room("MOVE west");
-        } else if new_x >= self.map_objects.len() as f32 {
+        } else if new_x.round() >= self.map_objects[0].len() as f32 {
             self.change_room("MOVE east");
+        } else if new_y < 0.0 {
+            self.change_room("MOVE north");
+        } else if new_y.round() >= self.map_objects.len() as f32 {
+            self.change_room("MOVE south");
         } else {
             if self.move_timer >= self.move_cooldown {
                 self.move_timer = 0.0;
-                self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
+                // self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
             }
             self.player.pos = (new_x, new_y);
-            println!(
-                "player pos: {:?} col: {} line: {}",
-                self.player.pos,
-                self.map_objects[0].len(),
-                self.map_objects.len()
-            );
         }
     }
 
@@ -174,6 +195,7 @@ impl Game {
     }
     pub fn get_room_infos(&mut self) {
         self.send_command("LOOK");
+        self.send_command("ENTITIES");
     }
 
     pub fn send_command(&mut self, command: &str) {
