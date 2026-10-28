@@ -44,7 +44,7 @@ pub fn init(address: &str) -> Result<(TcpStream, Receiver<String>), String> {
         .map_err(|e| format!("Error while reading the server greeting: {e}"))?;
     connection_res = connection_res.trim_end().to_string();
     // TODO changer ca quand le serveur l'aura change (Ok -> OK)
-    if !connection_res.starts_with("Ok hello proto=1") {
+    if !connection_res.starts_with("OK hello proto=1") {
         return Err(format!("Error with the server response: {connection_res}"));
     }
 

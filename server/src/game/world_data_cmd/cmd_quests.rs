@@ -1,9 +1,12 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::CommandValue;
+use shared::protocol::{CommandValue, ServerEvent};
 
 impl WorldData {
-    pub fn cmd_quests(&mut self, command: &mut Command) -> Result<CommandValue, String> {
+    pub fn cmd_quests(
+        &mut self,
+        command: &mut Command
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 0 {
             return Err("Error parameter for cmd QUESTS: expected 0 argument\n".to_string());
         }
@@ -21,6 +24,6 @@ impl WorldData {
                 quest_giver.clone(),
             ))
         }
-        Ok(CommandValue::QuestValue(quests_display))
+        Ok((CommandValue::QuestsValue(quests_display), None))
     }
 }
