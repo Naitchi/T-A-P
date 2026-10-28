@@ -349,7 +349,6 @@ impl App {
                     self.log(&e);
                     return;
                 }
-                self.connection.connected = true; // TODO pour l'instant je le mets la mais apres il faudra traiter les events et si on voit le  {"Response":{"Ok":"Success"}} on le passe a true et on reset
                 self.reset_select_options();
             }
         }

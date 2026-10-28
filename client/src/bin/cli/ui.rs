@@ -103,6 +103,10 @@ impl App {
             " <Esc> cancel, <Up> & <Down> navigate, <Enter> select. ",
         );
     }
+
+    fn draw_attack(&self, frame: &mut Frame) {
+        // TODO faire les frames et tout selon les etapes. 
+    }
 }
 
 fn render_choice_list(
