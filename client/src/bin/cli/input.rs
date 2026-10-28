@@ -69,7 +69,6 @@ impl App {
         if let Some(callback) = self.select.callback {
             let choice = self.select.options[self.select.selected].clone();
             callback(self, vec![choice]);
-            // Le callback a pu ouvrir une saisie (ex : le message du chat), on la laisse ouverte
             if !self.input.show && self.popup.options.is_empty() {
                 self.reset_select_options();
             }

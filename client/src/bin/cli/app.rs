@@ -1,9 +1,10 @@
 use crate::libs::timestamp;
-use client::net::{send_command_to_serv, ServerListener};
+use client::net::{send_command_to_serv};
 use ratatui::DefaultTerminal;
 use std::io::Result;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
+
 
 const MAX_LOGS: usize = 150;
 
@@ -67,16 +68,6 @@ impl Logs {
 
     pub fn max_scroll(&self) -> u16 {
         (self.lines.len() as u16).saturating_sub(self.height)
-    }
-}
-
-impl ServerListener for App {
-    fn event_box(&self) -> &Option<Receiver<String>> {
-        &self.connection.event_box
-    }
-
-    fn handle_server_line(&mut self, line: String) {
-        self.log(&line);
     }
 }
 
