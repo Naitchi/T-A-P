@@ -2,7 +2,7 @@ use crate::assets::*;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
-use shared::protocol::{InventoryView, ItemView};
+use shared::protocol::{InventoryView, ItemView, QuestsView};
 use shared::tiles_enum::Tile;
 use std::time::Instant;
 
@@ -147,7 +147,7 @@ pub fn draw_button(x: f32, y: f32, width: f32, height: f32, text: &str) -> bool 
     hovered && is_mouse_button_pressed(MouseButton::Left)
 }
 
-pub fn draw_quests(quests: Vec<Vec<String>>) {
+pub fn draw_quests(quests: QuestsView) {
     let max_height = screen_height();
     let max_width = screen_width();
     let panel_x = 5.0;
@@ -163,16 +163,13 @@ pub fn draw_quests(quests: Vec<Vec<String>>) {
     let mut y = panel_y + margin + line_height;
     draw_text("Quetes", panel_x + margin, y, 28.0, text_color);
     y += line_height + 10.0;
-    for (index, quest) in quests.iter().enumerate() {
+    for (index, quest) in quests.quests.iter().enumerate() {
         if y + line_height > panel_y + panel_height {
             break;
         }
-        if quest.len() < 3 {
-            continue;
-        }
-        let name = &quest[0];
-        let giver = &quest[1];
-        let description = &quest[2];
+        let name = quest.name.clone();
+        let giver = quest.giver.clone();
+        let description = quest.giver.clone();
         draw_text(
             &format!("{}. {}", index + 1, name),
             panel_x + margin,

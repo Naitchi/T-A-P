@@ -1,8 +1,7 @@
 use std::collections::HashMap;
 
+use crate::game::struct_world_config::Quest;
 use crate::game::trait_view::View;
-use crate::game::{struct_world_config::Quest, trait_view::View};
-use shared::entity_state::EntityState;
 use shared::entity_state::EntityState;
 
 use super::struct_world_config::{Inventory, Item};

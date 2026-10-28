@@ -4,7 +4,7 @@ use macroquad::prelude::*;
 use shared::{
     characters_enum::Characters,
     entity_state::EntityState,
-    protocol::{InventoryView, ItemView},
+    protocol::{InventoryView, ItemView, QuestsView},
     tiles_enum::Tile,
 };
 use std::time::Instant;
@@ -126,7 +126,7 @@ impl Game {
             };
             self.interpret_inventory(&room);
         }
-        if let Some(rest) = message.strip_prefix("EVT UPDATE quests=") {
+        if let Some(rest) = message.strip_prefix("EVT UPDATE QUESTS quests=") {
             let room: serde_json::Value = match serde_json::from_str(rest) {
                 Ok(room) => room,
                 Err(error) => {
@@ -141,16 +141,17 @@ impl Game {
         };
     }
 
-    pub fn interpret_quests(&mut self, inventory_updt: &serde_json::Value) {
-        let inventory: Vec<Vec<String>> =
-            match serde_json::from_value(inventory_updt["active_quests"].clone()) {
-                Ok(items) => items,
-                Err(error) => {
-                    eprintln!("Erreur lors du parsing des items : {error}");
-                    return;
-                }
-            };
-        self.player.active_quests = inventory;
+    pub fn interpret_quests(&mut self, update: &serde_json::Value) {
+        let quest_update: QuestsView = match serde_json::from_value(update.clone()) {
+            Ok(data) => data,
+            Err(error) => {
+                eprintln!("Erreur lors du parsing des quêtes : {error}");
+                return;
+            }
+        };
+
+        println!("{:#?}", quest_update);
+        self.player.active_quests = quest_update;
     }
 
     pub fn interpret_inventory(&mut self, inventory_updt: &serde_json::Value) {
@@ -162,6 +163,7 @@ impl Game {
                     return;
                 }
             };
+        println!("{:#?}", inventory);
         self.player.inventory = inventory
     }
 

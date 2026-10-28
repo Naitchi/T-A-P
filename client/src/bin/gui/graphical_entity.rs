@@ -1,7 +1,7 @@
 use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
+use shared::protocol::QuestsView;
 use shared::{entity_state::EntityState, protocol::InventoryView};
-
 pub struct GraphicEntity {
     pub name: String,
     pub asset: Texture2D,
@@ -15,7 +15,7 @@ pub struct GraphicEntity {
     pub hp_max: i32,
     pub location: String,
     pub inventory: InventoryView,
-    pub active_quests: Vec<Vec<String>>,
+    pub active_quests: QuestsView,
 
     // for graph
     pub is_fighting: bool,
@@ -38,7 +38,7 @@ impl GraphicEntity {
         is_fighting: bool,
     ) -> GraphicEntity {
         GraphicEntity {
-            name,
+            name: name.clone(),
             asset,
             stuff,
             asset_coord,
@@ -51,7 +51,10 @@ impl GraphicEntity {
             is_fighting: is_fighting,
             is_chatting: false,
             print_inventory: false,
-            active_quests: vec![],
+            active_quests: QuestsView {
+                player_name: name.clone(),
+                quests: vec![],
+            },
         }
     }
     pub fn rev_chatting(&mut self) {
