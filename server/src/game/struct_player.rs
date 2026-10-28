@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use shared::entity_state::EntityState;
-use crate::game::trait_view::View;
+use crate::game::{struct_world_config::Quest, trait_view::View};
 
 use super::struct_world_config::{Inventory, Item};
 
@@ -21,8 +21,9 @@ pub struct Entity {
     hp: i32,
     hp_max: i32,
     dialogue_following: HashMap<String, usize>,
-    active_quests: HashMap<String, (String, String)>,
-    finished_quests: HashMap<String, String>,
+    // active_quests: HashMap<String, (String, String)>,
+    active_quests: HashMap<String, Quest>,
+    finished_quests: HashMap<String, Quest>,
     group: Option<String>,
 }
 
@@ -55,30 +56,28 @@ impl Entity {
 
     pub fn add_quest(
         &mut self,
-        quest_id: String,
-        quest_giver: String,
-        quest_description: String,
+        quest: Quest,
     ) -> String {
-        if self.active_quests.contains_key(&quest_id) {
-            return format!("You already have the quest {}", quest_id);
+        if self.active_quests.contains_key(&quest.id) {
+            return format!("You already have the quest {}", quest.id);
         }
-        if self.finished_quests.contains_key(&quest_id) {
-            return format!("You already finished the quest {}", quest_id);
+        if self.finished_quests.contains_key(&quest.id) {
+            return format!("You already finished the quest {}", quest.id);
         }
 
         self.active_quests
-            .insert(quest_id.clone(), (quest_giver.clone(), quest_description));
-        format!("Quest {} is added to your quest journal", quest_id)
+            .insert(quest.id.clone(), quest.clone());
+        format!("Quest {} is added to your quest journal", quest.id)
     }
 
-    pub fn finish_quest(&mut self, quest_id: &str) {
-        if let Some((quest_name, _)) = self.active_quests.remove(quest_id) {
+    pub fn finish_quest(&mut self, quest: &Quest) {
+        if let Some(removed) = self.active_quests.remove(&quest.id) {
             self.finished_quests
-                .insert(quest_id.to_string(), quest_name);
+                .insert(removed.id.clone(), removed);
         }
     }
 
-    pub fn get_active_quests(&self) -> HashMap<String, (String, String)> {
+    pub fn get_active_quests(&self) -> HashMap<String, Quest> {
         self.active_quests.clone()
     }
 
