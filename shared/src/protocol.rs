@@ -56,6 +56,13 @@ pub struct PlayerMoveRoom {
     pub to_room: String
 }
 
+
+#[derive(Debug, Serialize)]
+pub struct PlayerInitFight {
+    pub player_name: String,
+    pub players_in_room: Vec<String>
+}
+
 #[derive(Debug, Serialize)]
 pub struct PlayerJoinFight {
     pub player_name: String, // player who join the fight 
@@ -122,6 +129,7 @@ pub enum ServerEvent {
     EventUpdateRoom(Room),
     EventUpdateInventory(UpdateInventory),
     EventChat(ChatMessage),
+    EventInitFight(PlayerInitFight),
     EventJoinFight(PlayerJoinFight),
 
 }

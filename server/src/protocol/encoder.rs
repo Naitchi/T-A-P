@@ -1,4 +1,5 @@
-use shared::protocol::{CommandValue, InventoryView, Room};
+use shared::protocol::{AttackResult, CommandValue, InventoryView, Room, StatusResult};
+use shared::struct_fight::Fight;
 use std::result::Result;
 
 // note: Traiter les Err() CommandResult en amont et envoyer seulement les Ok(CommandValue)
@@ -21,9 +22,9 @@ pub fn encode_result(cmd_value: CommandValue) -> Result<String, String> {
         CommandValue::QuestValue(s1, s2) => encode_quest(s1, s2),
         CommandValue::QuestsValue(value) => encode_quests(&value),
         CommandValue::ChatValue(value) => Ok(value),
-        CommandValue::AttackValue(value) => encode_attack(),
-        CommandValue::FightValue(value) => encode_fight(),
-        CommandValue::StatusValue(value) => encode_status()
+        CommandValue::AttackValue(value) => encode_attack(value),
+        CommandValue::FightValue(value) => encode_fight(value),
+        CommandValue::StatusValue(value) => encode_status(value)
         // _ => Err("Err command value unknown".to_string())
     };
     match message {
@@ -32,19 +33,28 @@ pub fn encode_result(cmd_value: CommandValue) -> Result<String, String> {
     }
 }
 
-fn encode_status() -> Result<String, String> {
-    let todo = "tmp".to_string();
-    Ok(todo)
+fn encode_status(value: StatusResult) -> Result<String, String> {
+    let status = serde_json::to_string(&value)
+    .map_err(|e| e.to_string())?;
+    let mut message = "OK ".to_string() + &status;
+    message += "\n";
+    Ok(message)
 }
 
-fn encode_fight() -> Result<String, String> {
-    let todo = "tmp".to_string();
-    Ok(todo)
+fn encode_fight(value: Fight) -> Result<String, String> {
+    let fight = serde_json::to_string(&value)
+    .map_err(|e| e.to_string())?;
+    let mut message = "OK ".to_string() + &fight;
+    message += "\n";
+    Ok(message)
 }
 
-fn encode_attack() -> Result<String, String> {
-    let todo = "tmp".to_string();
-    Ok(todo)
+fn encode_attack(value: AttackResult) -> Result<String, String> {
+    let attack= serde_json::to_string(&value)
+    .map_err(|e| e.to_string())?;
+    let mut message = "OK " .to_string() + &attack;
+    message += "\n";
+    Ok(message)
 }
 
 fn encode_quests(value: &[(String, String, String)]) -> Result<String, String> {

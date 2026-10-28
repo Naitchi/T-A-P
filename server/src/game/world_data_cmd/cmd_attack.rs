@@ -2,7 +2,7 @@ use super::super::struct_fight_private::FightPrivate;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use rand::Rng;
-use shared::protocol::{AttackResult, CommandValue, PlayerJoinFight, ServerEvent, StatusResult};
+use shared::protocol::{AttackResult, CommandValue, PlayerInitFight, PlayerJoinFight, ServerEvent, StatusResult};
 use shared::struct_fight::{Status, Team};
 
 // TODO formule de degats a definir (stats d'attaque/defense, critiques etc etc)
@@ -19,9 +19,22 @@ impl WorldData {
             "READY" => self.cmd_attack_ready(command, true),
             "UNREADY" => self.cmd_attack_ready(command, false),
             "FLEE" => self.cmd_attack_flee(command),
+            // "TARGET" => self.cmd_attack_npc(command),
             _ => self.cmd_attack_npc(command),
         }
     }
+
+    // fn cmd_attack_init(&mut self, command: &Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
+    //     if command.parameters.len() != 1 {
+    //         return Err("Invalid argument for command ATTACK".to_string());
+    //     }
+    //     let player_name = command.username.clone();
+    //     let npc_id = command.parameters[0].clone();
+    //     self.check_can_attack(&player_name, &npc_id)?;
+
+        
+    // }
+
 
     fn cmd_attack_npc(&mut self, command: &Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 1 {
@@ -38,6 +51,32 @@ impl WorldData {
             ),
             None => (self.new_fight_against(&player_name, &npc_id)?, true),
         };
+        if just_created {
+            // TODO
+            let mut events: Vec<ServerEvent> = Vec::new();
+            let entity_player = self.get_entity(&player_name)?;
+            let entity_target = self.get_entity(&npc_id)?;
+            let room_name = &entity_player.get_location();
+            let mut players_in_room = self.get_room_players(room_name);
+            let idx = players_in_room.iter().position(|p|*p == player_name)
+            .ok_or("Err player not in room")?;
+            players_in_room.remove(idx);
+            let result = AttackResult {
+                attacker_hp: entity_player.get_hp(),
+                target_hp: entity_target.get_hp(),
+                damage: 0,
+                status:"waiting".to_string()
+                };
+            let player_init_fight = PlayerInitFight {
+                player_name: entity_player.get_name(),
+                players_in_room: players_in_room
+            };
+            let event = ServerEvent::EventInitFight(player_init_fight);
+            events.push(event); 
+            self.store_or_finish(fight);
+            return Ok((CommandValue::AttackValue(result), Some(events)))
+
+        }
         let in_group = self
             .players_state
             .get(&player_name)
@@ -248,6 +287,7 @@ impl WorldData {
         fight.add_in_team(npc_id, Team::Blue)?;
         self.get_entity_mut(player_name)?.set_fighting(true);
         self.get_entity_mut(npc_id)?.set_fighting(true);
+        println!("{:#?}", fight);
         Ok(fight)
     }
 
