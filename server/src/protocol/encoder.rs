@@ -1,5 +1,6 @@
 use shared::protocol::{AttackResult, CommandValue, InventoryView, Room, StatusResult};
 use shared::struct_fight::Fight;
+use shared::struct_info_display::InfoDisplay;
 use std::result::Result;
 
 // note: Traiter les Err() CommandResult en amont et envoyer seulement les Ok(CommandValue)
@@ -24,13 +25,21 @@ pub fn encode_result(cmd_value: CommandValue) -> Result<String, String> {
         CommandValue::ChatValue(value) => Ok(value),
         CommandValue::AttackValue(value) => encode_attack(value),
         CommandValue::FightValue(value) => encode_fight(value),
-        CommandValue::StatusValue(value) => encode_status(value)
+        CommandValue::StatusValue(value) => encode_status(value),
+        CommandValue::InfoDisplayValue(value) => encode_info_display(value)
         // _ => Err("Err command value unknown".to_string())
     };
     match message {
         Ok(msg) => return Ok(msg),
         Err(error) => return Err(error)
     }
+}
+
+fn encode_info_display(value: InfoDisplay) -> Result<String, String> {
+    let info = serde_json::to_string(&value)
+    .map_err(|e| e.to_string())?;
+    let message = format!("OK {}\n", info);
+    Ok(message)
 }
 
 fn encode_status(value: StatusResult) -> Result<String, String> {
@@ -61,7 +70,7 @@ fn encode_quests(value: &[(String, String, String)]) -> Result<String, String> {
     let value_str = serde_json::to_string(value)
         .map_err(|e| e.to_string())?;
 
-    Ok(format!("OK {}", value_str))
+    Ok(format!("OK {}\n", value_str))
 }
 
 fn encode_quest(_: String, s2: String) -> Result<String, String> {

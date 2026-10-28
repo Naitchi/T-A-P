@@ -8,25 +8,6 @@ pub trait View {
     fn get_view(&self) -> Self::StructView;
 }
 
-// impl View for LocationConfig {
-//     type StructView = LocationView;
-//     fn get_view(&self) -> LocationView {
-//         let mut items_key = Vec::new();
-//         for i in self.items.clone() {
-//             items_key.push(i);
-//         }
-
-//         LocationView {
-//             id:self.id.clone(),
-//             name:self.name.clone(),
-//             description:self.description.clone(),
-//             exits:self.exits.clone(),
-//             seed:self.seed.clone(),
-//             items:items_key,
-//         } 
-//     }
-// }
-
 impl View for Item {
     type StructView = ItemView;
     fn get_view(&self) -> ItemView {

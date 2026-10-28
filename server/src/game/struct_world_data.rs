@@ -84,6 +84,7 @@ impl WorldData {
             (CommandType::Group, WorldData::cmd_group as FnCmdResult),
             (CommandType::Quit, WorldData::cmd_quit as FnCmdResult),
             (CommandType::Attack, WorldData::cmd_attack as FnCmdResult),
+            (CommandType::InfoDisplay, WorldData::cmd_info_display as FnCmdResult),
         ]);
         dict
     }
@@ -164,30 +165,6 @@ impl WorldData {
             .find(|fight| fight.team_of(&name.to_string()).is_some())
             .map(|fight| fight.id())
     }
-
-    // pub fn handle_command(&mut self, command: &mut Command) -> CommandResult {
-    //     // let name = command.username.unwrap().clone();
-    //     let result: Result<CommandValue, String> = match command.command_type {
-    //         CommandType::Connect => self.cmd_connect(command),
-    //         CommandType::Look => self.cmd_look(command),
-    //         CommandType::Move => self.cmd_move(command),
-    //         CommandType::Chat => self.cmd_connect(command),
-    //         CommandType::Take => self.cmd_take(command),
-    //         CommandType::Drop => self.cmd_drop(command),
-    //         CommandType::Inventory => self.cmd_inventory(command),
-    //         CommandType::Talk => self.cmd_talk(command),
-    //         CommandType::Attack => self.cmd_attack(command),
-    //         CommandType::Status => self.cmd_status(command),
-    //         CommandType::Quest => self.cmd_quest(command), //starts the quest with a pnj
-    //         CommandType::Quests => self.cmd_quests(command), //display all the active quests, and mayb the one player already done
-    //         CommandType::Who => self.cmd_connect(command),
-    //         CommandType::Group => self.cmd_group(command),
-    //         CommandType::Quit => self.cmd_quit(command),
-    //     };
-        // match result {
-        //     Ok((cmd_result, cmd_event)) => Ok((CommandResult::Ok(cmd_result), cmd_event)),
-        //     Err(message) => Err(message),
-        // }
 
     pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(&Quest, String), String> {
         let npc = self

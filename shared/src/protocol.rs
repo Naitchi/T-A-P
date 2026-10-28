@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use crate::struct_fight::Fight;
+use crate::struct_info_display::InfoDisplay;
 use std::collections::HashMap;
 // Messages envoyés par le client
 pub enum ClientMessage {
@@ -40,6 +41,7 @@ pub enum CommandValue {
     AttackValue(AttackResult),
     StatusValue(StatusResult),
     FightValue(Fight),
+    InfoDisplayValue(InfoDisplay)
 }
 
 #[derive(Debug, Serialize)]
