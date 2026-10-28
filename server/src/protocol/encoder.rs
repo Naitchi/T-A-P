@@ -1,5 +1,5 @@
-use shared::protocol::{CommandValue, GroupInvite, GroupJoin, InventoryView, Room, ServerEvent};
-use std::{collections::HashMap, hash::Hash, result::Result};
+use shared::protocol::{CommandValue, InventoryView, Room};
+use std::result::Result;
 
 // note: Traiter les Err() CommandResult en amont et envoyer seulement les Ok(CommandValue)
 //      a encode.
@@ -69,9 +69,9 @@ fn encode_take(value: String) -> Result<String, String> {
     return Ok(value)
 }
 
-fn encode_group_b(value: String) -> Result<String, String> {
-    return Ok(value)
-}
+// fn encode_group_b(value: String) -> Result<String, String> {
+//     return Ok(value)
+// }
 
 fn encode_group_a(value: String) -> Result<String, String> {
     // let mut message = "OK group=".to_string();
@@ -113,8 +113,8 @@ fn encode_look(value: Room) -> Result<String, String> {
     return Ok(message)
 }
 
-fn encode_connect() -> Result<String, String> {
-    return Ok("OK connected\n".to_string())
-}
+// fn encode_connect() -> Result<String, String> {
+//     return Ok("OK connected\n".to_string())
+// }
 
 

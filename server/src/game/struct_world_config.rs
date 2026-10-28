@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, hash::Hash};
+use std::collections::HashMap;
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -62,17 +62,6 @@ pub struct Quest {
     pub success: Vec<(String, u32)>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct QuestDefinition {
-    pub name: String,
-    pub description: String,
-
-    #[serde(default)]
-    pub needs: Vec<(String, u32)>,
-
-    #[serde(default)]
-    pub success: Vec<(String, u32)>,
-}
 
 #[derive(Debug, Deserialize)]
 pub struct WorldConfig {

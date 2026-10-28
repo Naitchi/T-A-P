@@ -1,5 +1,3 @@
-use std::fmt::format;
-
 use super::struct_player::Entity;
 
 pub fn pnj_behaviour(entity: &mut Entity, player: &Entity) -> String {

@@ -1,7 +1,7 @@
-use std::{collections::HashMap, sync::mpsc};
+use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 
-use shared::protocol::{CommandResult, CommandValue};
+use shared::protocol::CommandValue;
 use crate::protocol::struct_commands::{Command, CommandType};
 use crate::protocol::encoder::encode_result;
 
@@ -40,7 +40,7 @@ impl ClientConnections {
         &mut self,
         mut command: Command,
         is_connect: &mut bool,
-        tx: mpsc::Sender<String>,
+        tx: Sender<String>,
         username: &mut String,
         quit: &mut bool
         ) -> Result<(), String>{
@@ -55,7 +55,7 @@ impl ClientConnections {
         return Ok(result)
     }
 
-    pub fn connect(&mut self, is_connect: &mut bool, command: &mut Command, tx: mpsc::Sender<String>) { 
+    pub fn connect(&mut self, is_connect: &mut bool, command: &mut Command, tx: Sender<String>) { 
         self.add(command.username.clone(), tx.clone());
         *is_connect = true;
     }

@@ -1,15 +1,9 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
-use shared::entity_view::*;
 use shared::entity_state::EntityState;
-use shared::protocol::{InventoryView, ItemView, ModStatView};
-use serde::Serialize;
 use crate::game::trait_view::View;
 
 use super::struct_world_config::{Inventory, Item};
-
-
-
 
 
 #[derive(Debug, Clone)]
@@ -23,6 +17,7 @@ pub struct Entity {
     in_fight: bool,
     
     dialogues: Vec<String>,
+    // stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     hp: i32,
     hp_max: i32,
     dialogue_following: HashMap<String, usize>,
@@ -199,7 +194,7 @@ impl Entity {
     pub fn use_items(&mut self, name: &str) -> String {
         let mut text = format!("{} can't use {}", self.name, name);
         if self.items_behaviour(name) {
-            self.drop_inventory(name.to_string());
+            let _ = self.drop_inventory(name.to_string());
             text = format!("{} used 1x{}", self.name, name);
         }
         text

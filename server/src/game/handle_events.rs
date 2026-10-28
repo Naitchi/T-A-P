@@ -1,6 +1,10 @@
 use crate::game::struct_world_data::WorldData;
-use shared::protocol::{ChatMessage, GroupInvite, GroupJoin, GroupLeave, GroupUpdateLeader, InventoryView, PlayerJoinFight, PlayerMoveRoom, Room, ServerEvent, UpdateInventory};
-use std::{collections::HashMap, hash::Hash};
+use shared::protocol::{ChatMessage,
+    GroupInvite, GroupJoin,
+    GroupLeave, GroupUpdateLeader,
+    PlayerJoinFight, PlayerMoveRoom,
+    Room, ServerEvent, UpdateInventory};
+use std::collections::HashMap;
 
 // TODO
 impl WorldData {

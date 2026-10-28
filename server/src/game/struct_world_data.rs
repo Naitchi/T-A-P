@@ -1,9 +1,9 @@
 // use shared::protocol::Position;
 
-use shared::protocol::{CommandResult, CommandValue, ModStatView, Room, ServerEvent};
+use shared::protocol::{CommandResult, CommandValue, ServerEvent};
 
 use super::struct_player::Entity;
-use super::struct_world_config::{Quest, WorldConfig, Item, QuestDefinition};
+use super::struct_world_config::{Quest, WorldConfig, Item};
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
@@ -77,7 +77,7 @@ impl WorldData {
             (CommandType::Inventory, WorldData::cmd_inventory as FnCmdResult),
             (CommandType::Talk, WorldData::cmd_talk as FnCmdResult),
             (CommandType::Attack, WorldData::cmd_connect as FnCmdResult),
-            (CommandType::Status, WorldData::cmd_connect as FnCmdResult),
+            (CommandType::Status, WorldData::cmd_status as FnCmdResult),
             (CommandType::Quest, WorldData::cmd_quest as FnCmdResult),
             (CommandType::Quests, WorldData::cmd_quests as FnCmdResult),
             (CommandType::Who, WorldData::cmd_connect as FnCmdResult),
@@ -88,14 +88,14 @@ impl WorldData {
         dict
     }
 
-    pub fn get_player_room_name(&self, player_name: &str) -> Result<String, String> {
-        let player = self
-        .players_state
-        .get(player_name)
-        .ok_or("Err player name unknown\n".to_string())?;
-        let room_name = player.get_location();
-        Ok(room_name)
-    }
+    // pub fn get_player_room_name(&self, player_name: &str) -> Result<String, String> {
+    //     let player = self
+    //     .players_state
+    //     .get(player_name)
+    //     .ok_or("Err player name unknown\n".to_string())?;
+    //     let room_name = player.get_location();
+    //     Ok(room_name)
+    // }
 
     pub fn get_room_players(&self, room_name: &str) -> Vec<String> {
         let lst_players = self.players_state
