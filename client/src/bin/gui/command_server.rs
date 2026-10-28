@@ -1,7 +1,12 @@
 use crate::{game::Game, graphical_entity::GraphicEntity};
 use client::net::{init, send_command_to_serv};
 use macroquad::prelude::*;
-use shared::{characters_enum::Characters, entity_state::EntityState, tiles_enum::Tile};
+use shared::{
+    characters_enum::Characters,
+    entity_state::EntityState,
+    protocol::{InventoryView, ItemView},
+    tiles_enum::Tile,
+};
 use std::time::Instant;
 
 pub fn str_to_tile(index: &str) -> Tile {
@@ -89,32 +94,75 @@ impl Game {
         if message.is_empty() {
             return;
         }
-        let json: serde_json::Value = match serde_json::from_str(&message) {
-            Ok(json) => json,
-            Err(_) => {
-                eprintln!("Réponse JSON invalide");
-                return;
-            }
+        // println!("message received : {message}");
+        if let Some(rest) = message.strip_prefix("EVT UPDATE room=") {
+            let room: serde_json::Value = match serde_json::from_str(rest) {
+                Ok(room) => room,
+                Err(error) => {
+                    eprintln!("JSON invalide : {error}");
+                    return;
+                }
+            };
+            self.interpret_look(&room);
+        }
+        if let Some(rest) = message.strip_prefix("OK") {
+            println!("{}", rest);
+            let room: serde_json::Value = match serde_json::from_str(rest) {
+                Ok(room) => room,
+                Err(error) => {
+                    eprintln!("JSON invalide : {error}");
+                    return;
+                }
+            };
+            self.interpret_talk(&room);
+        }
+        if let Some(rest) = message.strip_prefix("EVT UPDATE inventory=") {
+            let room: serde_json::Value = match serde_json::from_str(rest) {
+                Ok(room) => room,
+                Err(error) => {
+                    eprintln!("JSON invalide : {error}");
+                    return;
+                }
+            };
+            self.interpret_inventory(&room);
+        }
+        if let Some(rest) = message.strip_prefix("EVT UPDATE quests=") {
+            let room: serde_json::Value = match serde_json::from_str(rest) {
+                Ok(room) => room,
+                Err(error) => {
+                    eprintln!("JSON invalide : {error}");
+                    return;
+                }
+            };
+            self.interpret_quests(&room);
+        } else {
+            eprintln!("Message serveur inconnu : {message}");
+            return;
         };
-        let response = match json.get("Response").and_then(|r| r.get("Ok")) {
-            Some(response) => response,
-            None => {
-                eprintln!("Réponse serveur inattendue");
-                return;
-            }
-        };
-        println!("response: \n{:#?}\nFIN", response);
-        if let Some(lines) = response.get("MoveValue").and_then(|v| v.as_array()) {
-            println!("debut move \n{:#?} FIN MOVE", lines);
-            self.interpret_move(lines);
-            self.player.pos = (1.0, 1.0);
-        }
-        if let Some(room) = response.get("LookValue") {
-            self.interpret_look(room);
-        }
-        if let Some(talking) = response.get("TalkValue") {
-            self.interpret_talk(talking);
-        }
+    }
+
+    pub fn interpret_quests(&mut self, inventory_updt: &serde_json::Value) {
+        let inventory: Vec<Vec<String>> =
+            match serde_json::from_value(inventory_updt["active_quests"].clone()) {
+                Ok(items) => items,
+                Err(error) => {
+                    eprintln!("Erreur lors du parsing des items : {error}");
+                    return;
+                }
+            };
+        self.player.active_quests = inventory;
+    }
+
+    pub fn interpret_inventory(&mut self, inventory_updt: &serde_json::Value) {
+        let inventory: InventoryView =
+            match serde_json::from_value(inventory_updt["inventory_view"].clone()) {
+                Ok(items) => items,
+                Err(error) => {
+                    eprintln!("Erreur lors du parsing des items : {error}");
+                    return;
+                }
+            };
+        self.player.inventory = inventory
     }
 
     pub fn interpret_talk(&mut self, talking: &serde_json::Value) {
@@ -132,29 +180,30 @@ impl Game {
     pub fn interpret_look(&mut self, room: &serde_json::Value) {
         let npcs = room["npcs"].as_array().unwrap();
         let players = room["players"].as_array().unwrap();
-        let items = room["items"].as_array().unwrap();
-        println!("{:#?}", npcs);
+        let items: Vec<ItemView> = match serde_json::from_value(room["items"].clone()) {
+            Ok(items) => items,
+            Err(error) => {
+                eprintln!("Erreur lors du parsing des items : {error}");
+                return;
+            }
+        };
+        println!("ITEMS : \n{:#?}\nFIN\n\n\n", items.clone());
+        self.items = items;
+        let seed: Vec<String> = room["seed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|line| line.to_string())
+            .collect();
+
+        let mut map_objects: Vec<Vec<Vec<Tile>>> = Vec::new();
+        fill_walls(&mut map_objects, &seed);
+        self.update_map(map_objects);
         self.npcs_names = vec![];
         self.entities = vec![];
         for x in npcs {
             self.npcs_names.push(x.to_string());
         }
-        println!("{:#?}", players);
-        println!("{:#?}", items);
-    }
-
-    pub fn interpret_move(&mut self, lines: &[serde_json::Value]) {
-        let x: Vec<String> = match lines
-            .iter()
-            .map(|line| line.as_str().map(String::from))
-            .collect::<Option<Vec<String>>>()
-        {
-            Some(x) => x,
-            None => return,
-        };
-        let mut map_objects: Vec<Vec<Vec<Tile>>> = Vec::new();
-        fill_walls(&mut map_objects, &x);
-        self.update_map(map_objects);
     }
 
     pub fn move_room(&mut self, dir: &str) {

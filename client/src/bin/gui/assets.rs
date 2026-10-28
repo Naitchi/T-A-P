@@ -18,7 +18,7 @@ pub fn character_coord(character: &Characters) -> (f32, f32) {
         Characters::PnjOldMan => (3.0, 0.0),
         Characters::PnjKnightStick => (4.0, 0.0),
         Characters::PnjCat => (5.0, 0.0),
-        Characters::PnjRockHitter => (6.0, 1.0),
+        Characters::PnjRockHitter => (6.0, 0.0),
         Characters::PnjOrc => (0.0, 1.0),
         Characters::PnjBlueSkull => (1.0, 1.0),
         Characters::PnjZombie => (2.0, 1.0),

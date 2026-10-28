@@ -76,23 +76,20 @@ pub async fn connect() -> Option<(String, TcpStream, Receiver<String>)> {
                 }
                 match event_box.recv_timeout(Duration::from_secs(2)) {
                     Ok(response) => {
-                        let json: serde_json::Value = match serde_json::from_str(&response) {
-                            Ok(json) => json,
-                            Err(_) => {
-                                eprintln!("Réponse serveur invalide");
+                        println!("{}", response.clone());
+                        match response {
+                            ref val if val == "OK connected" => response.clone(),
+                            ref val if val == "ERR 201 NAME_IN_USE" => {
+                                if !show_connection_error(&response.clone()).await {
+                                    return None;
+                                };
+                                continue;
+                            }
+                            _ => {
+                                eprintln!("Invalid server response");
                                 continue;
                             }
                         };
-                        if json.get("Err").is_some() {
-                            let error =
-                                json["Err"].as_str().unwrap_or("Pseudo refused").to_string();
-                            if !show_connection_error(&error).await {
-                                return None;
-                            }
-
-                            continue;
-                        }
-
                         return Some((player_name, writer, event_box));
                     }
                     Err(error) => {

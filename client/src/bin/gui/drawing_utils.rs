@@ -2,6 +2,7 @@ use crate::assets::*;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
+use shared::protocol::{InventoryView, ItemView};
 use shared::tiles_enum::Tile;
 use std::time::Instant;
 
@@ -146,13 +147,66 @@ pub fn draw_button(x: f32, y: f32, width: f32, height: f32, text: &str) -> bool 
     hovered && is_mouse_button_pressed(MouseButton::Left)
 }
 
-pub fn draw_inventory(player: &mut GraphicEntity) -> Vec<(String, Instant)> {
+pub fn draw_quests(quests: Vec<Vec<String>>) {
+    let max_height = screen_height();
+    let max_width = screen_width();
+    let panel_x = 5.0;
+    let panel_y = 5.0;
+    let panel_width = max_width / 2.0;
+    let panel_height = max_height / 2.0;
+    let background = Color::new(233.0 / 255.0, 219.0 / 255.0, 194.0 / 255.0, 0.9);
+    draw_rectangle(panel_x, panel_y, panel_width, panel_height, background);
+
+    let text_color = BLACK;
+    let margin = 15.0;
+    let line_height = 24.0;
+    let mut y = panel_y + margin + line_height;
+    draw_text("Quetes", panel_x + margin, y, 28.0, text_color);
+    y += line_height + 10.0;
+    for (index, quest) in quests.iter().enumerate() {
+        if y + line_height > panel_y + panel_height {
+            break;
+        }
+        if quest.len() < 3 {
+            continue;
+        }
+        let name = &quest[0];
+        let giver = &quest[1];
+        let description = &quest[2];
+        draw_text(
+            &format!("{}. {}", index + 1, name),
+            panel_x + margin,
+            y,
+            22.0,
+            text_color,
+        );
+        y += line_height;
+        draw_text(
+            &format!("From : {}", giver),
+            panel_x + margin + 10.0,
+            y,
+            18.0,
+            DARKGRAY,
+        );
+        y += line_height;
+        draw_text(
+            &format!("Description : {}", description),
+            panel_x + margin + 10.0,
+            y,
+            18.0,
+            text_color,
+        );
+        y += line_height + 10.0;
+    }
+}
+
+pub fn draw_inventory(player: &mut GraphicEntity) -> Vec<String> {
     let (x, y) = player.pos;
-    let chat: Vec<(String, Instant)> = vec![];
-    let inventory_tab: Vec<(String, u32, u32)> = player.inventory.clone();
+    let mut commands: Vec<String> = vec![];
+    let inventory_tab: Vec<ItemView> = player.inventory.items.clone();
     let text_x: f32 = (x + 1.0) * PIX_PER_CELL * ZOOM;
-    for (index, (name, qtt, cost)) in inventory_tab.iter().enumerate() {
-        let text: String = format!("{} x{} - {}$", name, qtt, cost);
+    for (index, item) in inventory_tab.iter().enumerate() {
+        let text: String = format!("{} - {}$", item.name, item.cost);
         let item_y: f32 = index as f32 * FONT_SIZE + y * PIX_PER_CELL * ZOOM + 10.0;
         draw_text(&text, text_x, item_y, FONT_SIZE, WHITE);
         let text_width = measure_text(&text, None, FONT_SIZE as u16, 1.0).width;
@@ -164,11 +218,7 @@ pub fn draw_inventory(player: &mut GraphicEntity) -> Vec<(String, Instant)> {
             "DROP",
         ) {
             println!("player dropped {}", player.name);
-            // let dropped: String = player.drop_inventory(name.to_string());
-            // let tile: Tile = Tile::get_tile_from_object(name);
-            // map_objects[y.round() as usize][x.round() as usize].push(tile);
-            // let text: String = format!("{} dropped 1x{}", player.get_name(), dropped);
-            // chat.push((text, Instant::now()))
+            commands.push(format!("DROP {}", item.id));
         }
         if draw_button(
             text_x + text_width + 60.0,
@@ -177,11 +227,11 @@ pub fn draw_inventory(player: &mut GraphicEntity) -> Vec<(String, Instant)> {
             FONT_SIZE,
             "USE",
         ) {
-            println!("Player {} use {}", player.name, name)
-            // chat.push((player.use_items(name), Instant::now()))
+            println!("Player {} use {}", player.name, item.name);
+            commands.push(format!("USE {}", item.id));
         }
     }
-    chat
+    commands
 }
 
 pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String) {

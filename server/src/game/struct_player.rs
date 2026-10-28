@@ -1,10 +1,9 @@
 use std::collections::HashMap;
 
-use shared::entity_state::EntityState;
 use crate::game::trait_view::View;
+use shared::entity_state::EntityState;
 
 use super::struct_world_config::{Inventory, Item};
-
 
 #[derive(Debug, Clone)]
 pub struct Entity {
@@ -15,7 +14,7 @@ pub struct Entity {
     coord: (f32, f32),
     playable: bool,
     in_fight: bool,
-    
+
     dialogues: Vec<String>,
     // stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     hp: i32,
@@ -225,8 +224,6 @@ impl Entity {
             is_fighting: self.is_fighting(),
         }
     }
-
-
 
     pub fn get_group(&self) -> Option<&String> {
         self.group.as_ref()

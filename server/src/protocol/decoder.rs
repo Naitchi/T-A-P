@@ -1,13 +1,13 @@
-use shared::protocol::{ProtocolError};
+use super::struct_commands::{Command, CommandType};
+use shared::protocol::ProtocolError;
 use std::result::Result;
-use super::struct_commands::{CommandType, Command};
 
 pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     let vec_line: Vec<&str>;
 
     vec_line = input.split_whitespace().collect();
 
-    if vec_line.is_empty(){
+    if vec_line.is_empty() {
         return Err(ProtocolError::InvalidCommand);
     }
 
@@ -27,7 +27,7 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         "WHO" => CommandType::Who,
         "GROUP" => CommandType::Group,
         "QUIT" => CommandType::Quit,
-        _ => return Err(ProtocolError::InvalidCommand)
+        _ => return Err(ProtocolError::InvalidCommand),
     };
 
     let mut parameters = Vec::new();
@@ -35,8 +35,7 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         parameters.push(String::from(vec_line[1]));
         let message = vec_line[2..].join(" ");
         parameters.push(message);
-    }
-    else {
+    } else {
         for param in &vec_line[1..] {
             parameters.push(String::from(*param))
         }
@@ -44,7 +43,7 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     let command = Command {
         command_type,
         parameters,
-        username: "".to_string()
+        username: "".to_string(),
     };
     Ok(command)
 }

@@ -1,6 +1,6 @@
 use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
-use shared::entity_view::EntityState;
+use shared::{entity_state::EntityState, protocol::InventoryView};
 
 pub struct GraphicEntity {
     pub name: String,
@@ -14,7 +14,8 @@ pub struct GraphicEntity {
     pub hp: i32,
     pub hp_max: i32,
     pub location: String,
-    pub inventory: Vec<(String, u32, u32)>,
+    pub inventory: InventoryView,
+    pub active_quests: Vec<Vec<String>>,
 
     // for graph
     pub is_fighting: bool,
@@ -33,7 +34,7 @@ impl GraphicEntity {
         hp: i32,
         hp_max: i32,
         location: String,
-        inventory: Vec<(String, u32, u32)>,
+        inventory: InventoryView,
         is_fighting: bool,
     ) -> GraphicEntity {
         GraphicEntity {
@@ -50,6 +51,7 @@ impl GraphicEntity {
             is_fighting: is_fighting,
             is_chatting: false,
             print_inventory: false,
+            active_quests: vec![],
         }
     }
     pub fn rev_chatting(&mut self) {

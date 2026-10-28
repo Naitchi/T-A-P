@@ -2,7 +2,7 @@ use super::struct_player::Entity;
 
 pub fn pnj_behaviour(entity: &mut Entity, player: &Entity) -> String {
     match entity.get_name().as_str() {
-        "michel" => vamp_behaviour(entity, player),
+        "Vald" => vamp_behaviour(entity, player),
         _ => entity.talk(player.get_name()),
     }
 }

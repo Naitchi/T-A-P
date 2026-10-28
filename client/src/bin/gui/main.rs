@@ -16,6 +16,8 @@ use macroquad::prelude::*;
 use shared::characters_enum::*;
 use shared::const_def::*;
 use shared::entity_state::*;
+use shared::protocol::InventoryView;
+use shared::protocol::ItemView;
 use shared::tiles_enum::*;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
@@ -66,7 +68,16 @@ impl App {
             hp: 100,
             hp_max: 100,
             location: "start".to_string(),
-            inventory: vec![],
+            inventory: InventoryView {
+                size: 1,
+                items: vec![ItemView {
+                    id: "underware".to_string(),
+                    name: "underware".to_string(),
+                    description: "underware".to_string(),
+                    cost: 50,
+                    details: serde_json::Value::Null,
+                }],
+            },
             is_fighting: false,
         };
         let asset_player: Characters = Characters::CharRedKnightFight;

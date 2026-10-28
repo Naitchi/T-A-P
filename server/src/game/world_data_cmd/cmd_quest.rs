@@ -5,7 +5,7 @@ use shared::protocol::{CommandValue, ServerEvent};
 impl WorldData {
     pub fn cmd_quest(
         &mut self,
-        command: &mut Command
+        command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         if command.parameters.len() != 1 {
             return Err("Error parameter for cmd QUEST: expected 1 argument".to_string());
@@ -32,7 +32,8 @@ impl WorldData {
             .get_mut(&command.username)
             .ok_or_else(|| "Error username unknown.".to_string())?
             .add_quest(quest_id.clone(), pnj_id.clone(), quest_description);
-
+        let events = vec![];
+        let event = ServerEvent::
         Ok((CommandValue::QuestValue(pnj_id, result), None))
     }
 }

@@ -7,6 +7,8 @@ use macroquad::prelude::*;
 use shared::characters_enum::Characters;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
+use shared::protocol::InventoryView;
+use shared::protocol::ItemView;
 use shared::tiles_enum::Tile;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
@@ -26,6 +28,8 @@ pub struct Game {
     pub writer: TcpStream,
     pub event_box: Option<Receiver<String>>,
     pub npcs_names: Vec<String>, // DEBUG PURPOSE
+    pub items: Vec<ItemView>,
+    pub display_quests: bool,
 }
 
 impl Game {
@@ -68,7 +72,16 @@ impl Game {
             hp: 100,
             hp_max: 100,
             location: "start".to_string(),
-            inventory: vec![],
+            inventory: InventoryView {
+                size: 1,
+                items: vec![ItemView {
+                    id: "underware".to_string(),
+                    name: "underware".to_string(),
+                    description: "underware".to_string(),
+                    cost: 50,
+                    details: serde_json::Value::Null,
+                }],
+            },
             is_fighting: false,
         };
 
@@ -123,6 +136,8 @@ impl Game {
             writer,
             event_box,
             npcs_names: vec![],
+            items: vec![],
+            display_quests: true,
         }
     }
 
@@ -163,10 +178,6 @@ impl Game {
     }
 
     pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
-        self.change_room("MOVE east");
-        self.change_room("MOVE west");
-
-        self.send_command("LOOK");
         loop {
             for name in self.npcs_names.clone() {
                 self.add_entity(name).await;

@@ -66,6 +66,22 @@ impl Game {
         if is_key_pressed(KeyCode::O) {
             self.send_command("OPEN");
         }
+        if is_key_pressed(KeyCode::J) {
+            self.display_quests = !self.display_quests;
+        }
+        if is_key_pressed(KeyCode::Q) {
+            let mut talking_to: Vec<String> = vec![];
+            for x in self.entities.iter() {
+                if dist(x.pos, self.player.pos) < 1.0 {
+                    let entity_name = x.name.clone();
+                    talking_to.push(entity_name);
+                }
+            }
+            for entity_name in talking_to.iter() {
+                let te = entity_name.trim_matches('"');
+                self.send_command(&format!("QUEST {}", te.trim()));
+            }
+        }
         if is_key_pressed(KeyCode::T) {
             let mut talking_to: Vec<String> = vec![];
             for x in self.entities.iter() {
@@ -83,14 +99,17 @@ impl Game {
             println!("Player {} tries to fight against someone", self.player.name);
         }
         if is_key_pressed(KeyCode::G) {
-            // let mut grabbing: Vec<String> = vec![];
-            // for x in self.objects.iter() {
-            //     if dist(x.pos, self.player.pos) < 1.0 {
-            //         let entity_name = x.name.clone();
-            //         grabbing.push(entity_name);
-            //     }
-            // }
-            self.send_command("TAKE ale");
+            let mut grabbing: Vec<String> = vec![];
+            for item in self.items.iter() {
+                // if dist(x.pos, self.player.pos) < 1.0 {
+                // let entity_name = x.name.clone();
+                grabbing.push(item.id.clone());
+                // }
+            }
+            for item_id in grabbing.iter() {
+                let te = item_id.trim_matches('"');
+                self.send_command(&format!("TAKE {}", te.trim()));
+            }
         }
         if is_key_pressed(KeyCode::Escape) {
             if self.player.is_fighting {
@@ -103,8 +122,14 @@ impl Game {
                 running = QUIT;
             }
         }
+        if self.display_quests {
+            draw_quests(self.player.active_quests.clone());
+        }
         if self.player.print_inventory {
-            self.chats.extend(draw_inventory(&mut self.player));
+            let commands: Vec<String> = draw_inventory(&mut self.player);
+            for command in commands.iter() {
+                self.send_command(command);
+            }
         }
         (self.chats.clone(), running)
     }

@@ -88,3 +88,18 @@ DECOS:
 "Sp2"   => spider web 1,
 "Sp1"   => spider web 2,
 "Pot"   => Potion,
+
+
+
+Bonjour si ide quete merci proposer de la forme:
+
+
+Votre login
+Ou vous etes
+Quel endroit photographier
+raison (lore, pq les gens doivent aller la bas)
+
+pdupont
+dans le afk
+photographier la cantine
+raison: Ca fait 3 j que j'ai oas mange g faim
