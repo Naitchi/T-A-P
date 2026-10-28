@@ -2,14 +2,17 @@ use super::super::struct_player::Entity;
 use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::CommandValue;
+use shared::protocol::{CommandValue, ServerEvent};
 
+
+// TODO cmd => TAKE <item_id>
+// move struct item from room to inventory
 impl WorldData {
-    pub fn cmd_take(&mut self, command: &Command) -> Result<CommandValue, String> {
+    pub fn cmd_take(&mut self, command: &mut Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>) , String> {
         if command.parameters.len() != 1 {
             return Err("Invalid argument for command TAKE".to_string());
         }
-        let object = command.parameters[0].clone();
+        let item_id = command.parameters[0].clone();
         let player: &mut Entity = self.players_state.get_mut(&command.username).unwrap();
         let room: &mut LocationConfig = self
             .world_config
@@ -17,22 +20,33 @@ impl WorldData {
             .locations
             .get_mut(&player.get_location_id())
             .unwrap();
-        let mut index_item = -1;
-        for (index, item) in room.items.iter().enumerate() {
-            if *item == object {
-                index_item = index as i32;
-            }
-        }
-        if index_item == -1 {
-            let text = format!("{} not available in room", object);
-            return Err(text);
-        }
-        let Some(item_definition) = self.world_config.items.get(&object) else {
-            let text = format!("{} not a valid item", object);
-            return Err(text);
-        };
-        player.add_inventory(item_definition.cost, object);
-        room.items.remove(index_item as usize);
-        return Ok(CommandValue::Success);
+
+
+        let item_idx_room = room.items
+            .iter()
+            .position(|i| {
+                // 1. On va chercher l'objet complet dans le dictionnaire global grâce à sa clé 'i' (ex: "ale")
+                match self.items.get(i) {
+                    // 2. Si l'objet existe, on compare son UUID généré avec celui recherché
+                    Some(item) => item.id == item_id,
+                    // 3. Si la clé dans la pièce n'existe pas dans la base globale, ce n'est pas le bon objet
+                    None => false,
+                }
+            }).ok_or(format!("Err item not found by id in room id={}\n", item_id))?;
+        room.items.remove(item_idx_room);
+
+
+        let item = self.dict_items_by_id
+        .get(&item_id)
+        .ok_or(format!("Err item not found with id: {}\n", item_id))?;
+        player.add_inventory(item.clone());
+        let mut events = Vec::new();
+        let room_id = player.get_location_id().to_owned();
+        let player_name = player.get_name();
+        let event_update_room = self.update_room(&room_id)?;
+        events.push(event_update_room);
+        let event_update_inventory = self.update_inventory(&player_name)?;
+        events.push(event_update_inventory);
+        return Ok((CommandValue::TakeValue(format!("OK taken={}\n",item_id.to_string())), Some(events)));
     }
 }

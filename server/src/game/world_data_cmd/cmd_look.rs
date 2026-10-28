@@ -1,11 +1,12 @@
 use super::super::struct_world_data::WorldData;
+use crate::game::trait_view::View;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::CommandValue;
+use shared::protocol::{CommandValue, ServerEvent};
 use shared::protocol::Room;
 use std::collections::HashMap;
 
 impl WorldData {
-    pub fn cmd_look(&mut self, command: &Command) -> Result<CommandValue, String> {
+    pub fn cmd_look(&mut self, command: &mut Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>) , String> {
         if command.parameters.len() != 0 {
             return Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string());
         }
@@ -52,14 +53,7 @@ impl WorldData {
                 .collect();
             let mut lst_npcs: Vec<String> = Vec::new();
             for spawn_config in location.spawns.iter() {
-                // let npc: String = self
-                //     .world_config
-                //     .npcs
-                //     .get(&spawn_config.npc_type)
-                //     .unwrap()
-                //     .name
-                //     .clone();
-                let npc: String = spawn_config.npc_type.clone();
+                // let npc: String = spawn_config.npc_type.clone();
                 for _ in 0..spawn_config.count {
                     lst_npcs.push(spawn_config.npc_type.clone());
                 }
@@ -79,16 +73,25 @@ impl WorldData {
                     (direction.clone(), location_name)
                 })
                 .collect();
+            let mut items_view = Vec::new();
+            for i in location.items.clone() {
+                let item = self
+                .items
+                .get(&i)
+                .ok_or(format!("Err item not found by key {}\n", i))?;
+                items_view.push(item.get_view());
+            }
             let room = Room {
                 id: id_room,
                 name: room_name,
                 description: location.description.clone(),
                 exits,
                 players: lst_players,
-                items: location.items.clone(),
+                items: items_view,
                 npcs: lst_npcs,
+                seed: location.seed.clone(),
             };
-            return Ok(CommandValue::LookValue(room));
+            return Ok((CommandValue::LookValue(room), None));
         } else {
             return Err("Error location not found".to_string());
         }
