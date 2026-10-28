@@ -1,5 +1,5 @@
 use crate::game::struct_world_data::WorldData;
-use shared::protocol::{ChatMessage, GroupInvite, GroupJoin, GroupLeave, GroupUpdateLeader, PlayerInitFight, PlayerJoinFight, PlayerMoveRoom, Room, ServerEvent, UpdateInventory};
+use shared::protocol::{ChatMessage, GroupInvite, GroupJoin, GroupLeave, GroupUpdateLeader, PlayerInitFight, PlayerJoinFight, PlayerMoveRoom, QuestsView, Room, ServerEvent, UpdateInventory};
 use std::collections::HashMap;
 
 // TODO
@@ -16,12 +16,25 @@ impl WorldData {
             ServerEvent::EventChat(event) => self.evt_chat(event),
             ServerEvent::EventInitFight(event) => self.evt_init_fight(event),
             ServerEvent::EventJoinFight(event) => self.evt_fight_join(event),
+            ServerEvent::EventUpdateQuests(event) => self.evt_update_quests(event),
             _ => Err("Err event unknown".to_string())
         };
         match message {
             Ok(result) => return Ok(result),
             Err(error) => return Err(error)
         }
+    }
+
+    fn evt_update_quests(
+        &self,
+        event: QuestsView
+    ) -> Result<HashMap<String, String>, String> {
+        let quests = serde_json::to_string(&event)
+        .map_err(|e|e.to_string())?;
+        let message = format!("EVT UPDATE QUESTS quests={}\n", quests);
+        let mut result = HashMap::new();
+        result.insert(event.player_name, message);
+        Ok(result)
     }
 
     fn evt_init_fight(

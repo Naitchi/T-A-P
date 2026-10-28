@@ -189,7 +189,7 @@ impl WorldData {
         //     Err(message) => Err(message),
         // }
 
-    pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(&Quest, String), String> {
+    pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(Quest, String), String> {
         let npc = self
             .world_config
             .npcs
@@ -204,7 +204,9 @@ impl WorldData {
             .quests
             .get(quest_id)
             .ok_or_else(|| format!("Error quest {} not found for pnj {}", quest_id, pnj_id))?;
-        Ok((quest_infos, quest_id.clone()))
+        let mut test = quest_infos.clone();
+        test.giver = Some(npc.name.clone());
+        Ok((test, quest_id.clone()))
     }
     
 

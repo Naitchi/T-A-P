@@ -16,12 +16,12 @@ impl WorldData {
             .ok_or_else(|| "Error username unknown.".to_string())?
             .get_active_quests();
         let mut quests_display: Vec<(String, String, String)> = Vec::new();
-        for (_, (quest_giver, quest_description)) in player_quests {
-            let (quest, _) = self.get_pnj_quest(quest_giver.clone())?;
+        for (_, quest )in player_quests {
+            let (quest, _) = self.get_pnj_quest(quest.giver.clone().unwrap())?;
             quests_display.push((
                 quest.name.clone(),
-                quest_description.clone(),
-                quest_giver.clone(),
+                quest.description.clone(),
+                quest.giver.clone().unwrap(),
             ))
         }
         Ok((CommandValue::QuestsValue(quests_display), None))
