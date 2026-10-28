@@ -64,7 +64,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
             }
         }
     });
-    tx.send("Ok hello proto=1\n".to_string())
+    tx.send("OK hello proto=1\n".to_string())
         .map_err(|error| {
             std::io::Error::other(error.to_string())
         })?;
