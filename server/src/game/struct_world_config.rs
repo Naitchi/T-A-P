@@ -48,9 +48,12 @@ pub struct Npc {
     pub quest: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Quest {
+    #[serde(default = "generate_uuid")]
+    pub id: String,
     pub name: String,
+    pub giver: Option<String>,
     pub description: String,
 
     #[serde(default)]
