@@ -11,3 +11,4 @@ mod cmd_status;
 mod cmd_group;
 mod cmd_take;
 mod cmd_talk;
+mod cmd_chat;

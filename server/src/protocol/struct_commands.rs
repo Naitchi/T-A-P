@@ -1,6 +1,5 @@
 
-
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq, Clone, Eq, Hash)]
 pub enum CommandType {
     Connect,
     Look,

@@ -8,12 +8,12 @@ use std::sync::mpsc;
 
 // use serde::de::value::Error;
 
-use shared::protocol::{CommandResult};
-
+use shared::protocol::{CommandResult, CommandValue, ServerEvent};
 use crate::game::config_loader::load_world_config;
 use crate::game::struct_world_config::WorldConfig;
 use crate::game::struct_world_data::{WorldData};
 use crate::network::struct_client_connections::{ClientConnections};
+use crate::protocol::encoder::encode_result;
 use crate::protocol::struct_commands::CommandType;
 use crate::protocol::decoder::{decode};
 
@@ -64,7 +64,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
             }
         }
     });
-    tx.send("Ok hello proto=1\n".to_string())
+    tx.send("OK hello proto=1\n".to_string())
         .map_err(|error| {
             std::io::Error::other(error.to_string())
         })?;
@@ -95,33 +95,91 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
             }
         if command.command_type == CommandType::Connect
             && is_connect {
-                let result = CommandResult::Err(format!("You are already connected as {:#?}", username));
+                // let result = CommandResult::Err(format!("You are already connected as {:#?}", username));
+                let result = 
+                CommandValue::GameError(
+                        "ERR 902 ALREADY_CONNECTED\n".to_string());
                 let connections = client_connections
                 .lock()
                 .map_err(|_| Error::other("Error mutex connections"))?;
-                let _ = connections.send_message(&username.clone(), result);
+                let _ = connections.send_cmd_result(&username.clone(), result);
                 continue;
             }
 
-        let result = {
+        let result: Result<(CommandResult, Option<Vec<ServerEvent>>), String> = {
             let mut world = world_data.lock().map_err(|_| {
                 std::io::Error::other("Error mutex world")
             })?;
             world.handle_command(&mut command)
         };
-        if [CommandType::Connect, CommandType::Quit].contains(&command.command_type) {
-            if matches!(result, CommandResult::Ok(_)) {
-                let mut connection = client_connections
-                .lock()
-                .map_err(|_| Error::other("Error mutex connection".to_string()))?;
-                let _ = connection.handle_command(command.clone(), &mut is_connect, tx.clone(), &mut username, &mut quit);
+// handle result event .rs
+        let (cmd_result, event_result) = match result {
+            Ok((cmd_result, event_result)) => (cmd_result, event_result),
+            Err(err) => {
+                println!("{}",err);
+                continue;
             }
+        };
 
+        // check if connnected
+        if matches!(cmd_result, CommandResult::Ok(CommandValue::ConnectValue)) {
+            if [CommandType::Connect, CommandType::Quit].contains(&command.command_type) {
+                if matches!(cmd_result, CommandResult::Ok(_)) {
+                    let mut connection = client_connections
+                    .lock()
+                    .map_err(|_| Error::other("Error mutex connection".to_string()))?;
+                    let _ = connection.handle_connect_quit(command.clone(), &mut is_connect, tx.clone(), &mut username, &mut quit);
+                }
+            }
         }
-        let to_send = result.create_serv_message();
-        let mut message = serde_json::to_string(&to_send)?;
-        message.push('\n');
-        let _ = tx.send(message);
+
+        // TODO refactor handles cmd result and event result ?
+        // handle cmd result 
+        match cmd_result {
+            CommandResult::Ok(cmd_value) => {
+                let message = encode_result(cmd_value);
+                match message {
+                    Ok(to_send) => {
+                        let _ = tx.send(to_send);
+                    },
+                    Err(error) => {
+                        println!("{}", error);
+                        continue;
+                    }
+                }
+            }
+            CommandResult::Err(error) => {
+                println!("{}", error);
+                continue;
+            }
+        }
+        // handle event result 
+        // TODO recup un Vec<ServerEvent> au lien d'un seul ServerEvent et
+        // boucler dessus pour recupere un Vec<HashMap<String, String>> pour send tous les event result
+        // car certaine action genere plusieur event ex: Move => EventMooveRoom + EventUpdateRoom
+        if let Some(events) = event_result {
+            let world = world_data.lock().map_err(|_| {
+                std::io::Error::other("Error mutex world")})?; 
+            for event in events {
+                let message = world.encode_event(event);
+                match message {
+                    Ok(dict_messages) => {
+                        let connections = client_connections
+                        .lock()
+                        .map_err(|_| Error::other("Error mutex connections"))?;
+                        for (player, message) in dict_messages.iter() {
+                            let _ = connections.send_event_result(player, message.to_string());
+                        }
+                    }
+                    Err(error) => {
+                        println!("Err during encode event: {}\n", error);
+                        continue;
+                    }
+                }
+            }
+        }
+// end handle result event .rs
+
         if quit {
             break;
         }
@@ -130,3 +188,4 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
 
     Ok(())
 }
+

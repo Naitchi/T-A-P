@@ -3,13 +3,14 @@ use uuid::Uuid;
 
 use crate::game::struct_world_data::WorldData;
 
+#[derive(Debug)]
 pub struct FightPrivate {
     id: Uuid,
     turn_nb: u32,
     turn_order: Vec<String>,
     player_turn: usize,
     status: Status,
-    red: Vec<String>,
+    red: Vec<String>,   // player team
     blue: Vec<String>,
     ready: Vec<String>,
 }
@@ -81,6 +82,7 @@ impl FightPrivate {
     }
 
     pub fn add_in_team(&mut self, player_name: &String, team: Team) -> Result<(), String> {
+        println!("{:#?}", self);
         if self.team_of(&player_name).is_none() && self.status == Status::WAITING4START {
             match team {
                 Team::Red => self.red.push(player_name.clone()),

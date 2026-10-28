@@ -1,6 +1,6 @@
 use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
-use shared::entity_state::EntityState;
+use shared::entity_view::EntityState;
 
 pub struct GraphicEntity {
     pub name: String,

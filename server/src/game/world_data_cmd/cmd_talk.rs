@@ -2,10 +2,13 @@ use super::super::pnj_behavs::pnj_behaviour;
 use super::super::struct_world_data::WorldData;
 use crate::game::struct_world_config::SpawnConfig;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::CommandValue;
+use shared::protocol::{CommandValue, ServerEvent};
 
 impl WorldData {
-    pub fn cmd_talk(&mut self, command: &mut Command) -> Result<CommandValue, String> {
+    pub fn cmd_talk(
+        &mut self,
+        command: &mut Command
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
         let entity_player = self.players_state.get(&command.username).unwrap();
         if command.parameters.len() != 1 {
             return Err("TALK must have the pnj name as parameter\n".to_string());
@@ -31,9 +34,9 @@ impl WorldData {
         if !in_room {
             return Err(format!("Error entity {} not in room\n", pnj_id));
         }
-        return Ok(CommandValue::TalkValue(
+        return Ok((CommandValue::TalkValue(
             pnj_entity.get_name(),
             pnj_behaviour(pnj_entity, entity_player),
-        ));
+        ), None))
     }
 }

@@ -1,66 +1,10 @@
-use std::{collections::HashMap, fmt::format, hash::Hash};
+use std::collections::HashMap;
 
-use shared::entity_state::*;
+use shared::entity_state::EntityState;
+use crate::game::trait_view::View;
 
-#[derive(Debug, Clone)]
-struct Item {
-    cost: u32,
-    name: String,
-}
+use super::struct_world_config::{Inventory, Item};
 
-#[derive(Debug, Clone)]
-struct ItemStack {
-    item: Item,
-    quantity: u32,
-}
-
-#[derive(Debug, Clone)]
-struct Inventory {
-    size: u32,
-    items: Vec<ItemStack>,
-}
-
-impl Inventory {
-    fn new(size: u32) -> Inventory {
-        Inventory {
-            size,
-            items: Vec::new(),
-        }
-    }
-
-    fn add_item(&mut self, cost: u32, name: String) {
-        for stack in &mut self.items {
-            if stack.item.name == name {
-                stack.quantity += 1;
-                return;
-            }
-        }
-        if self.items.len() < self.size as usize {
-            self.items.push(ItemStack {
-                item: Item { cost, name },
-                quantity: 1,
-            });
-        }
-    }
-
-    fn remove_item(&mut self, name: String) {
-        let mut removed: i32 = -1;
-        for (index, stack) in self.items.iter_mut().enumerate() {
-            if stack.item.name == name {
-                if stack.quantity > 0 {
-                    stack.quantity -= 1;
-                }
-                if stack.quantity == 0 {
-                    removed = index as i32;
-                }
-                break;
-            }
-        }
-        if removed != -1 {
-            self.items.remove(removed as usize);
-        }
-    }
-}
 
 #[derive(Debug, Clone)]
 pub struct Entity {
@@ -71,7 +15,9 @@ pub struct Entity {
     coord: (f32, f32),
     playable: bool,
     in_fight: bool,
+    
     dialogues: Vec<String>,
+    // stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     hp: i32,
     hp_max: i32,
     dialogue_following: HashMap<String, usize>,
@@ -195,13 +141,13 @@ impl Entity {
         self.coord
     }
 
-    pub fn add_inventory(&mut self, cost: u32, name: String) {
-        self.inventory.add_item(cost, name);
+    pub fn add_inventory(&mut self, item: Item) {
+        self.inventory.add_item(item);
     }
 
-    pub fn drop_inventory(&mut self, name: String) -> String {
-        self.inventory.remove_item(name.clone());
-        name.clone()
+    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, String> {
+        let item = self.inventory.remove_item(item_id.clone())?;
+        Ok(item)
     }
 
     pub fn talk(&mut self, player_name: String) -> String {
@@ -228,11 +174,8 @@ impl Entity {
         self.hp_max
     }
 
-    pub fn get_inventory(&self) -> Vec<(String, u32, u32)> {
-        let mut output = vec![];
-        for x in &self.inventory.items {
-            output.push((x.item.name.clone(), x.quantity, x.item.cost));
-        }
+    pub fn get_inventory(&self) -> Inventory {
+        let output: Inventory = self.inventory.clone();
         output
     }
 
@@ -251,7 +194,7 @@ impl Entity {
     pub fn use_items(&mut self, name: &str) -> String {
         let mut text = format!("{} can't use {}", self.name, name);
         if self.items_behaviour(name) {
-            self.drop_inventory(name.to_string());
+            let _ = self.drop_inventory(name.to_string());
             text = format!("{} used 1x{}", self.name, name);
         }
         text
@@ -278,10 +221,12 @@ impl Entity {
             hp: self.hp,
             hp_max: self.hp_max,
             location: self.location.clone(),
-            inventory: self.get_inventory().clone(),
+            inventory: self.get_inventory().get_view(),
             is_fighting: self.is_fighting(),
         }
     }
+
+
 
     pub fn get_group(&self) -> Option<&String> {
         self.group.as_ref()
