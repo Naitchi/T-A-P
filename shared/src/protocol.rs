@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use crate::struct_fight::Fight;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 // Messages envoyés par le client
 pub enum ClientMessage {
@@ -53,20 +53,19 @@ pub enum CommandResult {
 pub struct PlayerMoveRoom {
     pub player_name: String,
     pub from_room: String,
-    pub to_room: String
+    pub to_room: String,
 }
-
 
 #[derive(Debug, Serialize)]
 pub struct PlayerInitFight {
     pub player_name: String,
-    pub players_in_room: Vec<String>
+    pub players_in_room: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct PlayerJoinFight {
-    pub player_name: String, // player who join the fight 
-    pub players: Vec<String> // other player already in fight
+    pub player_name: String,  // player who join the fight
+    pub players: Vec<String>, // other player already in fight
 }
 
 #[derive(Debug, Serialize)]
@@ -74,7 +73,7 @@ pub struct ChatMessage {
     pub from: String,
     pub to: String,
     pub scope: String,
-    pub message: String
+    pub message: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -87,13 +86,13 @@ pub struct GroupInvite {
 #[derive(Debug, Serialize)]
 pub struct GroupLeave {
     pub group_name: String,
-    pub player_name: String
+    pub player_name: String,
 }
 
 #[derive(Debug, Serialize)]
 pub struct GroupJoin {
     pub group_name: String,
-    pub player_name: String
+    pub player_name: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -104,7 +103,7 @@ pub struct GroupUpdateLeader {
 #[derive(Debug, Serialize)]
 pub struct UpdateInventory {
     pub player_name: String,
-    pub inventory_view: InventoryView
+    pub inventory_view: InventoryView,
 }
 
 #[derive(Debug, Serialize)]
@@ -114,7 +113,6 @@ pub enum ServerEvent {
         from: (i32, i32),
         to: (i32, i32),
     },
-
 
     PlayerAttacked {
         attacker: String,
@@ -132,10 +130,7 @@ pub enum ServerEvent {
     EventInitFight(PlayerInitFight),
     EventJoinFight(PlayerJoinFight),
     EventUpdateQuests(QuestsView),
-
 }
-
-
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Room {
@@ -190,10 +185,9 @@ pub struct ItemView {
     pub description: String,
     pub cost: i32,
     // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
-    #[serde(flatten)] 
+    #[serde(flatten)]
     pub details: serde_json::Value, // Consommable, equipement
 }
-
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 
@@ -204,19 +198,18 @@ pub struct QuestView {
     pub description: String,
     pub needs: Vec<(String, u32)>,
     pub succes: Vec<(String, u32)>,
-
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct QuestsView {
     pub player_name: String,
-    pub quests: Vec<QuestView>
+    pub quests: Vec<QuestView>,
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub enum ItemTypeView {
     Equipement(EquipementItemView),
-    Consumable(ConsumableItemView)
+    Consumable(ConsumableItemView),
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
@@ -246,7 +239,7 @@ pub struct Position {
     pub y: i32,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct AttackResult {
     pub attacker_hp: i32,
     pub target_hp: i32,
@@ -254,7 +247,7 @@ pub struct AttackResult {
     pub status: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct StatusResult {
     pub hp: i32,
     pub max_hp: i32,
@@ -267,4 +260,3 @@ pub enum ProtocolError {
     InvalidArguments,
     InvalidUtf8,
 }
-

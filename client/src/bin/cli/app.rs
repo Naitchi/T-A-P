@@ -1,10 +1,10 @@
 use crate::libs::timestamp;
 use client::net::{send_command_to_serv, ServerListener};
 use ratatui::DefaultTerminal;
+use shared::struct_fight::Fight;
 use std::io::Result;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
-
 
 const MAX_LOGS: usize = 150;
 
@@ -16,6 +16,7 @@ pub struct App {
     pub select: Select,
     pub input: Input,
     pub popup: Popup,
+    fight: Option<Fight>,
     exit: bool,
 }
 
