@@ -131,6 +131,7 @@ pub enum ServerEvent {
     EventChat(ChatMessage),
     EventInitFight(PlayerInitFight),
     EventJoinFight(PlayerJoinFight),
+    EventUpdateQuests(QuestsView),
 
 }
 
@@ -194,6 +195,23 @@ pub struct ItemView {
 }
 
 
+#[derive(Debug, Serialize, Clone, Deserialize)]
+
+pub struct QuestView {
+    pub id: String,
+    pub name: String,
+    pub giver: String,
+    pub description: String,
+    pub needs: Vec<(String, u32)>,
+    pub succes: Vec<(String, u32)>,
+
+}
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub struct QuestsView {
+    pub player_name: String,
+    pub quests: Vec<QuestView>
+}
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub enum ItemTypeView {
