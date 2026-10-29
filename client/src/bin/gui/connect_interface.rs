@@ -62,7 +62,7 @@ async fn show_connection_error(error: &str) -> bool {
 
 pub async fn connect() -> Option<(String, TcpStream, Receiver<String>)> {
     loop {
-        match init("0.0.0.0:4242") {
+        match init("0.0.0.0:4241") {
             Ok((writer, event_box)) => {
                 let player_name = ask_for_name().await?;
                 if let Err(error) = send_command_to_serv(

@@ -222,7 +222,7 @@ impl App {
                 self.title_input = " Enter your Username: ".to_string()
             } else {
                 // TODO lie ca a un .env pour facilite la modification par un utilisateur
-                match init("0.0.0.0:4242") {
+                match init("0.0.0.0:4241") {
                     Ok((writer, event_box)) => {
                         self.writer = Some(writer);
                         self.event_box = Some(event_box);

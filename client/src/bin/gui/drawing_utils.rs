@@ -153,7 +153,7 @@ pub fn draw_quests(quests: QuestsView) {
     let panel_x = 5.0;
     let panel_y = 5.0;
     let panel_width = max_width / 2.0;
-    let panel_height = max_height / 2.0;
+    let panel_height = max_height;
     let background = Color::new(233.0 / 255.0, 219.0 / 255.0, 194.0 / 255.0, 0.9);
     draw_rectangle(panel_x, panel_y, panel_width, panel_height, background);
 
@@ -169,7 +169,7 @@ pub fn draw_quests(quests: QuestsView) {
         }
         let name = quest.name.clone();
         let giver = quest.giver.clone();
-        let description = quest.giver.clone();
+        let description = quest.description.clone();
         draw_text(
             &format!("{}. {}", index + 1, name),
             panel_x + margin,

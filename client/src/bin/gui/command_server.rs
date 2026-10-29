@@ -94,7 +94,7 @@ impl Game {
         if message.is_empty() {
             return;
         }
-        // println!("message received : {message}");
+        println!("recu: {}", message);
         if let Some(rest) = message.strip_prefix("EVT UPDATE room=") {
             let room: serde_json::Value = match serde_json::from_str(rest) {
                 Ok(room) => room,
@@ -105,8 +105,11 @@ impl Game {
             };
             self.interpret_look(&room);
         }
+        if let Some(rest) = message.strip_prefix("OK group=") {
+            let text = format!("[GROUP] You are now in group {}", rest);
+            self.chats.push((text, Instant::now()));
+        }
         if let Some(rest) = message.strip_prefix("OK") {
-            println!("{}", rest);
             let room: serde_json::Value = match serde_json::from_str(rest) {
                 Ok(room) => room,
                 Err(error) => {
@@ -135,22 +138,63 @@ impl Game {
                 }
             };
             self.interpret_quests(&room);
-        } else {
-            eprintln!("Message serveur inconnu : {message}");
-            return;
-        };
+        }
+        if let Some(rest) = message.strip_prefix("EVT ") {
+            if let Some(rest) = rest.strip_prefix("GROUP INVITE ") {
+                let player = rest.trim();
+                let text = format!(
+                    "[GROUP] {} invited you to his group. '/JOIN {}' to join his group",
+                    player, player
+                );
+                self.chats.push((text, Instant::now()));
+                return;
+            }
+            let (scope, rest) = if let Some(rest) = rest.strip_prefix("ROOM CHAT ") {
+                ("ROOM", rest)
+            } else if let Some(rest) = rest.strip_prefix("GLOBAL CHAT ") {
+                ("GLOBAL", rest)
+            } else if let Some(rest) = rest.strip_prefix("GROUP CHAT ") {
+                ("GROUP", rest)
+            } else {
+                return;
+            };
+
+            if let Some((player, message)) = rest.split_once(' ') {
+                let text = format!("[{}] {}: {}", scope, player, message);
+                self.chats.push((text, Instant::now()));
+            }
+        }
     }
 
     pub fn interpret_quests(&mut self, update: &serde_json::Value) {
         let quest_update: QuestsView = match serde_json::from_value(update.clone()) {
             Ok(data) => data,
             Err(error) => {
-                eprintln!("Erreur lors du parsing des quêtes : {error}");
+                eprintln!("Error while parsing quests : {error}");
                 return;
             }
         };
-
-        println!("{:#?}", quest_update);
+        let mut new_quest: Vec<String> = Vec::new();
+        for updt_quest in quest_update.quests.iter() {
+            if self.player.active_quests.quests.is_empty() {
+                new_quest = vec![updt_quest.giver.clone(), updt_quest.name.clone()]
+            } else if !self
+                .player
+                .active_quests
+                .quests
+                .iter()
+                .any(|quest| quest.id == updt_quest.id)
+            {
+                new_quest = vec![updt_quest.giver.clone(), updt_quest.name.clone()];
+            }
+        }
+        if !new_quest.is_empty() {
+            let text = format!(
+                "{} added the quest '{}' to your journal",
+                new_quest[0], new_quest[1],
+            );
+            self.chats.push((text, Instant::now()))
+        }
         self.player.active_quests = quest_update;
     }
 
@@ -163,7 +207,6 @@ impl Game {
                     return;
                 }
             };
-        println!("{:#?}", inventory);
         self.player.inventory = inventory
     }
 
@@ -189,7 +232,6 @@ impl Game {
                 return;
             }
         };
-        println!("ITEMS : \n{:#?}\nFIN\n\n\n", items.clone());
         self.items = items;
         let seed: Vec<String> = room["seed"]
             .as_array()
@@ -206,6 +248,7 @@ impl Game {
         for x in npcs {
             self.npcs_names.push(x.to_string());
         }
+        self.player.pos = (1.0, 1.0)
     }
 
     pub fn move_room(&mut self, dir: &str) {

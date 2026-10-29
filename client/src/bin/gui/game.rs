@@ -45,6 +45,7 @@ impl Game {
             "\"skull\"" => Characters::PnjBlueSkull,
             "\"death\"" => Characters::PnjSquelettonSickle,
             "\"zombie\"" => Characters::PnjZombie,
+            "\"cat\"" => Characters::PnjCat,
             "\"knight\"" => Characters::PnjKnightStick,
             "\"orc\"" => Characters::PnjOrc,
             "\"prisoner\"" => Characters::PnjPrisoner,
@@ -137,7 +138,7 @@ impl Game {
             event_box,
             npcs_names: vec![],
             items: vec![],
-            display_quests: true,
+            display_quests: false,
         }
     }
 

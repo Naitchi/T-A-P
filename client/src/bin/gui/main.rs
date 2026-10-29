@@ -102,7 +102,19 @@ impl App {
 fn window_conf() -> Conf {
     Conf {
         window_title: "T-A-P".to_string(),
+
+        // Dimensions de la fenêtre
+        window_width: 1280,
+        window_height: 720,
+
+        // Affichage
         fullscreen: false,
+        window_resizable: true,
+        high_dpi: true,
+
+        // Anticrénelage MSAA
+        sample_count: 4,
+
         ..Default::default()
     }
 }

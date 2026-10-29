@@ -1,5 +1,6 @@
 use crate::drawing_utils::*;
 use crate::game::Game;
+use crossterm::style::Attribute;
 use macroquad::prelude::*;
 use shared::{const_def::*, entity_state};
 use std::time::Instant;
@@ -11,6 +12,32 @@ pub fn dist(pos1: (f32, f32), pos2: (f32, f32)) -> f32 {
 }
 
 impl Game {
+    pub fn send_message(&mut self, message: String) {
+        let (command, message_rest) = if let Some(rest) = message.strip_prefix("/JOIN") {
+            ("GROUP JOIN", rest)
+        } else if let Some(rest) = message.strip_prefix("/LEAVE") {
+            ("GROUP LEAVE", rest)
+        } else if let Some(rest) = message.strip_prefix("/GROUP CREATE") {
+            ("GROUP CREATE", rest)
+        } else if let Some(rest) = message.strip_prefix("/INVITE") {
+            ("GROUP INVITE", rest)
+        } else if let Some(rest) = message.strip_prefix("/GLOBAL") {
+            ("CHAT GLOBAL", rest)
+        } else if let Some(rest) = message.strip_prefix("/GROUP") {
+            ("CHAT GROUP", rest)
+        } else if let Some(rest) = message.strip_prefix("/ROOM") {
+            ("CHAT ROOM", rest)
+        } else if let Some(rest) = message.strip_prefix("/") {
+            let text = format!("Error: command '/{}' not recognised", rest);
+            self.chats.push((text, Instant::now()));
+            ("", "")
+        } else {
+            ("CHAT ROOM", message.as_str())
+        };
+
+        let text = format!("{} {}", command, message_rest.trim());
+        self.send_command(&text);
+    }
     pub fn key_player(&mut self) -> (Vec<(String, Instant)>, u8) {
         let mut running: u8 = CONTINUE;
         if self.player.is_chatting {
@@ -20,7 +47,7 @@ impl Game {
                         self.current_message.remove(0);
                     }
                     if !self.current_message.is_empty() {
-                        self.send_command(&format!("CHAT {}", self.current_message));
+                        self.send_message(self.current_message.clone());
                         // let text: String = format!("{}: {}", self.player.get_name(), self.current_message);
                         // self.chats.push((text, Instant::now()));
                     }
