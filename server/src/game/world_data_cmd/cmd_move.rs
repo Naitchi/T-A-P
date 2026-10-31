@@ -69,13 +69,17 @@ impl WorldData {
             // };
             let result = CommandValue::MoveValue(next_room_id.clone());
             let mut events = Vec::new();
-            let event = ServerEvent::EventMoveRoom(PlayerMoveRoom {
+            events.push(ServerEvent::RoomEnter(PlayerMoveRoom {
                 player_name: command.username.clone(),
                 from_room: actual_room_name.clone(),
                 to_room: next_room_name.to_string(),
-            });
+            }));
             let evt_update_room = self.update_room(&next_room_id)?;
-            events.push(event);
+            events.push(ServerEvent::RoomLeave(PlayerMoveRoom {
+                player_name: command.username.clone(),
+                from_room: actual_room_name.clone(),
+                to_room: next_room_name.to_string(),
+            }));
             events.push(evt_update_room);
             Ok((result, Some(events)))
         }

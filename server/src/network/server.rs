@@ -13,11 +13,8 @@ use crate::game::struct_world_config::WorldConfig;
 use crate::game::struct_world_data::WorldData;
 use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::decoder::decode;
-use crate::protocol::encoder::encode_result;
-use crate::protocol::struct_commands::CommandType;
-use shared::protocol::{
-    CommandResult, CommandValue, ProtocolError, ServerEvent,
-};
+use crate::protocol::struct_commands::{Command, CommandType};
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     let world_config: WorldConfig = load_world_config()?;
@@ -25,7 +22,7 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(Mutex::new(WorldData::new(world_config)));
     println!("Server started");
 
-    // plus tard mettre l'adress dans un .env pour la modifier
+    // TODO mettre l'adress dans un .env pour la modifier
     let listener = TcpListener::bind("0.0.0.0:4242")?;
     // let file = File::create("logs.json");
     // let logs = Vect::new();
@@ -78,8 +75,13 @@ pub fn handle_connection(
             }
         }
     });
-    tx.send("OK hello proto=1\n".to_string())
-        .map_err(|error| std::io::Error::other(error.to_string()))?;
+    let message = CommandValue::HelloValue.to_response();
+    match message {
+        Ok(to_send) => {
+            let _ = tx.send(format!("{}\n", to_send));
+        }
+        Err(_) => send_error(&tx, &ProtocolError::SendFailed),
+    }
     let reader_stream = stream.try_clone().inspect_err(|_| {
         send_error(&tx, &ProtocolError::ConnectionFailed);
     })?;
@@ -103,7 +105,12 @@ pub fn handle_connection(
             send_error(&tx, &ProtocolError::InvalidUtf8);
             continue;
         }
-        let line = line?;
+        let line = match line {
+            Ok(line) => line,
+            Err(_) => {
+                break;
+            }
+        };
 
         let mut command = match decode(&line) {
             Ok(command) => command,
@@ -126,7 +133,7 @@ pub fn handle_connection(
         }
 
         let result: Result<
-            (CommandResult, Option<Vec<ServerEvent>>),
+            (CommandValue, Option<Vec<ServerEvent>>),
             ProtocolError,
         > = {
             let mut world = world_data
@@ -144,52 +151,37 @@ pub fn handle_connection(
         };
 
         // check if connnected
-        if matches!(cmd_result, CommandResult::Ok(CommandValue::ConnectValue))
+        if [CommandType::Connect, CommandType::Quit]
+            .contains(&command.command_type)
         {
-            if [CommandType::Connect, CommandType::Quit]
-                .contains(&command.command_type)
-            {
-                if matches!(cmd_result, CommandResult::Ok(_)) {
-                    let mut connection =
-                        client_connections.lock().map_err(|_| {
-                            Error::other("Error mutex connection".to_string())
-                        })?;
-                    let _ = connection.handle_connect_quit(
-                        command.clone(),
-                        &mut is_connect,
-                        tx.clone(),
-                        &mut username,
-                        &mut quit,
-                    );
-                }
-            }
+            let mut connection = client_connections.lock().map_err(|_| {
+                Error::other("Error mutex connection".to_string())
+            })?;
+            let _ = connection.handle_connect_quit(
+                command.clone(),
+                &mut is_connect,
+                tx.clone(),
+                &mut username,
+                &mut quit,
+            );
         }
 
         // TODO refactor handles cmd result and event result ?
         // handle cmd result
-        match cmd_result {
-            CommandResult::Ok(cmd_value) => {
-                let message = encode_result(cmd_value);
-                match message {
-                    Ok(to_send) => {
-                        let _ = tx.send(to_send);
-                    }
-                    Err(error) => {
-                        println!("{}", error);
-                        send_error(&tx, &ProtocolError::SendFailed);
-                        continue;
-                    }
-                }
+
+        let message = cmd_result.to_response();
+        match message {
+            Ok(to_send) => {
+                let _ = tx.send(format!("{}\n", to_send));
             }
-            CommandResult::Err(error) => {
-                send_error(&tx, &ProtocolError::InternalError(error));
+            Err(error) => {
+                println!("{}", error);
+                send_error(&tx, &ProtocolError::SendFailed);
                 continue;
             }
         }
+
         // handle event result
-        // TODO recup un Vec<ServerEvent> au lien d'un seul ServerEvent et
-        // boucler dessus pour recupere un Vec<HashMap<String, String>> pour send tous les event result
-        // car certaine action genere plusieur event ex: Move => EventMooveRoom + EventUpdateRoom
         if let Some(events) = event_result {
             let world = world_data
                 .lock()
@@ -197,20 +189,18 @@ pub fn handle_connection(
             for event in events {
                 let message = world.encode_event(event);
                 match message {
-                    Ok(dict_messages) => {
+                    Ok((line, recipients)) => {
                         let connections =
                             client_connections.lock().map_err(|_| {
                                 Error::other("Error mutex connections")
                             })?;
-                        for (player, message) in dict_messages.iter() {
-                            let _ = connections.send_event_result(
-                                player,
-                                message.to_string(),
-                            );
+                        for player in recipients.iter() {
+                            let _ = connections
+                                .send_event_result(player, line.clone());
                         }
                     }
                     Err(error) => {
-                        println!("Err during encode event: {}\n", error);
+                        println!("Err during encode event: {:?}\n", error);
                         continue;
                     }
                 }
@@ -221,6 +211,21 @@ pub fn handle_connection(
         if quit {
             break;
         }
+    }
+    if is_connect {
+        let mut quit_command = Command {
+            command_type: CommandType::Quit,
+            parameters: vec![],
+            username: username.clone(),
+        };
+        let mut world = world_data
+            .lock()
+            .map_err(|_| std::io::Error::other("Error mutex world"))?;
+        let _ = world.cmd_quit(&mut quit_command);
+        let mut connection = client_connections
+            .lock()
+            .map_err(|_| Error::other("Error mutex connection".to_string()))?;
+        connection.remove(username.clone());
     }
     println!("Client disconnected");
 

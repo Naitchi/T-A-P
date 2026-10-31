@@ -1,8 +1,4 @@
-// use shared::protocol::Position;
-
-use shared::protocol::{
-    CommandResult, CommandValue, ProtocolError, ServerEvent,
-};
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 use super::struct_player::Entity;
 use super::struct_world_config::{Item, Quest, WorldConfig};
@@ -138,20 +134,17 @@ impl WorldData {
         }
     }
 
-    // TODO add ATTCK and STATUS cmd
     pub fn handle_command(
         &mut self,
         command: &mut Command,
-    ) -> Result<(CommandResult, Option<Vec<ServerEvent>>), ProtocolError> {
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         let fn_cmd = self
             .dict_cmd_result
             .get(&command.command_type)
             .ok_or(ProtocolError::internal("Err command unknown\n"))?;
         let result = fn_cmd(self, command);
         match result {
-            Ok((cmd_result, cmd_event)) => {
-                Ok((CommandResult::Ok(cmd_result), cmd_event))
-            }
+            Ok((cmd_result, cmd_event)) => Ok((cmd_result, cmd_event)),
             Err(message) => Err(message),
         }
     }
@@ -193,30 +186,6 @@ impl WorldData {
             .find(|fight| fight.team_of(&name.to_string()).is_some())
             .map(|fight| fight.id())
     }
-
-    // pub fn handle_command(&mut self, command: &mut Command) -> CommandResult {
-    //     // let name = command.username.unwrap().clone();
-    //     let result: Result<CommandValue, String> = match command.command_type {
-    //         CommandType::Connect => self.cmd_connect(command),
-    //         CommandType::Look => self.cmd_look(command),
-    //         CommandType::Move => self.cmd_move(command),
-    //         CommandType::Chat => self.cmd_connect(command),
-    //         CommandType::Take => self.cmd_take(command),
-    //         CommandType::Drop => self.cmd_drop(command),
-    //         CommandType::Inventory => self.cmd_inventory(command),
-    //         CommandType::Talk => self.cmd_talk(command),
-    //         CommandType::Attack => self.cmd_attack(command),
-    //         CommandType::Status => self.cmd_status(command),
-    //         CommandType::Quest => self.cmd_quest(command), //starts the quest with a pnj
-    //         CommandType::Quests => self.cmd_quests(command), //display all the active quests, and mayb the one player already done
-    //         CommandType::Who => self.cmd_connect(command),
-    //         CommandType::Group => self.cmd_group(command),
-    //         CommandType::Quit => self.cmd_quit(command),
-    //     };
-    // match result {
-    //     Ok((cmd_result, cmd_event)) => Ok((CommandResult::Ok(cmd_result), cmd_event)),
-    //     Err(message) => Err(message),
-    // }
 
     pub fn get_pnj_quest(
         &self,
