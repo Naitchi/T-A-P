@@ -1,17 +1,20 @@
 use super::super::struct_world_data::WorldData;
 use crate::game::trait_view::View;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{CommandValue, ServerEvent};
 use shared::protocol::Room;
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use std::collections::HashMap;
 
 impl WorldData {
-    pub fn cmd_look(&mut self, command: &mut Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>) , String> {
+    pub fn cmd_look(
+        &mut self,
+        command: &mut Command,
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if command.parameters.len() != 0 {
-            return Err("Error parameter for cmd LOOK: expected 0 argument\n".to_string());
+            return Err(ProtocolError::InvalidArguments);
         }
         if command.username == "" {
-            return Err("Error username unknown.\n".to_string());
+            return Err(ProtocolError::internal("Error username unknown.\n"));
         }
         let entity_player = self.players_state.get(&command.username).unwrap();
         if self
@@ -33,7 +36,7 @@ impl WorldData {
                 .iter()
                 .find(|(_, loc)| loc.name == room_name)
                 .map(|(key, _)| key.clone())
-                .ok_or("Room not found")?;
+                .ok_or(ProtocolError::internal("Room not found"))?;
 
             // let location = self.world_config.world.locations.get(&room_name).ok_or("Location not found")?;
             let location = self
@@ -75,10 +78,10 @@ impl WorldData {
                 .collect();
             let mut items_view = Vec::new();
             for i in location.items.clone() {
-                let item = self
-                .items
-                .get(&i)
-                .ok_or(format!("Err item not found by key {}\n", i))?;
+                let item =
+                    self.items.get(&i).ok_or(ProtocolError::internal(
+                        &format!("Err item not found by key {}\n", i),
+                    ))?;
                 items_view.push(item.get_view());
             }
             let room = Room {
@@ -93,7 +96,7 @@ impl WorldData {
             };
             return Ok((CommandValue::LookValue(room), None));
         } else {
-            return Err("Error location not found".to_string());
+            return Err(ProtocolError::internal("Error location not found"));
         }
     }
 }
