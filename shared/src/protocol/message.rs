@@ -42,9 +42,7 @@ impl ServerMessage {
             }
             Some(("group", name)) => format!("You are in {}'s group.", name),
             _ => match text {
-                "" => "Done.".to_string(),
                 "connected" => "You are connected.".to_string(),
-                "bye" => "Goodbye.".to_string(),
                 _ => match serde_json::from_str::<Room>(text) {
                     Ok(room) => room.to_message(),
                     Err(_) => text.to_string(),
