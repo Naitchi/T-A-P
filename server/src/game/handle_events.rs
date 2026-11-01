@@ -23,12 +23,24 @@ impl WorldData {
             ServerEvent::RoomLeave(event) => {
                 Ok(self.get_room_players(&event.from_room))
             }
-            ServerEvent::UpdateRoom(event) => Ok(event.players),
+            ServerEvent::UpdateRoom(event) => {
+                let lst_player = event.players_coord
+                .iter()
+                .map(|(name, _)| name.clone())
+                .collect();
+                Ok(lst_player)
+            },
             ServerEvent::UpdateInventory(event) => Ok(vec![event.player_name]),
             ServerEvent::Chat(event) => Ok(vec![event.to]),
             ServerEvent::InitFight(event) => Ok(event.players_in_room),
             ServerEvent::JoinFight(event) => Ok(event.players),
             ServerEvent::UpdateQuests(event) => Ok(vec![event.player_name]),
+            // ServerEvent::Disconnected(event) => {
+            //     let players_name = self.players_state
+            //     .keys()
+            //     .collect();
+            //     Ok(players_name)
+            // }
         }?;
         Ok((format!("{}\n", message), recipients))
     }

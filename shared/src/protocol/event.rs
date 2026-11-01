@@ -59,6 +59,13 @@ pub struct UpdateInventory {
     pub inventory_view: InventoryView,
 }
 
+
+// #[derive(Debug, Serialize)]
+// pub struct PlayerQuit {
+//     pub players: Vec<String>,
+//     pub 
+// }
+
 #[derive(Debug, Serialize)]
 pub enum ServerEvent {
     RoomEnter(PlayerMoveRoom),
@@ -73,6 +80,7 @@ pub enum ServerEvent {
     InitFight(PlayerInitFight),
     JoinFight(PlayerJoinFight),
     UpdateQuests(QuestsView),
+    // Disconnected(PlayerQuit)
 }
 
 impl ServerEvent {
@@ -235,6 +243,9 @@ impl ServerEvent {
                 "EVT UPDATE quests={}",
                 serde_json::to_string(event)?
             )),
+            // ServerEvent::Disconnected(event) => {
+            //     let players_name = self.
+            // }
         }
     }
 }

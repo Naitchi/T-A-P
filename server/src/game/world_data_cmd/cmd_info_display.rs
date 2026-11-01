@@ -1,5 +1,4 @@
 use shared::struct_info_display::InfoDisplay;
-use shared::tiles_enum::Tile;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use crate::protocol::struct_commands::Command;
 use crate::game::struct_world_data::WorldData;
@@ -10,7 +9,6 @@ impl WorldData {
         &mut self,
         command: &mut Command
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        let mut room_display: Vec<Vec<Vec<Tile>>> = Vec::new();
         let player = self.get_entity(&command.username)?;
         let room_name = player.get_location();
         let room_key = self
@@ -23,7 +21,7 @@ impl WorldData {
         .locations
         .get(room_key)
         .ok_or(ProtocolError::internal("Err location unknown \n"))?;
-        fill_walls(&mut room_display, &room.seed);
+        let room_display = fill_walls(&room.seed);
         let mut coord_players: Vec<(f32, f32)> = Vec::new();
         let players_in = self.get_room_players(&room_name);
         for name in players_in {

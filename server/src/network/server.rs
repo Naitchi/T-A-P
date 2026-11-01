@@ -131,7 +131,6 @@ pub fn handle_connection(
             send_error(&tx, &ProtocolError::AlreadyConnected);
             continue;
         }
-
         let result: Result<
             (CommandValue, Option<Vec<ServerEvent>>),
             ProtocolError,

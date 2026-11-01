@@ -1,16 +1,20 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+use crate::tiles_enum::Tile;
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Room {
     pub id: String,
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,
-    pub players: Vec<String>,
+    // pub players: Vec<String>,
+    pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
     pub items: Vec<ItemView>,
     pub npcs: Vec<String>,
-    pub seed: Vec<String>,
+    // pub seed: Vec<String>,
+    pub walls: Vec<Vec<Vec<Tile>>>
 }
 
 pub trait ModStatView {

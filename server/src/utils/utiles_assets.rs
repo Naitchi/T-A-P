@@ -1,7 +1,8 @@
 use shared::tiles_enum::Tile;
 
-pub fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
+pub fn fill_walls(map_walls: &Vec<String>) -> Vec<Vec<Vec<Tile>>> {
     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
+    let mut map_objects: Vec<Vec<Vec<Tile>>> = Vec::new();
     let mut line: usize = 0;
     let max_rows: usize = map_walls.len();
     let max_cols: usize = map_walls
@@ -35,6 +36,7 @@ pub fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>
         map_objects.push(vec![vec![Tile::Void]; max_cols]);
         line += 1;
     }
+    map_objects
 }
 
 pub fn str_to_tile(index: &str) -> Tile {
