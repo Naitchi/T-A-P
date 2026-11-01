@@ -1,5 +1,6 @@
 use super::{InventoryView, Room};
 use crate::struct_fight::Fight;
+use crate::struct_info_display::InfoDisplay;
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -26,6 +27,7 @@ pub enum CommandValue {
     AttackValue(AttackResult),
     StatusValue(StatusResult),
     FightValue(Fight),
+    InfoDisplayValue(InfoDisplay)
 }
 
 impl CommandValue {
@@ -66,6 +68,7 @@ impl CommandValue {
             CommandValue::TalkValue(value1, value2) => {
                 Self::ok_json(&(value1, value2))
             }
+            CommandValue::InfoDisplayValue(value) => Self::ok_json(value)
         }
     }
 }

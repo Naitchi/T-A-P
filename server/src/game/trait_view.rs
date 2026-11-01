@@ -1,6 +1,6 @@
-use crate::game::struct_world_config::{Quest, ConsumableItem, Inventory, Item, LocationConfig};
+use crate::game::struct_world_config::{Quest, Inventory, Item};
 use crate::game::struct_player::{Entity};
-use shared::protocol::{QuestView, EntityView, InventoryView, ItemTypeView, ItemView, ModStatView};
+use shared::protocol::{QuestView, EntityView, InventoryView, ItemView};
 
 
 pub trait View {

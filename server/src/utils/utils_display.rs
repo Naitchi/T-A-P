@@ -1,42 +1,42 @@
 use shared::tiles_enum::Tile;
 use super::utiles_assets::{str_to_tile, is_blocking, activate_tile, get_object};
 
-pub fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
-    // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
-    let mut line: usize = 0;
-    let max_rows: usize = map_walls.len();
-    let max_cols: usize = map_walls
-        .iter()
-        .map(|row| row.split_whitespace().count())
-        .max()
-        .unwrap_or(0);
-    for row_str in map_walls {
-        let mut col: usize = 0;
-        let mut walls_row: Vec<Vec<Tile>> = vec![];
-        for token in row_str.split_whitespace() {
-            let mut cell_infos: Vec<Tile> = vec![];
-            for index in token.split(',') {
-                let tile_wall: Tile = str_to_tile(index);
-                if tile_wall != Tile::Empty {
-                    cell_infos.push(tile_wall)
-                }
-            }
-            walls_row.push(cell_infos);
-            col += 1;
-        }
-        while col < max_cols {
-            walls_row.push(vec![Tile::Void]);
-            col += 1;
-        }
+// pub fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
+//     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
+//     let mut line: usize = 0;
+//     let max_rows: usize = map_walls.len();
+//     let max_cols: usize = map_walls
+//         .iter()
+//         .map(|row| row.split_whitespace().count())
+//         .max()
+//         .unwrap_or(0);
+//     for row_str in map_walls {
+//         let mut col: usize = 0;
+//         let mut walls_row: Vec<Vec<Tile>> = vec![];
+//         for token in row_str.split_whitespace() {
+//             let mut cell_infos: Vec<Tile> = vec![];
+//             for index in token.split(',') {
+//                 let tile_wall: Tile = str_to_tile(index);
+//                 if tile_wall != Tile::Empty {
+//                     cell_infos.push(tile_wall)
+//                 }
+//             }
+//             walls_row.push(cell_infos);
+//             col += 1;
+//         }
+//         while col < max_cols {
+//             walls_row.push(vec![Tile::Void]);
+//             col += 1;
+//         }
 
-        map_objects.push(walls_row);
-        line += 1;
-    }
-    while line < max_rows {
-        map_objects.push(vec![vec![Tile::Void]; max_cols]);
-        line += 1;
-    }
-}
+//         map_objects.push(walls_row);
+//         line += 1;
+//     }
+//     while line < max_rows {
+//         map_objects.push(vec![vec![Tile::Void]; max_cols]);
+//         line += 1;
+//     }
+// }
 
 // fn can_moove(player: &mut Entity, map: &Vec<Vec<Vec<Tile>>>, movement: &str) -> bool {
 //     // checks if the player tries to moove in a blocked area
