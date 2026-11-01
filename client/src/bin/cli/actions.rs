@@ -189,9 +189,11 @@ impl App {
     }
 
     pub fn fn_talk(&mut self, name: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let pnj: [String; 1] = ["test".to_string()];
+        let pnj: Vec<String> = if let Some(room) = &self.data.room {
+            room.npcs.clone()
+        } else {
+            vec![]
+        };
 
         if !name.is_empty() {
             if let Err(e) = send_command_to_serv(
@@ -203,11 +205,11 @@ impl App {
             self.reset_select_options();
         } else if !pnj.is_empty() {
             self.select.show = true;
-            self.select.options = pnj.to_vec();
+            self.select.options = pnj;
             self.select.callback = Some(App::fn_talk);
-            self.select.title = "the PNJ you want to talk to: ".to_string();
+            self.select.title = "the NPC you want to talk to: ".to_string();
         } else {
-            self.log("No PNJ to talk to.");
+            self.log("No NPC to talk to.");
         }
     }
 

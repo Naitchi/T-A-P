@@ -43,10 +43,18 @@ impl ServerMessage {
             Some(("group", name)) => format!("You are in {}'s group.", name),
             _ => match text {
                 "connected" => "You are connected.".to_string(),
-                _ => match serde_json::from_str::<Room>(text) {
-                    Ok(room) => room.to_message(),
-                    Err(_) => text.to_string(),
-                },
+                _ => {
+                    if let Ok([npc, message]) =
+                        serde_json::from_str::<[String; 2]>(text)
+                    {
+                        return format!("{npc}: {message}");
+                    } else {
+                        match serde_json::from_str::<Room>(text) {
+                            Ok(room) => room.to_message(),
+                            Err(_) => text.to_string(),
+                        }
+                    }
+                }
             },
         }
     }
