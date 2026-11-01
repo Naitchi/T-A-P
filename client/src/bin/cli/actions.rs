@@ -113,12 +113,14 @@ impl App {
                 }
                 "INVITE" => {
                     self.input.show = true;
-                    self.input.title = " Enter the user you want to invite: ".to_string();
+                    self.input.title =
+                        " Enter the user you want to invite: ".to_string();
                     self.select.show = false;
                 }
                 "JOIN" => {
                     self.input.show = true;
-                    self.input.title = " Enter the group name you want to join: ".to_string();
+                    self.input.title =
+                        " Enter the group name you want to join: ".to_string();
                     self.select.show = false;
                 }
                 _ => self.log("Error invalid option for GROUP."),
@@ -137,13 +139,16 @@ impl App {
     pub fn fn_inventory(&mut self, item: Vec<String>) {
         // TODO il faudrait que quand je traite les donnees je les mets dans le select.
         if !self.select.show && item.is_empty() {
-            if let Err(e) = send_command_to_serv(&mut self.connection.writer, "INVENTORY") {
+            if let Err(e) =
+                send_command_to_serv(&mut self.connection.writer, "INVENTORY")
+            {
                 self.log(&e);
             }
             self.select.callback = Some(App::fn_inventory);
             self.select.show = true;
             self.select.title = "an equipement piece:".to_string();
-            self.select.options = vec!["Daguer".to_string(), "Shield".to_string()];
+            self.select.options =
+                vec!["Daguer".to_string(), "Shield".to_string()];
         } else if !item.is_empty() {
             self.popup.title = format!("{}", item[0]);
             // TODO faire une condition si c'est equiper ou non, faudrait que je vois la struct des objets etc. (pour l'instant je garde comme ca.)
@@ -158,7 +163,10 @@ impl App {
 
     pub fn fn_drop(&mut self, items: Vec<String>) {
         if !items.is_empty() {
-            match send_command_to_serv(&mut self.connection.writer, &format!("DROP {}", items[0])) {
+            match send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("DROP {}", items[0]),
+            ) {
                 Ok(_) => return,
                 Err(e) => self.log(&e),
             }
@@ -185,9 +193,10 @@ impl App {
         let pnj: [String; 1] = ["test".to_string()];
 
         if !name.is_empty() {
-            if let Err(e) =
-                send_command_to_serv(&mut self.connection.writer, &format!("TALK {}", name[0]))
-            {
+            if let Err(e) = send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("TALK {}", name[0]),
+            ) {
                 self.log(&e);
             }
             self.reset_select_options();
@@ -202,14 +211,12 @@ impl App {
     }
 
     pub fn fn_move(&mut self, direction: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let directions = [
-            "north".to_string(),
-            "east".to_string(),
-            "south".to_string(),
-            "west".to_string(),
-        ];
+        let directions: Vec<String> = if let Some(room) = &self.data.room {
+            room.exits.keys().cloned().collect()
+        } else {
+            self.log("Error while fecthing direction");
+            return;
+        };
 
         if !direction.is_empty() {
             if let Err(e) = send_command_to_serv(
@@ -223,7 +230,8 @@ impl App {
             self.select.show = true;
             self.select.options = directions.to_vec();
             self.select.callback = Some(App::fn_move);
-            self.select.title = "the direction you want to head to: ".to_string();
+            self.select.title =
+                "the direction you want to head to: ".to_string();
         } else {
             self.log("MOVE: There is no escape. You are trapped.");
         }
@@ -271,9 +279,10 @@ impl App {
         ];
 
         if !item.is_empty() {
-            if let Err(e) =
-                send_command_to_serv(&mut self.connection.writer, &format!("TAKE {}", item[0]))
-            {
+            if let Err(e) = send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("TAKE {}", item[0]),
+            ) {
                 self.log(&e);
             }
             self.reset_select_options();
