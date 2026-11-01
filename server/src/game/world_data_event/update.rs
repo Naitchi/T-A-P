@@ -32,7 +32,7 @@ impl WorldData {
             npcs: lst_npcs,
             seed: location.seed.clone()
         };
-        let event = ServerEvent::EventUpdateRoom(room);
+        let event = ServerEvent::UpdateRoom(room);
         return Ok(event)
     }
 
@@ -43,7 +43,7 @@ impl WorldData {
             player_name: entity_player.get_name(),
             inventory_view: inventory_view
         };
-        let event = ServerEvent::EventUpdateInventory(update_inv);
+        let event = ServerEvent::UpdateInventory(update_inv);
         Ok(event)
     }
 

@@ -54,10 +54,7 @@ impl WorldData {
         let event_update_inventory = self.update_inventory(&player_name)?;
         events.push(event_update_inventory);
         return Ok((
-            CommandValue::TakeValue(format!(
-                "OK taken={}\n",
-                item_id.to_string()
-            )),
+            CommandValue::TakeValue(item_id.to_string()),
             Some(events),
         ));
     }

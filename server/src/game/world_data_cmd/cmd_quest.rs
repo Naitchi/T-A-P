@@ -44,10 +44,7 @@ impl WorldData {
             player_name: command.username.clone(),
             quests: tmp,
         };
-        let events = vec![ServerEvent::EventUpdateQuests(event)];
-        Ok((
-            CommandValue::QuestValue(pnj_id, result.clone()),
-            Some(events),
-        ))
+        let events = vec![ServerEvent::UpdateQuests(event)];
+        Ok((CommandValue::QuestValue(result.clone()), Some(events)))
     }
 }

@@ -85,7 +85,7 @@ impl WorldData {
                 player_name: entity_player.get_name(),
                 players_in_room: players_in_room,
             };
-            let event = ServerEvent::EventInitFight(player_init_fight);
+            let event = ServerEvent::InitFight(player_init_fight);
             events.push(event);
             self.store_or_finish(fight);
             return Ok((CommandValue::AttackValue(result), Some(events)));
@@ -165,7 +165,7 @@ impl WorldData {
         self.store_or_finish(fight);
         joined?;
         let mut events = Vec::new();
-        let event = ServerEvent::EventJoinFight(PlayerJoinFight {
+        let event = ServerEvent::JoinFight(PlayerJoinFight {
             player_name: command.username.clone(),
             players: players_in,
         });

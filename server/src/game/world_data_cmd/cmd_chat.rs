@@ -32,7 +32,7 @@ impl WorldData {
         let message = command.parameters[1].clone();
         let from = command.username.clone();
 
-        let cmd_value = CommandValue::ChatValue("OK\n".to_string());
+        let cmd_value = CommandValue::ChatValue;
         let mut events = Vec::new();
         let player = self
             .players_state
@@ -52,7 +52,7 @@ impl WorldData {
                 scope: scope.clone(),
                 message: message.clone(),
             };
-            let event = ServerEvent::EventChat(chat_msg);
+            let event = ServerEvent::Chat(chat_msg);
             events.push(event);
         }
         Ok((cmd_value, Some(events)))
@@ -66,7 +66,7 @@ impl WorldData {
         let message = command.parameters[1].clone();
         let from = command.username.clone();
 
-        let cmd_value = CommandValue::ChatValue("OK\n".to_string());
+        let cmd_value = CommandValue::ChatValue;
         let mut events = Vec::new();
         let player = self
             .players_state
@@ -81,7 +81,7 @@ impl WorldData {
                 scope: scope.clone(),
                 message: message.clone(),
             };
-            let event = ServerEvent::EventChat(chat_msg);
+            let event = ServerEvent::Chat(chat_msg);
             events.push(event);
         }
         Ok((cmd_value, Some(events)))
@@ -95,7 +95,7 @@ impl WorldData {
         let message = command.parameters[1].clone();
         let from = command.username.clone();
 
-        let cmd_value = CommandValue::ChatValue("OK\n".to_string());
+        let cmd_value = CommandValue::ChatValue;
         let mut events = Vec::new();
         let players_name: Vec<String> =
             self.players_state.keys().cloned().collect();
@@ -106,7 +106,7 @@ impl WorldData {
                 scope: scope.clone(),
                 message: message.clone(),
             };
-            let event = ServerEvent::EventChat(chat_msg);
+            let event = ServerEvent::Chat(chat_msg);
             events.push(event)
         }
         Ok((cmd_value, Some(events)))

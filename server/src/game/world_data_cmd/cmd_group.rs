@@ -56,22 +56,23 @@ impl WorldData {
         player.set_group("");
         group.members.remove(index);
         let mut events = Vec::new();
-        let event = ServerEvent::EventGroupLeave(GroupLeave {
+        let event = ServerEvent::GroupLeave(GroupLeave {
             group_name: group_name.to_string(),
             player_name: player.get_name(),
         });
         events.push(event);
         if group.members.len() == 0 {
             self.groups_state.remove(group_name);
-            return Ok((
-                CommandValue::GroupLeaveValue("OK\n".to_string()),
-                None,
-            ));
+            return Ok((CommandValue::GroupLeaveValue, None));
         } else if !group.members.contains(group_name) {
             println!("group members = {:#?}", group.members.clone());
             let new_leader = group.members[0].clone();
             group.leader = new_leader.clone();
             group.group_name = new_leader.clone();
+            events[0] = ServerEvent::GroupLeave(GroupLeave {
+                group_name: new_leader.clone(),
+                player_name: command.username.clone(),
+            });
             for player in group.members.clone() {
                 let p = self
                     .players_state
@@ -80,7 +81,7 @@ impl WorldData {
                 p.set_group(&group.group_name.clone());
             }
 
-            let event = ServerEvent::EventGroupNewLeader(GroupUpdateLeader {
+            let event = ServerEvent::GroupNewLeader(GroupUpdateLeader {
                 group_name: group.group_name.clone(),
             });
             let group = self.groups_state.remove(group_name).ok_or(
@@ -89,10 +90,7 @@ impl WorldData {
             self.groups_state.insert(group.group_name.clone(), group);
             events.push(event);
         }
-        return Ok((
-            CommandValue::GroupLeaveValue("OK\n".to_string()),
-            Some(events),
-        ));
+        return Ok((CommandValue::GroupLeaveValue, Some(events)));
     }
 
     pub fn cmd_group_join(
@@ -123,15 +121,12 @@ impl WorldData {
         group.members.push(player.get_name());
         group.invitations.remove(index);
         let mut events = Vec::new();
-        let event = ServerEvent::EventGroupJoin(GroupJoin {
+        let event = ServerEvent::GroupJoin(GroupJoin {
             group_name: group_name.clone(),
             player_name: player.get_name(),
         });
         events.push(event);
-        return Ok((
-            CommandValue::GroupJoinValue(format!("OK group={}\n", group_name)),
-            Some(events),
-        ));
+        return Ok((CommandValue::GroupJoinValue(group_name), Some(events)));
     }
 
     pub fn cmd_group_invite(
@@ -160,16 +155,13 @@ impl WorldData {
                 .unwrap();
             group.invitations.push(target.get_name());
             let mut events = Vec::new();
-            let event = ServerEvent::EventGroupInvite(GroupInvite {
+            let event = ServerEvent::GroupInvite(GroupInvite {
                 group_name: group_name.to_string(),
                 from_name: player.get_name(),
                 to_name: target.get_name(),
             });
             events.push(event);
-            return Ok((
-                CommandValue::GroupInviteValue("OK\n".to_string()),
-                Some(events),
-            ));
+            return Ok((CommandValue::GroupInviteValue, Some(events)));
         } else {
             return Err(ProtocolError::AlreadyInGroup);
         }
@@ -202,12 +194,6 @@ impl WorldData {
                 self.groups_state.insert(group_name.clone(), group);
             }
         }
-        return Ok((
-            CommandValue::GroupCreateValue(format!(
-                "OK group={}\n",
-                group_name
-            )),
-            None,
-        ));
+        return Ok((CommandValue::GroupCreateValue(group_name), None));
     }
 }
