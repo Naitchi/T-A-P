@@ -1,9 +1,7 @@
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 
-use shared::protocol::CommandValue;
 use crate::protocol::struct_commands::{Command, CommandType};
-use crate::protocol::encoder::encode_result;
 
 pub struct ClientConnections {
     connections: HashMap<String, Sender<String>>,
@@ -11,7 +9,9 @@ pub struct ClientConnections {
 
 impl ClientConnections {
     pub fn new() -> ClientConnections {
-        ClientConnections { connections: HashMap::new() }
+        ClientConnections {
+            connections: HashMap::new(),
+        }
     }
 
     pub fn add(&mut self, username: String, sender: Sender<String>) {
@@ -22,17 +22,16 @@ impl ClientConnections {
         self.connections.remove(&username);
     }
 
-    pub fn send_cmd_result(&self, username: &String, value: CommandValue) -> Result<(), String>  {
-        let to_send = encode_result(value)?;
-        if self.connections.contains_key(username) {
-            let _ = self.connections.get(username).unwrap().send(to_send);
-        }
-        Ok(())
-    }
-
-    pub fn send_event_result(&self, username: &String, message: String) -> Result<(), String> {
-        let _ = self.connections.get(username).ok_or("Err player unknown from client connections\n")?
-        .send(message);
+    pub fn send_event_result(
+        &self,
+        username: &String,
+        message: String,
+    ) -> Result<(), String> {
+        let _ = self
+            .connections
+            .get(username)
+            .ok_or("Err player unknown from client connections\n")?
+            .send(message);
         Ok(())
     }
 
@@ -42,28 +41,40 @@ impl ClientConnections {
         is_connect: &mut bool,
         tx: Sender<String>,
         username: &mut String,
-        quit: &mut bool
-        ) -> Result<(), String>{
+        quit: &mut bool,
+    ) -> Result<(), String> {
         let result = match command.command_type {
             CommandType::Connect => {
                 self.connect(is_connect, &mut command, tx);
                 *username = command.username.clone();
             }
             CommandType::Quit => self.quit(is_connect, command, quit),
-            _ => return Err("Error command type for handle command connection".to_string())
+            _ => {
+                return Err("Error command type for handle command connection"
+                    .to_string())
+            }
         };
-        return Ok(result)
+        return Ok(result);
     }
 
-    pub fn connect(&mut self, is_connect: &mut bool, command: &mut Command, tx: Sender<String>) { 
+    pub fn connect(
+        &mut self,
+        is_connect: &mut bool,
+        command: &mut Command,
+        tx: Sender<String>,
+    ) {
         self.add(command.username.clone(), tx.clone());
         *is_connect = true;
     }
 
-    pub fn quit(&mut self, is_connect: &mut bool, command: Command, quit: &mut bool) {
+    pub fn quit(
+        &mut self,
+        is_connect: &mut bool,
+        command: Command,
+        quit: &mut bool,
+    ) {
         self.remove(command.username.clone());
         *is_connect = false;
         *quit = true;
-
     }
 }

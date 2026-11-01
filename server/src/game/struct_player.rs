@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
-use shared::entity_state::EntityState;
 use crate::game::{struct_world_config::Quest, trait_view::View};
+use shared::entity_state::EntityState;
+use shared::protocol::ProtocolError;
 
 use super::struct_world_config::{Inventory, Item};
-
 
 #[derive(Debug, Clone)]
 pub struct Entity {
@@ -15,7 +15,7 @@ pub struct Entity {
     coord: (f32, f32),
     playable: bool,
     in_fight: bool,
-    
+
     dialogues: Vec<String>,
     // stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     hp: i32,
@@ -57,23 +57,22 @@ impl Entity {
     pub fn add_quest(
         &mut self,
         quest: Quest,
-    ) -> String {
+    ) -> Result<String, ProtocolError> {
         if self.active_quests.contains_key(&quest.id) {
-            return format!("You already have the quest {}", quest.id);
+            return Err(ProtocolError::NoQuestAvailable);
         }
         if self.finished_quests.contains_key(&quest.id) {
-            return format!("You already finished the quest {}", quest.id);
+            return Err(ProtocolError::NoQuestAvailable);
         }
 
-        self.active_quests
-            .insert(quest.id.clone(), quest.clone());
-        format!("Quest {} is added to your quest journal", quest.id)
+        self.active_quests.insert(quest.id.clone(), quest.clone());
+        // TODO au lieu de renvoye ca (un string qui va jamais etre lu ici) renvoye juste Ok() ?
+        Ok(format!("Quest {} is added to your quest journal", quest.id))
     }
 
     pub fn finish_quest(&mut self, quest: &Quest) {
         if let Some(removed) = self.active_quests.remove(&quest.id) {
-            self.finished_quests
-                .insert(removed.id.clone(), removed);
+            self.finished_quests.insert(removed.id.clone(), removed);
         }
     }
 
@@ -144,7 +143,10 @@ impl Entity {
         self.inventory.add_item(item);
     }
 
-    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, String> {
+    pub fn drop_inventory(
+        &mut self,
+        item_id: String,
+    ) -> Result<Item, ProtocolError> {
         let item = self.inventory.remove_item(item_id.clone())?;
         Ok(item)
     }
@@ -224,8 +226,6 @@ impl Entity {
             is_fighting: self.is_fighting(),
         }
     }
-
-
 
     pub fn get_group(&self) -> Option<&String> {
         self.group.as_ref()

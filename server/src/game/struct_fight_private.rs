@@ -1,3 +1,4 @@
+use shared::protocol::ProtocolError;
 use shared::struct_fight::{Fight, Status, Team};
 use uuid::Uuid;
 
@@ -10,7 +11,7 @@ pub struct FightPrivate {
     turn_order: Vec<String>,
     player_turn: usize,
     status: Status,
-    red: Vec<String>,   // player team
+    red: Vec<String>, // player team
     blue: Vec<String>,
     ready: Vec<String>,
 }
@@ -81,16 +82,22 @@ impl FightPrivate {
         }
     }
 
-    pub fn add_in_team(&mut self, player_name: &String, team: Team) -> Result<(), String> {
+    pub fn add_in_team(
+        &mut self,
+        player_name: &String,
+        team: Team,
+    ) -> Result<(), ProtocolError> {
         println!("{:#?}", self);
-        if self.team_of(&player_name).is_none() && self.status == Status::WAITING4START {
+        if self.team_of(&player_name).is_none()
+            && self.status == Status::WAITING4START
+        {
             match team {
                 Team::Red => self.red.push(player_name.clone()),
                 Team::Blue => self.blue.push(player_name.clone()),
             }
             return Ok(());
         }
-        Err("You cannot be added to a team cause you are already in one or the game already started.".to_string())
+        Err(ProtocolError::FightAlreadyStarted)
     }
 
     pub fn team_of(&self, name: &String) -> Option<Team> {
@@ -134,7 +141,7 @@ impl FightPrivate {
         world: &WorldData,
         red: Vec<String>,
         blue: Vec<String>,
-    ) -> Result<Vec<String>, String> {
+    ) -> Result<Vec<String>, ProtocolError> {
         let mut turn_order: Vec<String> = Vec::new();
         for name in blue.iter().chain(red.iter()) {
             // verifie que chaque combattant existe (joueur ou pnj)
@@ -147,12 +154,17 @@ impl FightPrivate {
         Ok(turn_order)
     }
 
-    pub fn start(&mut self, turn_order: Vec<String>) -> Result<(), &str> {
+    pub fn start(
+        &mut self,
+        turn_order: Vec<String>,
+    ) -> Result<(), ProtocolError> {
         if self.status == Status::WAITING4START {
             self.status = Status::RUNNING;
             self.turn_order = turn_order;
         } else {
-            return Err("Cannot start a game not waiting for launch.");
+            return Err(ProtocolError::internal(
+                "Cannot start a game not waiting for launch.",
+            ));
         }
         Ok(())
     }
@@ -197,7 +209,10 @@ impl FightPrivate {
                 && self.turn_order.len() - 1 == self.player_turn
             {
                 self.set_next_player_turn();
-            } else if self.turn_order.iter().position(|name| name == player_name)
+            } else if self
+                .turn_order
+                .iter()
+                .position(|name| name == player_name)
                 < Some(self.player_turn)
             {
                 self.player_turn -= 1;
