@@ -44,6 +44,7 @@ impl ServerMessage {
             _ => match text {
                 "connected" => "You are connected.".to_string(),
                 _ => {
+                    // TODO faire pareil avec une hashmap pour le status quand il sera bon
                     if let Ok([npc, message]) =
                         serde_json::from_str::<[String; 2]>(text)
                     {

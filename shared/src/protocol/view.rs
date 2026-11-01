@@ -85,6 +85,10 @@ pub struct ItemView {
     pub name: String,
     pub description: String,
     pub cost: i32,
+    // TODO des champs qui pourrait etre cool, a voir avec l'equipe: use_in_fight: bool can_be_equip: bool equiped: bool (surtout ces deux la) et can_be_use: bool. et pour moi un champ avec une fonction pour ce que fait l'item
+    // mais de ce que je vois y'a plein de trucs View Consumable ou pas et ca nous permettrai de juste avoir item et itemView
+    // rename cost par value ou gold_value par soucis de clarete (ouais je sais pas comment ca s'ecrit aller vous faire foutre 😈)?
+
     // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
     #[serde(flatten)]
     pub details: serde_json::Value, // Consommable, equipement
