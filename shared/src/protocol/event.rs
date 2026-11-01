@@ -1,3 +1,4 @@
+
 use super::{InventoryView, QuestsView, Room};
 use serde::Serialize;
 
@@ -29,7 +30,7 @@ pub struct ChatMessage {
     pub message: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 pub struct GroupInvite {
     pub group_name: String,
     pub from_name: String,
@@ -71,6 +72,7 @@ pub enum ServerEvent {
     RoomEnter(PlayerMoveRoom),
     RoomLeave(PlayerMoveRoom),
     GroupInvite(GroupInvite),
+    GroupInvited(GroupInvite),
     GroupLeave(GroupLeave),
     GroupJoin(GroupJoin),
     GroupNewLeader(GroupUpdateLeader),
@@ -215,6 +217,9 @@ impl ServerEvent {
             )),
             ServerEvent::GroupInvite(event) => {
                 Ok(format!("EVT GROUP INVITE {}", event.group_name))
+            }
+            ServerEvent::GroupInvited(event) => {
+                Ok(format!("EVT GROUP INVITED {}", event.to_name))
             }
             ServerEvent::GroupJoin(event) => {
                 Ok(format!("EVT GROUP JOIN {}", event.player_name))

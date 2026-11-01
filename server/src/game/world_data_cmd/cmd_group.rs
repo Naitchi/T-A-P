@@ -155,12 +155,15 @@ impl WorldData {
                 .unwrap();
             group.invitations.push(target.get_name());
             let mut events = Vec::new();
-            let event = ServerEvent::GroupInvite(GroupInvite {
+            let grp_invit = GroupInvite {
                 group_name: group_name.to_string(),
                 from_name: player.get_name(),
-                to_name: target.get_name(),
-            });
+                to_name: target.get_name()
+            };
+            let event = ServerEvent::GroupInvite(grp_invit.clone());
             events.push(event);
+            let event_invited = ServerEvent::GroupInvited(grp_invit.clone());
+            events.push(event_invited);
             return Ok((CommandValue::GroupInviteValue, Some(events)));
         } else {
             return Err(ProtocolError::AlreadyInGroup);

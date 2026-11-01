@@ -14,6 +14,13 @@ impl WorldData {
             .map_err(|e| ProtocolError::internal(&e.to_string()))?;
         let recipients = match event {
             ServerEvent::GroupInvite(event) => Ok(vec![event.to_name]),
+            ServerEvent::GroupInvited(event) => {
+                let group = self.groups_state
+                .get(&event.group_name)
+                .ok_or(ProtocolError::GroupNotFound)?;
+                let members = group.members.clone();
+                Ok(members)
+            },
             ServerEvent::GroupJoin(event) => self.evt_group_join(event),
             ServerEvent::GroupLeave(event) => self.evt_group_leave(event),
             ServerEvent::GroupNewLeader(event) => {
