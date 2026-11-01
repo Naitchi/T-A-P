@@ -1,5 +1,6 @@
 use crate::app::App;
 use client::net::{init, send_command_to_serv};
+use shared::protocol::ItemView;
 
 #[derive(Debug, Clone)]
 pub enum Actions {
@@ -242,7 +243,7 @@ impl App {
             "GLOBAL".to_string(),
             "ROOM".to_string(),
             "GROUP".to_string(),
-            "PRIVATE".to_string(),
+            "PRIVATE".to_string(), // TODO pas encore code dans le back
         ];
 
         if !args.is_empty() {
@@ -268,29 +269,31 @@ impl App {
     }
 
     pub fn fn_take(&mut self, item: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let items = [
-            "sword".to_string(),
-            "stick".to_string(),
-            "scroll".to_string(),
-            "potion".to_string(),
-            "A Strange Idol".to_string(),
-        ];
+        let items: Vec<ItemView> = if let Some(room) = &self.data.room {
+            room.items.clone()
+        } else {
+            vec![]
+        };
 
         if !item.is_empty() {
-            if let Err(e) = send_command_to_serv(
-                &mut self.connection.writer,
-                &format!("TAKE {}", item[0]),
-            ) {
-                self.log(&e);
+            match items.iter().find(|i| i.name == item[0]) {
+                Some(i) => {
+                    if let Err(e) = send_command_to_serv(
+                        &mut self.connection.writer,
+                        &format!("TAKE {}", i.id),
+                    ) {
+                        self.log(&e);
+                    }
+                }
+                None => self.log(
+                    "Error while getting the item, maybe someone took it!",
+                ),
             }
             self.reset_select_options();
-
-            self.log(&format!("Take: You took {}.", item[0]));
         } else if !items.is_empty() {
             self.select.show = true;
-            self.select.options = items.to_vec();
+            self.select.options =
+                items.iter().map(|item| item.name.to_string()).collect();
             self.select.callback = Some(App::fn_take);
             self.select.title = "the item you want to take: ".to_string();
         } else {
