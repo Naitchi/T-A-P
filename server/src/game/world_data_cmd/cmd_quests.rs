@@ -1,27 +1,26 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{CommandValue, ServerEvent};
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 impl WorldData {
     pub fn cmd_quests(
         &mut self,
-        command: &mut Command
-    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
+        command: &mut Command,
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if command.parameters.len() != 0 {
-            return Err("Error parameter for cmd QUESTS: expected 0 argument\n".to_string());
+            return Err(ProtocolError::InvalidArguments);
         }
         let player_quests = self
             .players_state
             .get_mut(&command.username)
-            .ok_or_else(|| "Error username unknown.".to_string())?
+            .ok_or(ProtocolError::internal("Error username unknown."))?
             .get_active_quests();
         let mut quests_display: Vec<(String, String, String)> = Vec::new();
-        for (_, (quest_giver, quest_description)) in player_quests {
-            let (quest, _) = self.get_pnj_quest(quest_giver.clone())?;
+        for (_, quest) in player_quests {
             quests_display.push((
                 quest.name.clone(),
-                quest_description.clone(),
-                quest_giver.clone(),
+                quest.description.clone(),
+                quest.giver.clone().unwrap_or_default(),
             ))
         }
         Ok((CommandValue::QuestsValue(quests_display), None))

@@ -1,11 +1,26 @@
-use crate::game::struct_world_config::{ConsumableItem, Inventory, Item, LocationConfig};
+use crate::game::struct_world_config::{Quest, ConsumableItem, Inventory, Item, LocationConfig};
 use crate::game::struct_player::{Entity};
-use shared::protocol::{EntityView, InventoryView, ItemTypeView, ItemView, ModStatView};
+use shared::protocol::{QuestView, EntityView, InventoryView, ItemTypeView, ItemView, ModStatView};
 
 
 pub trait View {
     type StructView;
     fn get_view(&self) -> Self::StructView;
+}
+
+impl View for Quest {
+    type StructView = QuestView;
+    fn get_view(&self) -> QuestView {
+        let view = QuestView {
+            id:self.id.clone(),
+            name:self.name.clone(),
+            giver:self.giver.clone().unwrap(),
+            description:self.description.clone(),
+            needs:self.needs.clone(),
+            succes:self.success.clone(),
+        };
+        view
+    }
 }
 
 impl View for Item {

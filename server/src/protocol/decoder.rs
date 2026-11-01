@@ -1,6 +1,6 @@
-use shared::protocol::{ProtocolError};
+use super::struct_commands::{Command, CommandType};
+use shared::protocol::ProtocolError;
 use std::result::Result;
-use super::struct_commands::{CommandType, Command};
 
 
 pub fn decode(input: &str) -> Result<Command, ProtocolError> {
@@ -8,11 +8,11 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
 
     vec_line = input.split_whitespace().collect();
 
-    if vec_line.is_empty(){
+    if vec_line.is_empty() {
         return Err(ProtocolError::InvalidCommand);
     }
 
-    let command_type = match vec_line[0] {
+    let command_type = match vec_line[0].to_uppercase().as_str() {
         "CONNECT" => CommandType::Connect,
         "LOOK" => CommandType::Look,
         "MOVE" => CommandType::Move,
@@ -34,11 +34,13 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
 
     let mut parameters = Vec::new();
     if command_type == CommandType::Chat {
+        if vec_line.len() < 3 {
+            return Err(ProtocolError::InvalidArguments);
+        }
         parameters.push(String::from(vec_line[1]));
         let message = vec_line[2..].join(" ");
         parameters.push(message);
-    }
-    else {
+    } else {
         for param in &vec_line[1..] {
             parameters.push(String::from(*param))
         }
@@ -46,7 +48,7 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     let command = Command {
         command_type,
         parameters,
-        username: "".to_string()
+        username: "".to_string(),
     };
     Ok(command)
 }

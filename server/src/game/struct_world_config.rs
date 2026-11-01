@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use shared::protocol::ProtocolError;
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -25,8 +26,6 @@ pub struct LocationConfig {
     pub spawns: Vec<SpawnConfig>,
 }
 
-
-
 #[derive(Debug, Deserialize)]
 pub struct NpcStats {
     pub hp: i32,
@@ -50,9 +49,12 @@ pub struct Npc {
     pub quest: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Quest {
+    #[serde(default = "generate_uuid")]
+    pub id: String,
     pub name: String,
+    pub giver: Option<String>,
     pub description: String,
 
     #[serde(default)]
@@ -61,7 +63,6 @@ pub struct Quest {
     #[serde(default)]
     pub success: Vec<(String, u32)>,
 }
-
 
 #[derive(Debug, Deserialize)]
 pub struct WorldConfig {
@@ -104,29 +105,29 @@ pub trait ItemBehavior: std::fmt::Debug + CloneBox + Send + Sync {
 fn generate_uuid() -> String {
     Uuid::new_v4().to_string()
 }
-#[derive(Debug, Deserialize)] 
+#[derive(Debug, Deserialize)]
 pub struct Item {
     #[serde(default = "generate_uuid")]
     pub id: String,
     pub name: String,
     pub description: String,
     pub cost: i32,
-    pub behavior: Option<Box<dyn ItemBehavior + Send + Sync>>, 
+    pub behavior: Option<Box<dyn ItemBehavior + Send + Sync>>,
 }
 
 // On implémente Clone manuellement en utilisant notre sous-trait CloneBox
 impl Clone for Item {
     fn clone(&self) -> Self {
-        let behavior =  match &self.behavior {
-        Some(b) => Some(b.clone_box()),
-        None => None,
+        let behavior = match &self.behavior {
+            Some(b) => Some(b.clone_box()),
+            None => None,
         };
         Item {
             id: self.id.clone(),
             name: self.name.clone(),
             description: self.description.clone(),
             cost: self.cost,
-            behavior:behavior
+            behavior: behavior,
         }
     }
 }
@@ -137,7 +138,7 @@ impl Serialize for Item {
     where
         S: serde::Serializer,
     {
-        // Si le serveur a besoin de sérialiser un Item entier, on utilise sa structure de View 
+        // Si le serveur a besoin de sérialiser un Item entier, on utilise sa structure de View
         // ou on délègue. Si le serveur n'en a pas besoin, vous pouvez même supprimer cette implémentation.
         // let view = self.behavior.get_details_view();
         // let view = self.behavior
@@ -145,8 +146,8 @@ impl Serialize for Item {
         // .map(|b| b.get_details_view())
         // .unwrap_or(serde_json::Value::Null);
         let view = match &self.behavior {
-        Some(b) => b.get_details_view(),
-        None => serde_json::Value::Null, // Ou serde_json::json!({})
+            Some(b) => b.get_details_view(),
+            None => serde_json::Value::Null, // Ou serde_json::json!({})
         };
         view.serialize(serializer)
     }
@@ -161,10 +162,10 @@ pub struct EquipementItem {
     pub stat_mod: HashMap<String, i32>,
 }
 
-#[typetag::serde(name = "equipement")] 
+#[typetag::serde(name = "equipement")]
 impl ItemBehavior for EquipementItem {
     fn appl_effect(&self) {
-       // Logic d'équipement
+        // Logic d'équipement
     }
 
     fn get_details_view(&self) -> serde_json::Value {
@@ -179,10 +180,10 @@ pub struct ConsumableItem {
     pub stat_mod: HashMap<String, i32>,
 }
 
-#[typetag::serde(name = "consumable")] 
+#[typetag::serde(name = "consumable")]
 impl ItemBehavior for ConsumableItem {
     fn appl_effect(&self) {
-       // Logic d'utilisation de potion
+        // Logic d'utilisation de potion
     }
 
     fn get_details_view(&self) -> serde_json::Value {
@@ -216,11 +217,15 @@ impl Inventory {
         self.items.push(item);
     }
 
-    pub fn remove_item(&mut self, item_id: String) -> Result<Item, String> {
-        let item_idx = self.items
+    pub fn remove_item(
+        &mut self,
+        item_id: String,
+    ) -> Result<Item, ProtocolError> {
+        let item_idx = self
+            .items
             .iter()
             .position(|i| i.id == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
-            .ok_or("Err item not found\n".to_string())?;
+            .ok_or(ProtocolError::ItemNotInInventory)?;
         let item = self.items.remove(item_idx);
         Ok(item)
     }

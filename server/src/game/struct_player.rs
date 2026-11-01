@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
+use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::entity_state::EntityState;
-use crate::game::trait_view::View;
+use shared::protocol::ProtocolError;
 
 use super::struct_world_config::{Inventory, Item};
-
 
 #[derive(Debug, Clone)]
 pub struct Entity {
@@ -15,14 +15,15 @@ pub struct Entity {
     coord: (f32, f32),
     playable: bool,
     in_fight: bool,
-    
+
     dialogues: Vec<String>,
     // stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     hp: i32,
     hp_max: i32,
     dialogue_following: HashMap<String, usize>,
-    active_quests: HashMap<String, (String, String)>,
-    finished_quests: HashMap<String, String>,
+    // active_quests: HashMap<String, (String, String)>,
+    active_quests: HashMap<String, Quest>,
+    finished_quests: HashMap<String, Quest>,
     group: Option<String>,
 }
 
@@ -55,30 +56,27 @@ impl Entity {
 
     pub fn add_quest(
         &mut self,
-        quest_id: String,
-        quest_giver: String,
-        quest_description: String,
-    ) -> String {
-        if self.active_quests.contains_key(&quest_id) {
-            return format!("You already have the quest {}", quest_id);
+        quest: Quest,
+    ) -> Result<String, ProtocolError> {
+        if self.active_quests.contains_key(&quest.id) {
+            return Err(ProtocolError::NoQuestAvailable);
         }
-        if self.finished_quests.contains_key(&quest_id) {
-            return format!("You already finished the quest {}", quest_id);
+        if self.finished_quests.contains_key(&quest.id) {
+            return Err(ProtocolError::NoQuestAvailable);
         }
 
-        self.active_quests
-            .insert(quest_id.clone(), (quest_giver.clone(), quest_description));
-        format!("Quest {} is added to your quest journal", quest_id)
+        self.active_quests.insert(quest.id.clone(), quest.clone());
+        // TODO au lieu de renvoye ca (un string qui va jamais etre lu ici) renvoye juste Ok() ?
+        Ok(format!("Quest {} is added to your quest journal", quest.id))
     }
 
-    pub fn finish_quest(&mut self, quest_id: &str) {
-        if let Some((quest_name, _)) = self.active_quests.remove(quest_id) {
-            self.finished_quests
-                .insert(quest_id.to_string(), quest_name);
+    pub fn finish_quest(&mut self, quest: &Quest) {
+        if let Some(removed) = self.active_quests.remove(&quest.id) {
+            self.finished_quests.insert(removed.id.clone(), removed);
         }
     }
 
-    pub fn get_active_quests(&self) -> HashMap<String, (String, String)> {
+    pub fn get_active_quests(&self) -> HashMap<String, Quest> {
         self.active_quests.clone()
     }
 
@@ -145,7 +143,10 @@ impl Entity {
         self.inventory.add_item(item);
     }
 
-    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, String> {
+    pub fn drop_inventory(
+        &mut self,
+        item_id: String,
+    ) -> Result<Item, ProtocolError> {
         let item = self.inventory.remove_item(item_id.clone())?;
         Ok(item)
     }
@@ -225,8 +226,6 @@ impl Entity {
             is_fighting: self.is_fighting(),
         }
     }
-
-
 
     pub fn get_group(&self) -> Option<&String> {
         self.group.as_ref()

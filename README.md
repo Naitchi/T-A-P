@@ -88,3 +88,37 @@ DECOS:
 "Sp2"   => spider web 1,
 "Sp1"   => spider web 2,
 "Pot"   => Potion,
+
+## Protocol Implementation
+
+### Error codes
+
+Every error reply uses the RFC format `ERR <3 digits> <MESSAGE>`, and every code from RFC section 8.2 keeps its meaning. The RFC does not cover malformed commands, the connection state, every group failure or combat, so we added the codes below.
+
+They stay in the RFC families so that the recovery rule of section 7.3 still holds: 2xx for connection, 4xx for non-fatal errors, 9xx for system errors. As in the RFC, one code can carry several messages. We left 5xx unused because our client reports 500 for a server line it cannot read.
+
+| Code | Message | When |
+| --- | --- | --- |
+| 202 | `ALREADY_CONNECTED` | `CONNECT` on a session that is already authenticated |
+| 203 | `NOT_CONNECTED` | Any command other than `CONNECT` before authentication |
+| 400 | `INVALID_COMMAND` | Unknown command, empty line, unknown `GROUP` subcommand |
+| 400 | `INVALID_ARGUMENTS` | Wrong number of arguments, unknown `CHAT` scope |
+| 400 | `INVALID_UTF8` | The line is not valid UTF-8 |
+| 403 | `NOT_INVITED` | `GROUP JOIN` without an invitation |
+| 404 | `PLAYER_NOT_FOUND` | Target player is not connected, or not in the room for `ATTACK JOIN` |
+| 404 | `GROUP_NOT_FOUND` | `GROUP JOIN` on a group that does not exist |
+| 407 | `NOT_IN_FIGHT` | `ATTACK READY`, `UNREADY` or `FLEE` outside a fight |
+| 407 | `TARGET_NOT_IN_FIGHT` | `ATTACK JOIN` on a player who is not fighting |
+| 408 | `ALREADY_IN_FIGHT` | `ATTACK JOIN` while already fighting |
+| 408 | `NPC_ALREADY_IN_FIGHT` | `ATTACK` on an NPC fighting someone else; use `ATTACK JOIN <player>` |
+| 409 | `NOT_YOUR_TURN` | `ATTACK` or `ATTACK FLEE` during another fighter's turn |
+| 410 | `FIGHT_ALREADY_STARTED` | `ATTACK READY`, `UNREADY` or `JOIN` once the fight is running |
+| 411 | `FIGHT_NOT_STARTED` | `ATTACK FLEE` before the fight starts |
+| 412 | `NPC_NOT_OPPONENT` | `ATTACK` on a hostile NPC that is not part of the current fight |
+| 902 | `INTERNAL_ERROR` | Server-side inconsistency; details are kept in the server output |
+
+We also made these choices where the RFC leaves room:
+
+- `QUEST` on a quest the player already has answers `406 NO_QUEST_AVAILABLE`, like a completed quest: the NPC has nothing new to offer.
+- `ATTACK` on a dead NPC answers `404 NPC_NOT_FOUND`.
+- `900 CONNECTION_FAILED` is sent when the session cannot be set up after the TCP accept, and `901 SEND_FAILED` when a response cannot be encoded.
