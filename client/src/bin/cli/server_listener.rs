@@ -1,5 +1,6 @@
 use crate::app::App;
 use client::net::ServerListener;
+use shared::protocol::{ServerEvent, ServerMessage};
 use std::sync::mpsc::Receiver;
 
 impl ServerListener for App {
@@ -8,68 +9,29 @@ impl ServerListener for App {
     }
 
     fn handle_server_line(&mut self, line: String) {
-        let words = line.split(" ").collect::<Vec<&str>>();
-        if !words.is_empty() {
-            match words[0] {
-                "OK" => self.handle_ok(words),
-                "ERR" => self.handle_err(words),
-                "EVT" => self.handle_evt(words),
-                _ => self.log(&format!(
-                    "Error with an message from server: {}. Cannot be interpreted",
-                    line
-                )),
+        match ServerMessage::from_response(&line) {
+            Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
+                self.data.room = Some(room)
             }
-        }
-    }
-}
-
-impl App {
-    fn handle_err(&mut self, words: Vec<&str>) {
-        if words.len() > 2 {
-            match words[2] {
-                "NAME_IN_USE" => self.log("Name already taken, please retry."),
-                _ => self.log(&format!(
-                    "Error with an message from server: {}. Cannot be interpreted",
-                    words.join(" ")
-                )),
+            Some(ServerMessage::Event(ServerEvent::UpdateInventory(
+                event,
+            ))) => self.data.inventory = Some(event.inventory_view),
+            Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
+                self.data.quests = Some(event.quests)
             }
-        }
-    }
-
-    fn handle_ok(&mut self, words: Vec<&str>) {
-        if words.len() > 1 {
-            match words[1] {
-                "bye" => {
-                    if self.connection.connected {
-                        self.connection.connected = false;
-                        self.log("You are now disconnected !")
+            // TODO voir pour mettre un event qui met a jour fight
+            Some(message) => {
+                if let Some(text) = message.to_message() {
+                    match text.as_str() {
+                        "You are connected." => {
+                            self.connection.connected = true;
+                            self.log(&text);
+                        }
+                        _ => self.log(&text),
                     }
                 }
-                "connected" => {
-                    if !self.connection.connected {
-                        self.connection.connected = true;
-                        self.log("You are now connected. Welcome !")
-                    }
-                }
-                _ => self.log(&format!(
-                    "Error with an message from server: {}. Cannot be interpreted",
-                    words.join(" ")
-                )),
             }
-        }
-    }
-
-    fn handle_evt(&mut self, words: Vec<&str>) {
-        if words.len() > 1 {
-            match words[1] {
-                "UPDATE" => {
-                    /* TODO la il faut que je json serde mon string pour le mettre dans un struct mais le probleme est que je sais pas a l'avance quelle structure ?! */
-                }
-                _ => self.log(&format!(
-                    "Error with an message from server: {}. Cannot be interpreted",
-                    words.join(" ")
-                )),
-            }
+            None => self.log(&line),
         }
     }
 }

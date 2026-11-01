@@ -1,6 +1,7 @@
 use crate::libs::timestamp;
 use client::net::{send_command_to_serv, ServerListener};
 use ratatui::DefaultTerminal;
+use shared::protocol::{InventoryView, QuestView, Room};
 use shared::struct_fight::Fight;
 use std::io::Result;
 use std::net::TcpStream;
@@ -16,8 +17,16 @@ pub struct App {
     pub select: Select,
     pub input: Input,
     pub popup: Popup,
-    fight: Option<Fight>,
+    pub data: Data,
     exit: bool,
+}
+
+#[derive(Debug, Default)]
+pub struct Data {
+    pub fight: Option<Fight>,
+    pub room: Option<Room>,
+    pub inventory: Option<InventoryView>,
+    pub quests: Option<Vec<QuestView>>,
 }
 
 #[derive(Debug, Default)]
@@ -88,7 +97,9 @@ impl App {
         if self.select.show || self.input.show {
             self.reset_select_options();
         } else {
-            if let Err(e) = send_command_to_serv(&mut self.connection.writer, "QUIT") {
+            if let Err(e) =
+                send_command_to_serv(&mut self.connection.writer, "QUIT")
+            {
                 self.log(&e);
             }
             self.exit = true;
@@ -96,7 +107,9 @@ impl App {
     }
 
     pub fn log(&mut self, message: &str) {
-        self.logs.push(format!("[{}] {}", timestamp(), message));
+        for line in message.lines() {
+            self.logs.push(format!("[{}] {}", timestamp(), line));
+        }
     }
 
     pub fn reset_select_options(&mut self) {

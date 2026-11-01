@@ -182,7 +182,7 @@ impl App {
     pub fn fn_talk(&mut self, name: Vec<String>) {
         // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
         // Pour l'instant utilisation de donnees en dur
-        let pnj = ["test".to_string()];
+        let pnj: [String; 1] = ["test".to_string()];
 
         if !name.is_empty() {
             if let Err(e) =

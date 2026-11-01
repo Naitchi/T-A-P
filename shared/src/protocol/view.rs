@@ -13,6 +13,46 @@ pub struct Room {
     pub seed: Vec<String>,
 }
 
+impl Room {
+    pub fn to_message(&self) -> String {
+        let doors: Vec<&str> =
+            self.exits.keys().map(|exit| exit.as_str()).collect();
+
+        return format!(
+            "You look around you and see {}, with {} door{}{}.{}{}{}",
+            self.description,
+            self.exits.len(),
+            if self.exits.len() > 1 { "s" } else { "" },
+            if self.exits.len() < 4 {
+                format!(": {}", doors.join(", ")) // TODO mettre un and au dernier separateur ? chiant de bz btw
+            } else {
+                String::new()
+            },
+            if self.npcs.len() > 0 {
+                format!(
+                    "\nYou also see movements, it's a {}.",
+                    self.npcs.join(", a ") // TODO faire un join different en fonction de la premiere lettre du npc ? (an orc, a merchand)
+                )
+            } else {
+                String::new()
+            },
+            if self.players.len() > 0 {
+                format!(
+                    "\nThere are also players: {}.",
+                    self.players.join(", ")
+                ) // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
+            } else {
+                String::new()
+            },
+            if self.items.len() > 0 {
+                format!("\nYou keep looking closely to the room and see on the ground: {}.", self.items.iter().map(|item| item.name.as_str()).collect::<Vec<_>>().join(", "))
+            } else {
+                String::new()
+            },
+        );
+    }
+}
+
 pub trait ModStatView {
     fn get_mod(&self) -> &HashMap<String, i32>;
 }

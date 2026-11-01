@@ -1,6 +1,5 @@
-use super::{ProtocolError, ServerEvent};
+use super::{ProtocolError, Room, ServerEvent};
 
-// Messages envoyés par le serveur
 #[derive(Debug)]
 pub enum ServerMessage {
     Response(String),
@@ -46,7 +45,10 @@ impl ServerMessage {
                 "" => "Done.".to_string(),
                 "connected" => "You are connected.".to_string(),
                 "bye" => "Goodbye.".to_string(),
-                _ => text.to_string(),
+                _ => match serde_json::from_str::<Room>(text) {
+                    Ok(room) => room.to_message(),
+                    Err(_) => text.to_string(),
+                },
             },
         }
     }
