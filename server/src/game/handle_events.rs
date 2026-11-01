@@ -35,12 +35,6 @@ impl WorldData {
             ServerEvent::InitFight(event) => Ok(event.players_in_room),
             ServerEvent::JoinFight(event) => Ok(event.players),
             ServerEvent::UpdateQuests(event) => Ok(vec![event.player_name]),
-            // ServerEvent::Disconnected(event) => {
-            //     let players_name = self.players_state
-            //     .keys()
-            //     .collect();
-            //     Ok(players_name)
-            // }
         }?;
         Ok((format!("{}\n", message), recipients))
     }
