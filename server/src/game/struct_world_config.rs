@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use shared::protocol::ProtocolError;
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -114,11 +115,6 @@ pub struct Item {
     pub behavior: Option<Box<dyn ItemBehavior + Send + Sync>>,
 }
 
-pub struct ItemStack {
-    pub item: Item,
-    pub nb: u32,
-}
-
 // On implémente Clone manuellement en utilisant notre sous-trait CloneBox
 impl Clone for Item {
     fn clone(&self) -> Self {
@@ -221,12 +217,12 @@ impl Inventory {
         self.items.push(item);
     }
 
-    pub fn remove_item(&mut self, item_id: String) -> Result<Item, String> {
+    pub fn remove_item(&mut self, item_id: String) -> Result<Item, ProtocolError> {
         let item_idx = self
             .items
             .iter()
             .position(|i| i.id == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
-            .ok_or("Err item not found\n".to_string())?;
+            .ok_or(ProtocolError::ItemNotInInventory)?;
         let item = self.items.remove(item_idx);
         Ok(item)
     }

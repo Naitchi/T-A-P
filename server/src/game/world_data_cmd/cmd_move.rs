@@ -1,20 +1,27 @@
 use super::super::struct_world_data::WorldData;
-use shared::protocol::{CommandValue, PlayerMoveRoom, ServerEvent};
 use crate::protocol::struct_commands::Command;
+use shared::protocol::{
+    CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent,
+};
 
 impl WorldData {
     pub fn cmd_move(
         &mut self,
-        command: &mut Command
-    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>) , String> {
+        command: &mut Command,
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if command.parameters.len() != 1 {
-            return Err("Invalid argument for command MOVE".to_string());
+            return Err(ProtocolError::InvalidArguments);
         }
         let direction = command.parameters[0].clone();
-        if !vec!["north", "south", "east", "west"].contains(&direction.as_str()) {
-            Err("Error, direction unknown".to_string())
+        if !vec!["north", "south", "east", "west"]
+            .contains(&direction.as_str())
+        {
+            Err(ProtocolError::NoExit)
         } else {
-            let player = self.players_state.get(&command.username).ok_or("Err player unknown\n".to_string())?;
+            let player = self
+                .players_state
+                .get(&command.username)
+                .ok_or(ProtocolError::internal("Err player unknown\n"))?;
             let actual_room_id = player.get_location_id();
             let Some(next_room_id) = self
                 .world_config
@@ -24,20 +31,28 @@ impl WorldData {
                 .and_then(|room| room.exits.get(direction.as_str()))
                 .cloned()
             else {
-                return Err("Exit unknown".to_string());
+                return Err(ProtocolError::NoExit);
             };
             let actual_room_name = &self
-            .world_config
-            .world.locations
-            .get(&actual_room_id)
-            .ok_or(format!("Err actual room not found id={}\n", actual_room_id))?
-            .name;
+                .world_config
+                .world
+                .locations
+                .get(&actual_room_id)
+                .ok_or(ProtocolError::internal(&format!(
+                    "Err actual room not found id={}\n",
+                    actual_room_id
+                )))?
+                .name;
             let next_room_name = &self
-            .world_config
-            .world.locations
-            .get(&next_room_id)
-            .ok_or(format!("Err next room not found id={}", next_room_id))?
-            .name;
+                .world_config
+                .world
+                .locations
+                .get(&next_room_id)
+                .ok_or(ProtocolError::internal(&format!(
+                    "Err next room not found id={}",
+                    next_room_id
+                )))?
+                .name;
 
             // let actual_room_name = self.map_location_name_id
             // .get(&actual_room_id)
@@ -54,13 +69,17 @@ impl WorldData {
             // };
             let result = CommandValue::MoveValue(next_room_id.clone());
             let mut events = Vec::new();
-            let event = ServerEvent::EventMoveRoom(PlayerMoveRoom{
+            events.push(ServerEvent::RoomEnter(PlayerMoveRoom {
                 player_name: command.username.clone(),
                 from_room: actual_room_name.clone(),
-                to_room: next_room_name.to_string()
-            });
+                to_room: next_room_name.to_string(),
+            }));
             let evt_update_room = self.update_room(&next_room_id)?;
-            events.push(event);
+            events.push(ServerEvent::RoomLeave(PlayerMoveRoom {
+                player_name: command.username.clone(),
+                from_room: actual_room_name.clone(),
+                to_room: next_room_name.to_string(),
+            }));
             events.push(evt_update_room);
             Ok((result, Some(events)))
         }

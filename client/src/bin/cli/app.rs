@@ -1,37 +1,83 @@
 use crate::libs::timestamp;
-use client::net::{init, send_command_to_serv, ServerListener};
+use client::net::{send_command_to_serv, ServerListener};
 use ratatui::DefaultTerminal;
+use shared::protocol::{InventoryView, QuestView, Room};
+use shared::struct_fight::Fight;
 use std::io::Result;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 
+const MAX_LOGS: usize = 150;
+
 #[derive(Debug, Default)]
 pub struct App {
-    pub writer: Option<TcpStream>,
-    pub event_box: Option<Receiver<String>>,
-    pub connected: bool,
-    pub selected_option_menu: usize,
-    pub scroll: u16,
-    pub logs_height: u16,
-    pub logs: Vec<String>,
-    pub show_select: bool,
-    pub select_title: String,
-    pub selected_option: usize,
-    pub select_options: Vec<String>,
-    pub select_fn: Option<fn(&mut App, Vec<String>)>,
-    pub title_input: String,
-    pub show_input: bool,
-    pub input: String,
+    pub connection: Connection,
+    pub menu_selected: usize,
+    pub logs: Logs,
+    pub select: Select,
+    pub input: Input,
+    pub popup: Popup,
+    pub data: Data,
     exit: bool,
 }
 
-impl ServerListener for App {
-    fn event_box(&self) -> &Option<Receiver<String>> {
-        return &self.event_box;
+#[derive(Debug, Default)]
+pub struct Data {
+    pub fight: Option<Fight>,
+    pub room: Option<Room>,
+    pub inventory: Option<InventoryView>,
+    pub quests: Option<Vec<QuestView>>,
+}
+
+#[derive(Debug, Default)]
+pub struct Connection {
+    pub writer: Option<TcpStream>,
+    pub event_box: Option<Receiver<String>>,
+    pub connected: bool,
+}
+
+#[derive(Debug, Default)]
+pub struct Logs {
+    pub lines: Vec<String>,
+    pub scroll: u16,
+    pub height: u16,
+}
+
+#[derive(Debug, Default)]
+pub struct Select {
+    pub show: bool,
+    pub title: String,
+    pub options: Vec<String>,
+    pub selected: usize,
+    pub callback: Option<fn(&mut App, Vec<String>)>,
+}
+
+#[derive(Debug, Default)]
+pub struct Input {
+    pub show: bool,
+    pub title: String,
+    pub value: String,
+}
+
+#[derive(Debug, Default)]
+pub struct Popup {
+    pub title: String,
+    pub options: Vec<(String, fn(&mut App, Vec<String>))>,
+    pub selected: usize,
+}
+
+impl Logs {
+    pub fn push(&mut self, line: String) {
+        self.lines.push(line);
+        let len = self.lines.len();
+        if len > MAX_LOGS {
+            self.lines.drain(..len - MAX_LOGS);
+        }
+        self.scroll = 0;
     }
 
-    fn handle_server_line(&mut self, line: String) {
-        self.log(&line);
+    pub fn max_scroll(&self) -> u16 {
+        (self.lines.len() as u16).saturating_sub(self.height)
     }
 }
 
@@ -48,10 +94,10 @@ impl App {
     }
 
     pub fn exit(&mut self) {
-        if self.show_select || self.show_input {
+        if self.select.show || self.input.show {
             self.reset_select_options();
         } else {
-            if let Err(e) = send_command_to_serv(&mut self.writer, "QUIT") {
+            if let Err(e) = send_command_to_serv(&mut self.connection.writer, "QUIT") {
                 self.log(&e);
             }
             self.exit = true;
@@ -59,185 +105,14 @@ impl App {
     }
 
     pub fn log(&mut self, message: &str) {
-        // TODO limiter a 50 gl hf moi du futur
-        self.logs.push(format!("[{}] {}", timestamp(), message));
-        self.scroll = 0;
-    }
-
-    pub fn max_scroll(&self) -> u16 {
-        (self.logs.len() as u16).saturating_sub(self.logs_height)
+        for line in message.lines() {
+            self.logs.push(format!("[{}] {}", timestamp(), line));
+        }
     }
 
     pub fn reset_select_options(&mut self) {
-        self.select_title = "".to_string();
-        self.selected_option = 0;
-        self.select_options = [].to_vec();
-        self.show_select = false;
-        self.select_fn = None;
-        self.input.clear();
-        self.title_input.clear();
-        self.show_input = false;
-    }
-
-    pub fn fn_talk(&mut self, name: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let pnj = ["test".to_string()];
-
-        if !name.is_empty() {
-            if let Err(e) = send_command_to_serv(&mut self.writer, &format!("TALK {}", name[0])) {
-                self.log(&e);
-            }
-            self.reset_select_options();
-        } else if !pnj.is_empty() {
-            self.show_select = true;
-            self.select_options = pnj.to_vec();
-            self.select_fn = Some(App::fn_talk);
-            self.select_title = "the PNJ you want to talk to: ".to_string();
-        } else {
-            self.log("No PNJ to talk to.");
-        }
-    }
-
-    pub fn fn_move(&mut self, direction: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let directions = [
-            "north".to_string(),
-            "east".to_string(),
-            "south".to_string(),
-            "west".to_string(),
-        ];
-
-        if !direction.is_empty() {
-            if let Err(e) =
-                send_command_to_serv(&mut self.writer, &format!("MOVE {}", direction[0]))
-            {
-                self.log(&e);
-            }
-            self.reset_select_options();
-        } else if !directions.is_empty() {
-            self.show_select = true;
-            self.select_options = directions.to_vec();
-            self.select_fn = Some(App::fn_move);
-            self.select_title = "the direction you want to head to: ".to_string();
-        } else {
-            self.log("MOVE: There is no escape. You are trapped.");
-        }
-    }
-
-    pub fn fn_chat(&mut self, args: Vec<String>) {
-        let scopes = [
-            "GLOBAL".to_string(),
-            "ROOM".to_string(),
-            "GROUP".to_string(),
-            "PRIVATE".to_string(),
-        ];
-
-        if !args.is_empty() {
-            if args.len() > 1 {
-                if let Err(e) =
-                    send_command_to_serv(&mut self.writer, &format!("CHAT {} {}", args[0], args[1]))
-                {
-                    self.log(&e);
-                }
-                self.reset_select_options();
-            } else {
-                self.show_input = true;
-                self.title_input = " Enter your message: ".to_string();
-                self.show_select = false;
-            }
-        } else {
-            self.show_select = true;
-            self.select_options = scopes.to_vec();
-            self.select_fn = Some(App::fn_chat);
-            self.select_title = "the scope to chat with: ".to_string();
-        }
-    }
-
-    pub fn fn_take(&mut self, item: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let items = [
-            "sword".to_string(),
-            "stick".to_string(),
-            "scroll".to_string(),
-            "potion".to_string(),
-            "A Strange Idol".to_string(),
-        ];
-
-        if !item.is_empty() {
-            if let Err(e) = send_command_to_serv(&mut self.writer, &format!("TAKE {}", item[0])) {
-                self.log(&e);
-            }
-            self.reset_select_options();
-
-            self.log(&format!("Take: You took {}.", item[0]));
-        } else if !items.is_empty() {
-            self.show_select = true;
-            self.select_options = items.to_vec();
-            self.select_fn = Some(App::fn_take);
-            self.select_title = "the item you want to take: ".to_string();
-        } else {
-            self.log("No Items laying around.");
-        }
-    }
-
-    pub fn fn_look(&mut self) {
-        match send_command_to_serv(&mut self.writer, "LOOK") {
-            Ok(_) => return,
-            Err(e) => self.log(&e),
-        }
-    }
-
-    pub fn fn_quest(&mut self, name: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let pnj = ["test".to_string()];
-
-        if !name.is_empty() {
-            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-            self.log(&format!("{}: I need you to kill X skeleton", name[0]));
-        } else if !pnj.is_empty() {
-            self.show_select = true;
-            self.select_options = pnj.to_vec();
-            self.select_fn = Some(App::fn_talk);
-            self.select_title = "the PNJ you want to talk to: ".to_string();
-        } else {
-            self.log("No PNJ to talk to.");
-        }
-    }
-
-    pub fn fn_who(&mut self) {
-        match send_command_to_serv(&mut self.writer, "WHO") {
-            Ok(_) => return,
-            Err(e) => self.log(&e),
-        }
-    }
-
-    pub fn fn_connect(&mut self, username: String) {
-        if !self.connected {
-            if username.is_empty() {
-                self.show_input = true;
-                self.title_input = " Enter your Username: ".to_string()
-            } else {
-                // TODO lie ca a un .env pour facilite la modification par un utilisateur
-                match init("0.0.0.0:4241") {
-                    Ok((writer, event_box)) => {
-                        self.writer = Some(writer);
-                        self.event_box = Some(event_box);
-                    }
-                    Err(message) => self.log(&message),
-                }
-                if let Err(e) =
-                    send_command_to_serv(&mut self.writer, &format!("CONNECT {}", self.input))
-                {
-                    self.log(&e);
-                    return;
-                }
-                self.connected = true; // TODO pour l'instant je le mets la mais apres il faudra traiter les events et si on voit le  {"Response":{"Ok":"Success"}} on le passe a true et on reset
-                self.reset_select_options();
-            }
-        }
+        self.select = Select::default();
+        self.input = Input::default();
+        self.popup = Popup::default();
     }
 }

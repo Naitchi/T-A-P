@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use crate::game::struct_world_config::Quest;
-use crate::game::trait_view::View;
+use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::entity_state::EntityState;
+use shared::protocol::ProtocolError;
 
 use super::struct_world_config::{Inventory, Item};
 
@@ -54,16 +54,17 @@ impl Entity {
         }
     }
 
-    pub fn add_quest(&mut self, quest: Quest) -> String {
+    pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
         if self.active_quests.contains_key(&quest.id) {
-            return format!("You already have the quest {}", quest.id);
+            return Err(ProtocolError::NoQuestAvailable);
         }
         if self.finished_quests.contains_key(&quest.id) {
-            return format!("You already finished the quest {}", quest.id);
+            return Err(ProtocolError::NoQuestAvailable);
         }
 
         self.active_quests.insert(quest.id.clone(), quest.clone());
-        format!("Quest {} is added to your quest journal", quest.id)
+        // TODO au lieu de renvoye ca (un string qui va jamais etre lu ici) renvoye juste Ok() ?
+        Ok(format!("Quest {} is added to your quest journal", quest.id))
     }
 
     pub fn finish_quest(&mut self, quest: &Quest) {
@@ -97,7 +98,7 @@ impl Entity {
     }
 
     pub fn respawn(&mut self, location_name: &str, location_id: &str) {
-        self.hp = self.hp_max / 2; // TODO voir si on remet full life ou pas ?
+        self.hp = self.hp_max / 2;
         self.in_fight = false;
         self.set_location(location_name, location_id);
     }
@@ -139,7 +140,7 @@ impl Entity {
         self.inventory.add_item(item);
     }
 
-    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, String> {
+    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
         let item = self.inventory.remove_item(item_id.clone())?;
         Ok(item)
     }
