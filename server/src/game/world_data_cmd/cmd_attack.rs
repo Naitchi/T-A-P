@@ -300,7 +300,6 @@ impl WorldData {
         if !is_enemy {
             return Err(ProtocolError::NpcNotHostile);
         }
-        // TODO revoir se qu'on veut quand on bat un pnj pour l'instant il reste mort pour toujours
         if npc.get_hp() <= 0 {
             return Err(ProtocolError::NpcNotFound);
         }
@@ -425,7 +424,6 @@ impl WorldData {
 
     fn on_death(&mut self, name: &String) -> Result<(), ProtocolError> {
         if self.players_state.contains_key(name) {
-            // TODO pour l'instant on respawn au start voir pour avoir d'autre check point ou pas
             let spawn_name = self
                 .world_config
                 .world

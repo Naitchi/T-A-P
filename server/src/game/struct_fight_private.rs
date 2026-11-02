@@ -61,7 +61,6 @@ impl FightPrivate {
         self.blue.clone()
     }
 
-    // Tout le monde dans le combat, les deux equipes
     pub fn members(&self) -> Vec<String> {
         self.red.iter().chain(self.blue.iter()).cloned().collect()
     }
@@ -130,8 +129,6 @@ impl FightPrivate {
     }
 
     pub fn is_everyone_ready(&self, world: &WorldData) -> bool {
-        // TODO pour l'instant on va juste attendre que tout le monde soit ready
-
         self.red
             .iter()
             .chain(self.blue.iter())
@@ -235,7 +232,6 @@ impl FightPrivate {
         if self.status != Status::RUNNING {
             return;
         }
-        // TODO si les deux equipes sont vides en meme temps il faudrait une egalite (pas de status DRAW)
         if self.red.iter().all(|name| !self.turn_order.contains(name)) {
             self.status = Status::BLUEWIN
         }

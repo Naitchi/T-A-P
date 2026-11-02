@@ -1,6 +1,5 @@
-use super::{ProtocolError, ServerEvent};
+use super::{ProtocolError, Room, ServerEvent};
 
-// Messages envoyés par le serveur
 #[derive(Debug)]
 pub enum ServerMessage {
     Response(String),
@@ -43,10 +42,20 @@ impl ServerMessage {
             }
             Some(("group", name)) => format!("You are in {}'s group.", name),
             _ => match text {
-                "" => "Done.".to_string(),
                 "connected" => "You are connected.".to_string(),
-                "bye" => "Goodbye.".to_string(),
-                _ => text.to_string(),
+                _ => {
+                    // TODO faire pareil avec une hashmap pour le status quand il sera bon
+                    if let Ok([npc, message]) =
+                        serde_json::from_str::<[String; 2]>(text)
+                    {
+                        return format!("{npc}: {message}");
+                    } else {
+                        match serde_json::from_str::<Room>(text) {
+                            Ok(room) => room.to_message(),
+                            Err(_) => text.to_string(),
+                        }
+                    }
+                }
             },
         }
     }

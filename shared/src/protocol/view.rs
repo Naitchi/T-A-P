@@ -13,6 +13,46 @@ pub struct Room {
     pub seed: Vec<String>,
 }
 
+impl Room {
+    pub fn to_message(&self) -> String {
+        let doors: Vec<&str> =
+            self.exits.keys().map(|exit| exit.as_str()).collect();
+
+        return format!(
+            "You look around you and see {}, with {} door{}{}.{}{}{}",
+            self.description,
+            self.exits.len(),
+            if self.exits.len() > 1 { "s" } else { "" },
+            if self.exits.len() < 4 {
+                format!(": {}", doors.join(", ")) // TODO mettre un and au dernier separateur ? chiant de bz btw
+            } else {
+                String::new()
+            },
+            if self.npcs.len() > 0 {
+                format!(
+                    "\nYou also see movements, it's a {}.",
+                    self.npcs.join(", a ") // TODO faire un join different en fonction de la premiere lettre du npc ? (an orc, a merchand)
+                )
+            } else {
+                String::new()
+            },
+            if self.players.len() > 0 {
+                format!(
+                    "\nThere are also players: {}.",
+                    self.players.join(", ")
+                ) // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
+            } else {
+                String::new()
+            },
+            if self.items.len() > 0 {
+                format!("\nYou keep looking closely to the room and see on the ground: {}.", self.items.iter().map(|item| item.name.as_str()).collect::<Vec<_>>().join(", "))
+            } else {
+                String::new()
+            },
+        );
+    }
+}
+
 pub trait ModStatView {
     fn get_mod(&self) -> &HashMap<String, i32>;
 }
@@ -45,6 +85,10 @@ pub struct ItemView {
     pub name: String,
     pub description: String,
     pub cost: i32,
+    // TODO des champs qui pourrait etre cool, a voir avec l'equipe: use_in_fight: bool can_be_equip: bool equiped: bool (surtout ces deux la) et can_be_use: bool. et pour moi un champ avec une fonction pour ce que fait l'item
+    // mais de ce que je vois y'a plein de trucs View Consumable ou pas et ca nous permettrai de juste avoir item et itemView
+    // rename cost par value ou gold_value par soucis de clarete (ouais je sais pas comment ca s'ecrit aller vous faire foutre 😈)?
+
     // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
     #[serde(flatten)]
     pub details: serde_json::Value, // Consommable, equipement
