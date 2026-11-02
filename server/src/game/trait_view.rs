@@ -1,8 +1,6 @@
 use crate::game::struct_player::Entity;
-use crate::game::struct_world_config::{ConsumableItem, Inventory, Item, LocationConfig, Quest};
-use shared::protocol::{
-    EntityView, InventoryView, ItemTypeView, ItemView, ModStatView, QuestView, QuestsView,
-};
+use crate::game::struct_world_config::{Inventory, Item, Quest};
+use shared::protocol::{EntityView, InventoryView, ItemView, QuestView};
 
 pub trait View {
     type StructView;

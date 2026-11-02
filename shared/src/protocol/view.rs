@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+use crate::tiles_enum::Tile;
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Room {
     pub id: String,
@@ -8,15 +10,16 @@ pub struct Room {
     pub description: String,
     pub exits: HashMap<String, String>,
     pub players: Vec<String>,
+    pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
     pub items: Vec<ItemView>,
     pub npcs: Vec<String>,
-    pub seed: Vec<String>,
+    // pub seed: Vec<String>,
+    pub walls: Vec<Vec<Vec<Tile>>>,
 }
 
 impl Room {
     pub fn to_message(&self) -> String {
-        let doors: Vec<&str> =
-            self.exits.keys().map(|exit| exit.as_str()).collect();
+        let doors: Vec<&str> = self.exits.keys().map(|exit| exit.as_str()).collect();
 
         return format!(
             "You look around you and see {}, with {} door{}{}.{}{}{}",
@@ -37,15 +40,20 @@ impl Room {
                 String::new()
             },
             if self.players.len() > 0 {
-                format!(
-                    "\nThere are also players: {}.",
-                    self.players.join(", ")
-                ) // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
+                format!("\nThere are also players: {}.", self.players.join(", "))
+            // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
             } else {
                 String::new()
             },
             if self.items.len() > 0 {
-                format!("\nYou keep looking closely to the room and see on the ground: {}.", self.items.iter().map(|item| item.name.as_str()).collect::<Vec<_>>().join(", "))
+                format!(
+                    "\nYou keep looking closely to the room and see on the ground: {}.",
+                    self.items
+                        .iter()
+                        .map(|item| item.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
             } else {
                 String::new()
             },

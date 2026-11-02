@@ -6,18 +6,14 @@ mod game;
 mod graphical_entity;
 mod input_player;
 
-use crate::assets::*;
 use crate::connect_interface::*;
 use crate::game::Game;
-use crate::graphical_entity::GraphicEntity;
 use chrono::Local;
 use client::net::{init, send_command_to_serv, ServerListener};
 use macroquad::prelude::*;
 use shared::characters_enum::*;
-use shared::const_def::*;
 use shared::entity_state::*;
-use shared::protocol::InventoryView;
-use shared::protocol::ItemView;
+use shared::protocol::*;
 use shared::tiles_enum::*;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
@@ -33,17 +29,6 @@ struct App {
     player_name: String,
     logs: Vec<String>,
     chats: Vec<(String, Instant)>,
-}
-
-impl ServerListener for App {
-    fn event_box(&self) -> &Option<Receiver<String>> {
-        &self.event_box
-    }
-
-    fn handle_server_line(&mut self, line: String) {
-        println!("Réponse du serveur : {line}");
-        self.chats.push((line, Instant::now()));
-    }
 }
 
 impl App {

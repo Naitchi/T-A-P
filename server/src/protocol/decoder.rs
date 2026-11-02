@@ -2,6 +2,7 @@ use super::struct_commands::{Command, CommandType};
 use shared::protocol::ProtocolError;
 use std::result::Result;
 
+
 pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     let vec_line: Vec<&str>;
 
@@ -27,7 +28,8 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         "WHO" => CommandType::Who,
         "GROUP" => CommandType::Group,
         "QUIT" => CommandType::Quit,
-        _ => return Err(ProtocolError::InvalidCommand),
+        "INFO_DISPLAY" => CommandType::InfoDisplay,
+        _ => return Err(ProtocolError::InvalidCommand)
     };
 
     let mut parameters = Vec::new();

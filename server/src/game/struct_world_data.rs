@@ -89,6 +89,7 @@ impl WorldData {
             (CommandType::Group, WorldData::cmd_group as FnCmdResult),
             (CommandType::Quit, WorldData::cmd_quit as FnCmdResult),
             (CommandType::Attack, WorldData::cmd_attack as FnCmdResult),
+            (CommandType::InfoDisplay, WorldData::cmd_info_display as FnCmdResult),
         ]);
         dict
     }

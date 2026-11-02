@@ -3,12 +3,12 @@ use crate::command_server::*;
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
 use crate::input_player::*;
+use client::net::ServerListener;
 use macroquad::prelude::*;
 use shared::characters_enum::Characters;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
-use shared::protocol::InventoryView;
-use shared::protocol::ItemView;
+use shared::protocol::*;
 use shared::tiles_enum::Tile;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
@@ -30,6 +30,32 @@ pub struct Game {
     pub npcs_names: Vec<String>, // DEBUG PURPOSE
     pub items: Vec<ItemView>,
     pub display_quests: bool,
+}
+
+impl ServerListener for Game {
+    fn event_box(&self) -> &Option<Receiver<String>> {
+        &self.event_box
+    }
+
+    fn handle_server_line(&mut self, line: String) {
+        match ServerMessage::from_response(&line) {
+            Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
+                println!("ROOM = {:#?}", Some(room));
+                // self.interpret_room()
+            }
+            Some(ServerMessage::Event(ServerEvent::UpdateInventory(event))) => {
+                println!("INVENTORY = {:#?}", Some(event.inventory_view))
+            }
+            Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
+                println!("EVENT = {:#?}", Some(event.quests));
+            }
+            // TODO voir pour mettre un event qui met a jour fight
+            Some(message) => {
+                println!("MESSAGE {:#?}", message);
+            }
+            _ => println!("ERR ??"),
+        }
+    }
 }
 
 impl Game {
@@ -183,7 +209,7 @@ impl Game {
             for name in self.npcs_names.clone() {
                 self.add_entity(name).await;
             }
-            self.interpret_response();
+            self.handle_all_server_lines();
 
             clear_background(BLACK);
 

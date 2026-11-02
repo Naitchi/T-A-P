@@ -1,12 +1,16 @@
 use crate::{game::Game, graphical_entity::GraphicEntity};
+use client::net::ServerListener;
 use client::net::{init, send_command_to_serv};
 use macroquad::prelude::*;
+use shared::protocol::*;
 use shared::{
     characters_enum::Characters,
     entity_state::EntityState,
-    protocol::{InventoryView, ItemView, QuestsView},
+    protocol::{InventoryView, ItemView, QuestsView, ServerEvent},
     tiles_enum::Tile,
 };
+
+use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 pub fn str_to_tile(index: &str) -> Tile {
@@ -89,82 +93,13 @@ fn fill_walls(map_objects: &mut Vec<Vec<Vec<Tile>>>, map_walls: &Vec<String>) {
 }
 
 impl Game {
-    pub fn interpret_response(&mut self) {
-        let message = self.poll_server_messages();
-        if message.is_empty() {
-            return;
-        }
-        println!("recu: {}", message);
-        if let Some(rest) = message.strip_prefix("EVT UPDATE room=") {
-            let room: serde_json::Value = match serde_json::from_str(rest) {
-                Ok(room) => room,
-                Err(error) => {
-                    eprintln!("JSON invalide : {error}");
-                    return;
-                }
-            };
-            self.interpret_look(&room);
-        }
-        if let Some(rest) = message.strip_prefix("OK group=") {
-            let text = format!("[GROUP] You are now in group {}", rest);
-            self.chats.push((text, Instant::now()));
-        }
-        if let Some(rest) = message.strip_prefix("OK") {
-            let room: serde_json::Value = match serde_json::from_str(rest) {
-                Ok(room) => room,
-                Err(error) => {
-                    eprintln!("JSON invalide : {error}");
-                    return;
-                }
-            };
-            self.interpret_talk(&room);
-        }
-        if let Some(rest) = message.strip_prefix("EVT UPDATE inventory=") {
-            let room: serde_json::Value = match serde_json::from_str(rest) {
-                Ok(room) => room,
-                Err(error) => {
-                    eprintln!("JSON invalide : {error}");
-                    return;
-                }
-            };
-            self.interpret_inventory(&room);
-        }
-        if let Some(rest) = message.strip_prefix("EVT UPDATE QUESTS quests=") {
-            let room: serde_json::Value = match serde_json::from_str(rest) {
-                Ok(room) => room,
-                Err(error) => {
-                    eprintln!("JSON invalide : {error}");
-                    return;
-                }
-            };
-            self.interpret_quests(&room);
-        }
-        if let Some(rest) = message.strip_prefix("EVT ") {
-            if let Some(rest) = rest.strip_prefix("GROUP INVITE ") {
-                let player = rest.trim();
-                let text = format!(
-                    "[GROUP] {} invited you to his group. '/JOIN {}' to join his group",
-                    player, player
-                );
-                self.chats.push((text, Instant::now()));
-                return;
-            }
-            let (scope, rest) = if let Some(rest) = rest.strip_prefix("ROOM CHAT ") {
-                ("ROOM", rest)
-            } else if let Some(rest) = rest.strip_prefix("GLOBAL CHAT ") {
-                ("GLOBAL", rest)
-            } else if let Some(rest) = rest.strip_prefix("GROUP CHAT ") {
-                ("GROUP", rest)
-            } else {
-                return;
-            };
-
-            if let Some((player, message)) = rest.split_once(' ') {
-                let text = format!("[{}] {}: {}", scope, player, message);
-                self.chats.push((text, Instant::now()));
-            }
-        }
-    }
+    // pub fn interpret_response(&mut self) {
+    //     let message = self.poll_server_messages();
+    //     if message.is_empty() {
+    //         return;
+    //     }
+    //     self.handle_server_line(message);
+    // }
 
     pub fn interpret_quests(&mut self, update: &serde_json::Value) {
         let quest_update: QuestsView = match serde_json::from_value(update.clone()) {
@@ -323,3 +258,81 @@ impl Game {
         return "".to_string();
     }
 }
+
+// impl Game {
+//     pub fn interpret_response(&mut self) {
+//         let message = self.poll_server_messages();
+//         if message.is_empty() {
+//             return;
+//         }
+//         println!("recu: {}", message);
+// if let Some(rest) = message.strip_prefix("EVT UPDATE room=") {
+//     let room: serde_json::Value = match serde_json::from_str(rest) {
+//         Ok(room) => room,
+//         Err(error) => {
+//             eprintln!("JSON invalide : {error}");
+//             return;
+//         }
+//     };
+//     self.interpret_look(&room);
+// }
+// if let Some(rest) = message.strip_prefix("OK group=") {
+//     let text = format!("[GROUP] You are now in group {}", rest);
+//     self.chats.push((text, Instant::now()));
+// }
+// if let Some(rest) = message.strip_prefix("OK") {
+//     let room: serde_json::Value = match serde_json::from_str(rest) {
+//         Ok(room) => room,
+//         Err(error) => {
+//             eprintln!("JSON invalide : {error}");
+//             return;
+//         }
+//     };
+//     self.interpret_talk(&room);
+// }
+// if let Some(rest) = message.strip_prefix("EVT UPDATE inventory=") {
+//     let room: serde_json::Value = match serde_json::from_str(rest) {
+//         Ok(room) => room,
+//         Err(error) => {
+//             eprintln!("JSON invalide : {error}");
+//             return;
+//         }
+//     };
+//     self.interpret_inventory(&room);
+// }
+// if let Some(rest) = message.strip_prefix("EVT UPDATE QUESTS quests=") {
+//     let room: serde_json::Value = match serde_json::from_str(rest) {
+//         Ok(room) => room,
+//         Err(error) => {
+//             eprintln!("JSON invalide : {error}");
+//             return;
+//         }
+//     };
+//     self.interpret_quests(&room);
+// }
+// if let Some(rest) = message.strip_prefix("EVT ") {
+//     if let Some(rest) = rest.strip_prefix("GROUP INVITE ") {
+//         let player = rest.trim();
+//         let text = format!(
+//             "[GROUP] {} invited you to his group. '/JOIN {}' to join his group",
+//             player, player
+//         );
+//         self.chats.push((text, Instant::now()));
+//         return;
+//     }
+//     let (scope, rest) = if let Some(rest) = rest.strip_prefix("ROOM CHAT ") {
+//         ("ROOM", rest)
+//     } else if let Some(rest) = rest.strip_prefix("GLOBAL CHAT ") {
+//         ("GLOBAL", rest)
+//     } else if let Some(rest) = rest.strip_prefix("GROUP CHAT ") {
+//         ("GROUP", rest)
+//     } else {
+//         return;
+//     };
+
+//     if let Some((player, message)) = rest.split_once(' ') {
+//         let text = format!("[{}] {}: {}", scope, player, message);
+//         self.chats.push((text, Instant::now()));
+//     }
+// }
+// }
