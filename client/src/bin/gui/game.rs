@@ -27,7 +27,8 @@ pub struct Game {
     pub tile_height: f32,
     pub writer: TcpStream,
     pub event_box: Option<Receiver<String>>,
-    pub npcs_names: Vec<String>, // DEBUG PURPOSE
+    pub npcs: Vec<String>, // DEBUG PURPOSE
+    pub players: Vec<(String, (f32, f32))>,
     pub items: Vec<ItemView>,
     pub display_quests: bool,
 }
@@ -39,19 +40,16 @@ impl ServerListener for Game {
 
     fn handle_server_line(&mut self, line: String) {
         match ServerMessage::from_response(&line) {
-            Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
-                println!("ROOM = {:#?}", Some(room));
-                // self.interpret_room()
-            }
+            Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => self.interpret_room(room),
             Some(ServerMessage::Event(ServerEvent::UpdateInventory(event))) => {
-                println!("INVENTORY = {:#?}", Some(event.inventory_view))
+                self.interpret_inventory(event);
             }
             Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
-                println!("EVENT = {:#?}", Some(event.quests));
+                self.interpret_quests(event);
             }
             // TODO voir pour mettre un event qui met a jour fight
             Some(message) => {
-                println!("MESSAGE {:#?}", message);
+                self.interpret_message(message);
             }
             _ => println!("ERR ??"),
         }
@@ -65,19 +63,19 @@ impl Game {
         }
 
         let asset = match name.as_str() {
-            "\"old_man\"" => Characters::PnjOldMan,
-            "\"merchant\"" => Characters::PnjHoodCharacter,
-            "\"priest\"" => Characters::PnjPriest,
-            "\"skull\"" => Characters::PnjBlueSkull,
-            "\"death\"" => Characters::PnjSquelettonSickle,
-            "\"zombie\"" => Characters::PnjZombie,
-            "\"cat\"" => Characters::PnjCat,
-            "\"knight\"" => Characters::PnjKnightStick,
-            "\"orc\"" => Characters::PnjOrc,
-            "\"prisoner\"" => Characters::PnjPrisoner,
-            "\"rock\"" => Characters::PnjRockHitter,
-            "\"vampire\"" => Characters::PnjVampire,
-            "\"nacked_man\"" => Characters::PnjNackedGuy,
+            "old_man" => Characters::PnjOldMan,
+            "merchant" => Characters::PnjHoodCharacter,
+            "priest" => Characters::PnjPriest,
+            "skull" => Characters::PnjBlueSkull,
+            "death" => Characters::PnjSquelettonSickle,
+            "zombie" => Characters::PnjZombie,
+            "cat" => Characters::PnjCat,
+            "knight" => Characters::PnjKnightStick,
+            "orc" => Characters::PnjOrc,
+            "prisoner" => Characters::PnjPrisoner,
+            "rock" => Characters::PnjRockHitter,
+            "vampire" => Characters::PnjVampire,
+            "nacked_man" => Characters::PnjNackedGuy,
             _ => Characters::PnjHoodCharacter,
         };
 
@@ -162,7 +160,8 @@ impl Game {
             tile_height,
             writer,
             event_box,
-            npcs_names: vec![],
+            npcs: vec![],
+            players: vec![],
             items: vec![],
             display_quests: false,
         }
@@ -189,7 +188,7 @@ impl Game {
             false,
             hp,
             hp_max,
-            "Somewhere".to_string(),
+            player_state.location,
             player_state.inventory,
             player_state.is_fighting,
         );
@@ -206,7 +205,7 @@ impl Game {
 
     pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
         loop {
-            for name in self.npcs_names.clone() {
+            for name in self.npcs.clone() {
                 self.add_entity(name).await;
             }
             self.handle_all_server_lines();
