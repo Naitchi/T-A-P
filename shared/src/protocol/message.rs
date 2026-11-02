@@ -55,35 +55,4 @@ impl ServerMessage {
             },
         }
     }
-
-    pub fn to_message_gui(&self) -> Option<String> {
-        match self {
-            ServerMessage::Response(text) => Some(Self::response_message_gui(text)),
-            ServerMessage::Event(event) => event.to_message(),
-            ServerMessage::Err(error) => Some(error.to_message().to_string()),
-        }
-    }
-
-    fn response_message_gui(text: &str) -> String {
-        match text.split_once('=') {
-            Some(("room", _)) => "You moved to the room".to_string(),
-            Some(("taken", _)) => "Item taken.".to_string(),
-            Some(("dropped", _)) => "Item dropped.".to_string(),
-            Some(("players", count)) => {
-                format!("{} players connected.", count)
-            }
-            Some(("group", name)) => format!("You are in {}'s group.", name),
-            _ => match text {
-                "connected" => "You are connected.".to_string(),
-                _ => {
-                    // TODO faire pareil avec une hashmap pour le status quand il sera bon
-                    if let Ok([npc, message]) = serde_json::from_str::<[String; 2]>(text) {
-                        return format!("{npc}: {message}");
-                    } else {
-                        return "".to_string();
-                    }
-                }
-            },
-        }
-    }
 }
