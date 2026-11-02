@@ -1,12 +1,12 @@
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
-
 use super::struct_player::Entity;
 use super::struct_world_config::{Item, Quest, WorldConfig};
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::result::Result;
+use rand::Rng;
 
 type FnCmdResult =
     fn(
@@ -40,10 +40,24 @@ impl WorldData {
         }
         let items = world_config.items.clone();
         let groups_state = HashMap::new();
-        for (pnj_type, pnj_infos) in world_config.npcs.iter() {
+        let mut rng = rand::thread_rng();
+        let mut generated_coord: HashSet<(i32, i32)> = HashSet::new();
+        while generated_coord.len() < world_config.npcs.iter().len() {
+            let x: i32 = rng.gen_range(110..=440);
+            let y: i32 = rng.gen_range(110..=440);
+            generated_coord.insert((x, y));
+        }
+        let coords_f32: Vec<(f32, f32)> = generated_coord
+        .iter()
+        .map(|&(x, y)| {
+            (x as f32 / 100.0, y as f32 / 100.0)
+        })
+        .collect();
+        for ((pnj_type, pnj_infos), coord) in world_config.npcs.iter().zip(coords_f32) {
+
             let mut pnj_entity = Entity::nouvelle(
                 pnj_infos.name.clone(),
-                (0.0, 0.0),
+                coord,
                 false,
                 pnj_infos.stats.hp,
                 "pnj".to_string(),
@@ -112,6 +126,16 @@ impl WorldData {
             .collect();
         return lst_players;
     }
+
+    // pub fn get_room_pnj(&self, room_name: &str) -> Vec<String> {
+    //     let lst_pnj = self
+    //         .pnj_state
+    //         .iter()
+    //         .filter(|(_, v)| v.get_location() == room_name)
+    //         .map(|(key, _)| key.to_string())
+    //         .collect();
+    //     return lst_pnj;
+    // }
 
     pub fn add_player(&mut self, to_add: Entity) {
         if !self
