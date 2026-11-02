@@ -45,8 +45,12 @@ impl Game {
     }
 
     pub fn interpret_message(&mut self, message: ServerMessage) {
-        println!("ICI {:#?}", message);
-        println!("{:#?}", message.to_message());
+        let Some(interaction) = message.to_message_gui() else {
+            return;
+        };
+        if !interaction.is_empty() {
+            self.chats.push((interaction, Instant::now()))
+        }
     }
 
     pub fn interpret_room(&mut self, room: Room) {
