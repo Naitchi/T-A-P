@@ -1,29 +1,29 @@
 // use std::fs::read;
 use std::io::{BufRead, BufReader, Error, Write};
-use std::result::Result;
 use std::net::{TcpListener, TcpStream};
+use std::result::Result;
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::sync::mpsc;
 
 // use serde::de::value::Error;
 
-use shared::protocol::{CommandResult, CommandValue, ServerEvent};
 use crate::game::config_loader::load_world_config;
 use crate::game::struct_world_config::WorldConfig;
-use crate::game::struct_world_data::{WorldData};
-use crate::network::struct_client_connections::{ClientConnections};
+use crate::game::struct_world_data::WorldData;
+use crate::network::struct_client_connections::ClientConnections;
+use crate::protocol::decoder::decode;
 use crate::protocol::encoder::encode_result;
 use crate::protocol::struct_commands::CommandType;
-use crate::protocol::decoder::{decode};
+use shared::protocol::{CommandResult, CommandValue, ServerEvent};
 
 pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     let world_config: WorldConfig = load_world_config()?;
-    let world_data:Arc<Mutex<WorldData>> = Arc::new(Mutex::new(WorldData::new(world_config)));
+    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(WorldData::new(world_config)));
     println!("Server started");
 
     // plus tard mettre l'adress dans un .env pour la modifier
-    let listener = TcpListener::bind("0.0.0.0:4242")?;
+    let listener = TcpListener::bind("0.0.0.0:4241")?;
     // let file = File::create("logs.json");
     // let logs = Vect::new();
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));
@@ -47,7 +47,11 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, client_connections: Arc<Mutex<ClientConnections>>) -> std::io::Result<()> {
+pub fn handle_connection(
+    stream: TcpStream,
+    world_data: Arc<Mutex<WorldData>>,
+    client_connections: Arc<Mutex<ClientConnections>>,
+) -> std::io::Result<()> {
     let address = stream.peer_addr()?;
     println!("Client connected: {:?}", address);
     // transmitter and receiver
@@ -65,9 +69,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         }
     });
     tx.send("OK hello proto=1\n".to_string())
-        .map_err(|error| {
-            std::io::Error::other(error.to_string())
-        })?;
+        .map_err(|error| std::io::Error::other(error.to_string()))?;
     let reader_stream = stream.try_clone()?;
     let reader = BufReader::new(reader_stream);
     let mut username: String = "".to_string();
@@ -88,35 +90,34 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
         if username != "" {
             command.username = username.clone();
         }
-        if !(command.command_type == CommandType::Connect)
-            && !is_connect {
-                let _ = tx.send(format!("Connect before use cmd {:#?}\n", command.command_type));
-                continue;
-            }
-        if command.command_type == CommandType::Connect
-            && is_connect {
-                // let result = CommandResult::Err(format!("You are already connected as {:#?}", username));
-                let result = 
-                CommandValue::GameError(
-                        "ERR 902 ALREADY_CONNECTED\n".to_string());
-                let connections = client_connections
+        if !(command.command_type == CommandType::Connect) && !is_connect {
+            let _ = tx.send(format!(
+                "Connect before use cmd {:#?}\n",
+                command.command_type
+            ));
+            continue;
+        }
+        if command.command_type == CommandType::Connect && is_connect {
+            // let result = CommandResult::Err(format!("You are already connected as {:#?}", username));
+            let result = CommandValue::GameError("ERR 902 ALREADY_CONNECTED\n".to_string());
+            let connections = client_connections
                 .lock()
                 .map_err(|_| Error::other("Error mutex connections"))?;
-                let _ = connections.send_cmd_result(&username.clone(), result);
-                continue;
-            }
+            let _ = connections.send_cmd_result(&username.clone(), result);
+            continue;
+        }
 
         let result: Result<(CommandResult, Option<Vec<ServerEvent>>), String> = {
-            let mut world = world_data.lock().map_err(|_| {
-                std::io::Error::other("Error mutex world")
-            })?;
+            let mut world = world_data
+                .lock()
+                .map_err(|_| std::io::Error::other("Error mutex world"))?;
             world.handle_command(&mut command)
         };
-// handle result event .rs
+        // handle result event .rs
         let (cmd_result, event_result) = match result {
             Ok((cmd_result, event_result)) => (cmd_result, event_result),
             Err(err) => {
-                println!("{}",err);
+                println!("{}", err);
                 continue;
             }
         };
@@ -126,22 +127,28 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
             if [CommandType::Connect, CommandType::Quit].contains(&command.command_type) {
                 if matches!(cmd_result, CommandResult::Ok(_)) {
                     let mut connection = client_connections
-                    .lock()
-                    .map_err(|_| Error::other("Error mutex connection".to_string()))?;
-                    let _ = connection.handle_connect_quit(command.clone(), &mut is_connect, tx.clone(), &mut username, &mut quit);
+                        .lock()
+                        .map_err(|_| Error::other("Error mutex connection".to_string()))?;
+                    let _ = connection.handle_connect_quit(
+                        command.clone(),
+                        &mut is_connect,
+                        tx.clone(),
+                        &mut username,
+                        &mut quit,
+                    );
                 }
             }
         }
 
         // TODO refactor handles cmd result and event result ?
-        // handle cmd result 
+        // handle cmd result
         match cmd_result {
             CommandResult::Ok(cmd_value) => {
                 let message = encode_result(cmd_value);
                 match message {
                     Ok(to_send) => {
                         let _ = tx.send(to_send);
-                    },
+                    }
                     Err(error) => {
                         println!("{}", error);
                         continue;
@@ -153,20 +160,21 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 continue;
             }
         }
-        // handle event result 
+        // handle event result
         // TODO recup un Vec<ServerEvent> au lien d'un seul ServerEvent et
         // boucler dessus pour recupere un Vec<HashMap<String, String>> pour send tous les event result
         // car certaine action genere plusieur event ex: Move => EventMooveRoom + EventUpdateRoom
         if let Some(events) = event_result {
-            let world = world_data.lock().map_err(|_| {
-                std::io::Error::other("Error mutex world")})?; 
+            let world = world_data
+                .lock()
+                .map_err(|_| std::io::Error::other("Error mutex world"))?;
             for event in events {
                 let message = world.encode_event(event);
                 match message {
                     Ok(dict_messages) => {
                         let connections = client_connections
-                        .lock()
-                        .map_err(|_| Error::other("Error mutex connections"))?;
+                            .lock()
+                            .map_err(|_| Error::other("Error mutex connections"))?;
                         for (player, message) in dict_messages.iter() {
                             let _ = connections.send_event_result(player, message.to_string());
                         }
@@ -178,7 +186,7 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
                 }
             }
         }
-// end handle result event .rs
+        // end handle result event .rs
 
         if quit {
             break;
@@ -188,4 +196,3 @@ pub fn handle_connection(stream: TcpStream, world_data: Arc<Mutex<WorldData>>, c
 
     Ok(())
 }
-
