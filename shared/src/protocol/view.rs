@@ -9,11 +9,10 @@ pub struct Room {
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,
-    // pub players: Vec<String>,
     pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
+    pub pnj_coord: Vec<(String, (f32, f32))>, //pnj_name, coord
     pub items: Vec<ItemView>,
     pub npcs: Vec<String>,
-    // pub seed: Vec<String>,
     pub walls: Vec<Vec<Vec<Tile>>>
 }
 
@@ -40,10 +39,13 @@ impl Room {
             } else {
                 String::new()
             },
-            if self.players.len() > 0 {
+            if self.players_coord.len() > 0 {
+                let lst_player: Vec<String> = self.players_coord
+                .iter()
+                .map(|p_coord|p_coord.0.clone()).collect();
                 format!(
                     "\nThere are also players: {}.",
-                    self.players.join(", ")
+                    lst_player.join(", ")
                 ) // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
             } else {
                 String::new()
