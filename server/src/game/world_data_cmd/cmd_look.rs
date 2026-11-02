@@ -87,10 +87,15 @@ impl WorldData {
             }
             let walls = fill_walls(&location.seed);
             let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
+            let mut pnj_coord: Vec<(String, (f32, f32))> = Vec::new();
             let players_name = self.get_room_players(&room_name);
             for name in players_name {
                 let entity_player = self.get_entity(&name)?;
                 players_coord.push((name.clone(), entity_player.get_coord()));
+            }
+            for name in lst_npcs.clone() {
+                let entity_pnj = self.get_entity(&name)?;
+                pnj_coord.push((name.clone(), entity_pnj.get_coord()));
             }
             let room = Room {
                 id: id_room,
@@ -98,6 +103,7 @@ impl WorldData {
                 description: location.description.clone(),
                 exits,
                 players_coord: players_coord,
+                pnj_coord: pnj_coord,
                 items: items_view,
                 npcs: lst_npcs,
                 walls: walls,

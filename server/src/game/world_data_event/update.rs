@@ -31,6 +31,13 @@ impl WorldData {
             let coord = entity_player.get_coord();
             players_coord.push((name.clone(), coord));
         }
+        let mut pnj_coord: Vec<(String, (f32, f32))> = Vec::new();
+        for name in lst_npcs.clone() {
+            let entity_pnj = self
+            .get_entity(&name)?;
+            let coord = entity_pnj.get_coord();
+            pnj_coord.push((name.clone(), coord));
+        }
         let walls = fill_walls(&location.seed);
         let room = Room {
             id:room_id.to_string(),
@@ -38,6 +45,7 @@ impl WorldData {
             description: location.description.clone(),
             exits: location.exits.clone(),
             players_coord: players_coord,
+            pnj_coord: pnj_coord,
             items: items_view,
             npcs: lst_npcs,
             walls: walls
