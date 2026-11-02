@@ -1,3 +1,4 @@
+
 use super::{InventoryView, QuestsView, Room};
 use serde::Serialize;
 
@@ -29,7 +30,7 @@ pub struct ChatMessage {
     pub message: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 pub struct GroupInvite {
     pub group_name: String,
     pub from_name: String,
@@ -59,11 +60,19 @@ pub struct UpdateInventory {
     pub inventory_view: InventoryView,
 }
 
+
+// #[derive(Debug, Serialize)]
+// pub struct PlayerQuit {
+//     pub players: Vec<String>,
+//     pub 
+// }
+
 #[derive(Debug, Serialize)]
 pub enum ServerEvent {
     RoomEnter(PlayerMoveRoom),
     RoomLeave(PlayerMoveRoom),
     GroupInvite(GroupInvite),
+    GroupInvited(GroupInvite),
     GroupLeave(GroupLeave),
     GroupJoin(GroupJoin),
     GroupNewLeader(GroupUpdateLeader),
@@ -73,6 +82,7 @@ pub enum ServerEvent {
     InitFight(PlayerInitFight),
     JoinFight(PlayerJoinFight),
     UpdateQuests(QuestsView),
+    // Disconnected(PlayerQuit)
 }
 
 impl ServerEvent {
@@ -208,6 +218,9 @@ impl ServerEvent {
             ServerEvent::GroupInvite(event) => {
                 Ok(format!("EVT GROUP INVITE {}", event.group_name))
             }
+            ServerEvent::GroupInvited(event) => {
+                Ok(format!("EVT GROUP INVITED {}", event.to_name))
+            }
             ServerEvent::GroupJoin(event) => {
                 Ok(format!("EVT GROUP JOIN {}", event.player_name))
             }
@@ -235,6 +248,9 @@ impl ServerEvent {
                 "EVT UPDATE quests={}",
                 serde_json::to_string(event)?
             )),
+            // ServerEvent::Disconnected(event) => {
+            //     let players_name = self.
+            // }
         }
     }
 }

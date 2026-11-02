@@ -1,4 +1,5 @@
 
+
 #[derive(Debug, PartialEq, Clone, Eq, Hash)]
 pub enum CommandType {
     Connect,
@@ -16,6 +17,7 @@ pub enum CommandType {
     Who,
     Group,
     Quit,
+    InfoDisplay,
 }
 
 #[derive(Clone)]

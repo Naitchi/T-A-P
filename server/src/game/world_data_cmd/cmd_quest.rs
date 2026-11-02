@@ -23,8 +23,8 @@ impl WorldData {
         if !location.spawns.iter().any(|pnj| pnj.npc_type == pnj_id) {
             return Err(ProtocolError::NpcNotFound);
         }
-        let (quest, quest_id) = &self.get_pnj_quest(pnj_id.clone())?;
-        let quest_description = quest.description.clone();
+        let (quest, _) = &self.get_pnj_quest(pnj_id.clone())?;
+        // let quest_description = quest.description.clone();
         let result = self
             .players_state
             .get_mut(&command.username)

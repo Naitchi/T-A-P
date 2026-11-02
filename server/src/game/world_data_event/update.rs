@@ -1,5 +1,7 @@
+
 use crate::game::{struct_world_data::WorldData, trait_view::View};
 use shared::protocol::{ProtocolError, Room, ServerEvent, UpdateInventory};
+use crate::utils::utiles_assets::fill_walls;
 
 impl WorldData {
     pub fn update_room(&self, room_id: &str) -> Result<ServerEvent, ProtocolError> {
@@ -22,15 +24,23 @@ impl WorldData {
             .get(&i).ok_or(ProtocolError::internal(&format!("Err item not found by key {}", i)))?;
             items_view.push(item.get_view());
         }
+        let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
+        for name in lst_player {
+            let entity_player = self
+            .get_entity(&name)?;
+            let coord = entity_player.get_coord();
+            players_coord.push((name.clone(), coord));
+        }
+        let walls = fill_walls(&location.seed);
         let room = Room {
             id:room_id.to_string(),
             name: room_name,
             description: location.description.clone(),
             exits: location.exits.clone(),
-            players: lst_player,
+            players_coord: players_coord,
             items: items_view,
             npcs: lst_npcs,
-            seed: location.seed.clone()
+            walls: walls
         };
         let event = ServerEvent::UpdateRoom(room);
         return Ok(event)
@@ -46,6 +56,4 @@ impl WorldData {
         let event = ServerEvent::UpdateInventory(update_inv);
         Ok(event)
     }
-
-    
 }

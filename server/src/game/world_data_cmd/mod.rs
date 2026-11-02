@@ -12,4 +12,5 @@ mod cmd_quit;
 mod cmd_status;
 mod cmd_take;
 mod cmd_talk;
+mod cmd_info_display;
 mod cmd_who;

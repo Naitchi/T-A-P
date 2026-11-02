@@ -1,6 +1,7 @@
 use super::super::struct_world_data::WorldData;
 use crate::game::trait_view::View;
 use crate::protocol::struct_commands::Command;
+use crate::utils::utiles_assets::fill_walls;
 use shared::protocol::Room;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use std::collections::HashMap;
@@ -48,12 +49,12 @@ impl WorldData {
                 .clone()
                 .unwrap();
 
-            let lst_players = self
-                .players_state
-                .iter()
-                .filter(|(_, player)| player.get_location() == room_name)
-                .map(|(name, _)| name.clone())
-                .collect();
+            // let lst_players = self
+            //     .players_state
+            //     .iter()
+            //     .filter(|(_, player)| player.get_location() == room_name)
+            //     .map(|(name, _)| name.clone())
+            //     .collect();
             let mut lst_npcs: Vec<String> = Vec::new();
             for spawn_config in location.spawns.iter() {
                 // let npc: String = spawn_config.npc_type.clone();
@@ -84,15 +85,22 @@ impl WorldData {
                     ))?;
                 items_view.push(item.get_view());
             }
+            let walls = fill_walls(&location.seed);
+            let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
+            let players_name = self.get_room_players(&room_name);
+            for name in players_name {
+                let entity_player = self.get_entity(&name)?;
+                players_coord.push((name.clone(), entity_player.get_coord()));
+            }
             let room = Room {
                 id: id_room,
                 name: room_name,
                 description: location.description.clone(),
                 exits,
-                players: lst_players,
+                players_coord: players_coord,
                 items: items_view,
                 npcs: lst_npcs,
-                seed: location.seed.clone(),
+                walls: walls,
             };
             return Ok((CommandValue::LookValue(room), None));
         } else {
