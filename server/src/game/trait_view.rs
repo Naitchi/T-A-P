@@ -1,6 +1,8 @@
+use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_player::Entity;
 use crate::game::struct_world_config::{Inventory, Item, Quest};
 use shared::protocol::{EntityView, InventoryView, ItemView, QuestView};
+use shared::struct_fight::Fight;
 
 pub trait View {
     type StructView;

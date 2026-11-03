@@ -212,6 +212,30 @@ impl WorldData {
             .map(|fight| fight.id())
     }
 
+    pub fn get_player_in_fight(
+        &self,
+        fight_id: &str
+    ) -> Result<Vec<String>, ProtocolError> {
+        let fight = self
+        .fights_state
+        .get(fight_id)
+        .ok_or(ProtocolError::internal("Err fight unknown\n"))?;
+        let members = fight.members();
+        println!("print debug mumbers() {:#?}", members);
+        let players_name: Vec<String> = self
+        .players_state
+        .keys()
+        .cloned()
+        .collect();
+        let mut players_in_fight: Vec<String> = Vec::new();
+        for m in members {
+            if players_name.contains(&m) {
+                players_in_fight.push(m.clone());
+            }
+        }
+        Ok(players_in_fight)
+    }
+
     pub fn get_pnj_quest(
         &self,
         pnj_id: String,

@@ -49,6 +49,10 @@ impl FightPrivate {
         &self.status
     }
 
+    pub fn turn_nb(&self) -> &u32 {
+        &self.turn_nb
+    }
+
     pub fn is_over(&self) -> bool {
         self.status == Status::REDWIN || self.status == Status::BLUEWIN
     }
