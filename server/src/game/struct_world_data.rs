@@ -108,14 +108,24 @@ impl WorldData {
         dict
     }
 
-    // pub fn get_player_room_name(&self, player_name: &str) -> Result<String, String> {
-    //     let player = self
-    //     .players_state
-    //     .get(player_name)
-    //     .ok_or("Err player name unknown\n".to_string())?;
-    //     let room_name = player.get_location();
-    //     Ok(room_name)
-    // }
+    pub fn get_players_fight(&self, room_name: &str) -> Result<Vec<String>, ProtocolError> {
+        let mut players_in_fight: Vec<String> = Vec::new();
+        let lst_fight: Vec<&FightPrivate> = self
+        .fights_state
+        .values()
+        .filter(|f| f.room() == room_name)
+        .collect();
+        for f in lst_fight {
+            let players = self.get_player_in_fight(&f.id())?;
+            players_in_fight = players_in_fight
+            .into_iter()
+            .chain(players)
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect();
+        }
+        Ok(players_in_fight)
+    }
 
     pub fn get_room_players(&self, room_name: &str) -> Vec<String> {
         let lst_players = self

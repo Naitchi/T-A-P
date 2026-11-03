@@ -97,6 +97,7 @@ impl WorldData {
                 let entity_pnj = self.get_entity(&name)?;
                 pnj_coord.push((name.clone(), entity_pnj.get_coord()));
             }
+            let players_fight = self.get_players_fight(&room_name)?;
             let room = Room {
                 id: id_room,
                 name: room_name,
@@ -107,6 +108,7 @@ impl WorldData {
                 items: items_view,
                 npcs: lst_npcs,
                 walls: walls,
+                players_in_fight: players_fight
             };
             return Ok((CommandValue::LookValue(room), None));
         } else {

@@ -323,7 +323,8 @@ impl WorldData {
         if self.fight_id_of(npc_id).is_some() {
             return Err(ProtocolError::NpcAlreadyInFight);
         }
-        let mut fight = FightPrivate::new_fight();
+        let entity_player = self.get_entity(player_name)?;
+        let mut fight = FightPrivate::new_fight(entity_player.get_location());
         fight.add_in_team(player_name, Team::Red)?;
         fight.add_in_team(npc_id, Team::Blue)?;
         self.get_entity_mut(player_name)?.set_fighting(true);

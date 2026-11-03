@@ -4,6 +4,7 @@ use shared::protocol::{ProtocolError, Room, ServerEvent, UpdateInventory};
 use shared::struct_fight::Fight;
 use crate::utils::utiles_assets::fill_walls;
 
+
 impl WorldData {
     pub fn update_fight(&self, fight_id: &str) -> Result<ServerEvent, ProtocolError> {
         println!("test print fightstates = {:#?}", self.fights_state);
@@ -63,6 +64,7 @@ impl WorldData {
             pnj_coord.push((name.clone(), coord));
         }
         let walls = fill_walls(&location.seed);
+        let players_in_fight = self.get_players_fight(&room_name)?;
         let room = Room {
             id:room_id.to_string(),
             name: room_name,
@@ -72,7 +74,8 @@ impl WorldData {
             pnj_coord: pnj_coord,
             items: items_view,
             npcs: lst_npcs,
-            walls: walls
+            walls: walls,
+            players_in_fight: players_in_fight
         };
         let event = ServerEvent::UpdateRoom(room);
         return Ok(event)
