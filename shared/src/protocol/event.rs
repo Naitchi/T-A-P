@@ -1,4 +1,5 @@
 use super::{InventoryView, QuestsView, Room};
+use super::super::struct_fight::Fight;
 use serde::Serialize;
 
 // Événement qui peut être envoyé par le server
@@ -79,6 +80,7 @@ pub enum ServerEvent {
     Chat(ChatMessage),
     InitFight(PlayerInitFight),
     JoinFight(PlayerJoinFight),
+    UpdateFight(Fight),
     UpdateQuests(QuestsView),
     // Disconnected(PlayerQuit)
 }
@@ -214,6 +216,10 @@ impl ServerEvent {
                 "EVT UPDATE quests={}",
                 serde_json::to_string(event)?
             )),
+            ServerEvent::UpdateFight(event) => Ok(format!(
+                "EVT UPDATE fight={}",
+                serde_json::to_string(event)?
+            ))
             // ServerEvent::Disconnected(event) => {
             //     let players_name = self.
             // }

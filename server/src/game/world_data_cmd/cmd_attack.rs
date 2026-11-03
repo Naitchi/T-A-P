@@ -21,25 +21,33 @@ impl WorldData {
         if command.parameters.is_empty() || command.parameters.len() > 2 {
             return Err(ProtocolError::InvalidArguments);
         }
-        match command.parameters[0].as_str() {
+        let mut result: (CommandValue, Option<Vec<ServerEvent>>) = match command.parameters[0].as_str() {
             "JOIN" => self.cmd_attack_join(command),
             "READY" => self.cmd_attack_ready(command, true),
             "UNREADY" => self.cmd_attack_ready(command, false),
             "FLEE" => self.cmd_attack_flee(command),
             // "TARGET" => self.cmd_attack_npc(command),
             _ => self.cmd_attack_npc(command),
+        }?;
+        if let Some(events) = result.1.as_mut() {
+            let f_id = self
+            .fight_id_of(&command.username)
+            .ok_or(ProtocolError::internal("Err ffight unknown"))?;
+            let event = self.update_fight(&f_id)?;
+            events.push(event);
         }
+        else {
+            let mut events = Vec::new();
+            let f_id = self
+            .fight_id_of(&command.username)
+            .ok_or(ProtocolError::internal("Err ffight unknown"))?;
+            let event = self.update_fight(&f_id)?;
+            events.push(event);
+            result.1 = Some(events);
+        };
+        Ok(result)
+        
     }
-
-    // fn cmd_attack_init(&mut self, command: &Command) -> Result<(CommandValue, Option<Vec<ServerEvent>>), String> {
-    //     if command.parameters.len() != 1 {
-    //         return Err("Invalid argument for command ATTACK".to_string());
-    //     }
-    //     let player_name = command.username.clone();
-    //     let npc_id = command.parameters[0].clone();
-    //     self.check_can_attack(&player_name, &npc_id)?;
-
-    // }
 
     fn cmd_attack_npc(
         &mut self,
@@ -61,9 +69,10 @@ impl WorldData {
             ),
             None => (self.new_fight_against(&player_name, &npc_id)?, true),
         };
+        // let fight_id = fight.id();
+        let mut events: Vec<ServerEvent> = Vec::new();
         if just_created {
             // TODO
-            let mut events: Vec<ServerEvent> = Vec::new();
             let entity_player = self.get_entity(&player_name)?;
             let entity_target = self.get_entity(&npc_id)?;
             let room_name = &entity_player.get_location();
@@ -85,9 +94,9 @@ impl WorldData {
                 player_name: entity_player.get_name(),
                 players_in_room: players_in_room,
             };
+            self.store_or_finish(fight);
             let event = ServerEvent::InitFight(player_init_fight);
             events.push(event);
-            self.store_or_finish(fight);
             return Ok((CommandValue::AttackValue(result), Some(events)));
         }
         let in_group = self
@@ -314,12 +323,12 @@ impl WorldData {
         if self.fight_id_of(npc_id).is_some() {
             return Err(ProtocolError::NpcAlreadyInFight);
         }
-        let mut fight = FightPrivate::new_fight();
+        let entity_player = self.get_entity(player_name)?;
+        let mut fight = FightPrivate::new_fight(entity_player.get_location());
         fight.add_in_team(player_name, Team::Red)?;
         fight.add_in_team(npc_id, Team::Blue)?;
         self.get_entity_mut(player_name)?.set_fighting(true);
         self.get_entity_mut(npc_id)?.set_fighting(true);
-        println!("{:#?}", fight);
         Ok(fight)
     }
 
@@ -361,10 +370,6 @@ impl WorldData {
         fight.set_next_player_turn();
         fight.check_end();
         self.play_npc_turns(fight)?;
-        // TODO EVT
-        // Renvoyer cmd_result pour le joueur qui a executé la command avec ses info a lui update
-        //  ex: utilisation d'un consommable donc -1 quantity
-        // Renvoyer evt_result pour tous les joueurs avec l'update du fight
         Ok((self.attack_answer(fight, player_name, npc_id, damage), None))
     }
 
