@@ -16,10 +16,12 @@ impl WorldData {
             .get(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?
             .get_location_id();
-        let location =
-            self.world_config.world.locations.get(&location_id).ok_or(
-                ProtocolError::internal("Error player location unknown."),
-            )?;
+        let location = self
+            .world_config
+            .world
+            .locations
+            .get(&location_id)
+            .ok_or(ProtocolError::internal("Error player location unknown."))?;
         if !location.spawns.iter().any(|pnj| pnj.npc_type == pnj_id) {
             return Err(ProtocolError::NpcNotFound);
         }

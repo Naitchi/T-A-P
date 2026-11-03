@@ -24,9 +24,7 @@ impl ServerMessage {
 
     pub fn to_message(&self) -> Option<String> {
         match self {
-            ServerMessage::Response(text) => {
-                Some(Self::response_message(text))
-            }
+            ServerMessage::Response(text) => Some(Self::response_message(text)),
             ServerMessage::Event(event) => event.to_message(),
             ServerMessage::Err(error) => Some(error.to_message().to_string()),
         }
@@ -45,9 +43,7 @@ impl ServerMessage {
                 "connected" => "You are connected.".to_string(),
                 _ => {
                     // TODO faire pareil avec une hashmap pour le status quand il sera bon
-                    if let Ok([npc, message]) =
-                        serde_json::from_str::<[String; 2]>(text)
-                    {
+                    if let Ok([npc, message]) = serde_json::from_str::<[String; 2]>(text) {
                         return format!("{npc}: {message}");
                     } else {
                         match serde_json::from_str::<Room>(text) {

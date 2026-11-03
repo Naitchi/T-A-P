@@ -37,10 +37,9 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
                 let world = Arc::clone(&world_data);
                 let connections = Arc::clone(&client_connections);
 
+                // TODO HERE
                 thread::spawn(move || {
-                    if let Err(error) =
-                        handle_connection(stream, world, connections)
-                    {
+                    if let Err(error) = handle_connection(stream, world, connections) {
                         eprintln!("Client handler error: {error}");
                     }
                 });

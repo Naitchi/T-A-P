@@ -97,9 +97,7 @@ impl App {
         if self.select.show || self.input.show {
             self.reset_select_options();
         } else {
-            if let Err(e) =
-                send_command_to_serv(&mut self.connection.writer, "QUIT")
-            {
+            if let Err(e) = send_command_to_serv(&mut self.connection.writer, "QUIT") {
                 self.log(&e);
             }
             self.exit = true;

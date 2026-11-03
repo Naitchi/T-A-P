@@ -13,9 +13,9 @@ impl ServerListener for App {
             Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
                 self.data.room = Some(room)
             }
-            Some(ServerMessage::Event(ServerEvent::UpdateInventory(
-                event,
-            ))) => self.data.inventory = Some(event.inventory_view),
+            Some(ServerMessage::Event(ServerEvent::UpdateInventory(event))) => {
+                self.data.inventory = Some(event.inventory_view)
+            }
             Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
                 self.data.quests = Some(event.quests)
             }
