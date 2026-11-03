@@ -29,6 +29,7 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         "GROUP" => CommandType::Group,
         "QUIT" => CommandType::Quit,
         "INFO_DISPLAY" => CommandType::InfoDisplay,
+        "CHECK_COORD" => CommandType::CheckCoord,
         _ => return Err(ProtocolError::InvalidCommand)
     };
 
