@@ -37,9 +37,8 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
                 let world = Arc::clone(&world_data);
                 let connections = Arc::clone(&client_connections);
 
-                // TODO HERE
                 thread::spawn(move || {
-                    if let Err(error) = handle_connection(stream, world, connections) {
+                    if let Err(error) = handle_connection(stream, world, connections, srv_box_tx) {
                         eprintln!("Client handler error: {error}");
                     }
                 });
@@ -61,7 +60,7 @@ pub fn handle_connection(
     stream: TcpStream,
     world_data: Arc<Mutex<WorldData>>,
     client_connections: Arc<Mutex<ClientConnections>>,
-    server_box_tx: mpsc::Receiver<Command>
+    server_box_tx: mpsc::Sender<Commad> // HERE
 ) -> std::io::Result<()> {
     let address = stream.peer_addr()?;
     println!("Client connected: {:?}", address);
