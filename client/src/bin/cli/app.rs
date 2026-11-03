@@ -2,7 +2,7 @@ use crate::libs::timestamp;
 use client::net::{send_command_to_serv, ServerListener};
 use ratatui::DefaultTerminal;
 use shared::protocol::{InventoryView, QuestView, Room};
-use shared::struct_fight::Fight;
+use shared::struct_fight::{Fight, Team};
 use std::io::Result;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
@@ -18,6 +18,8 @@ pub struct App {
     pub input: Input,
     pub popup: Popup,
     pub data: Data,
+    pub fight: ShowFight,
+    // TODO stocker le pseudo de l'utilisateur ?
     exit: bool,
 }
 
@@ -36,6 +38,28 @@ pub struct Connection {
     pub connected: bool,
 }
 
+#[derive(Debug, Default)]
+pub struct ShowFight {
+    pub blue_team: Vec<String>,
+    pub red_team: Vec<String>,
+    pub step: Step,
+    pub fight_logs: Logs,
+    pub selected_option: Option<usize>,
+    pub selected_team: Team,
+    pub select: Select,
+}
+
+#[derive(Debug, Default)]
+pub enum Step {
+    WaitTurn,
+    SelectAction,
+    SelectItem,
+    SelectTarget,
+    #[default]
+    WaitingForStart,
+}
+
+// TODO faire pour que il y ai plus de couleurs dans les logs ?
 #[derive(Debug, Default)]
 pub struct Logs {
     pub lines: Vec<String>,
@@ -97,7 +121,9 @@ impl App {
         if self.select.show || self.input.show {
             self.reset_select_options();
         } else {
-            if let Err(e) = send_command_to_serv(&mut self.connection.writer, "QUIT") {
+            if let Err(e) =
+                send_command_to_serv(&mut self.connection.writer, "QUIT")
+            {
                 self.log(&e);
             }
             self.exit = true;

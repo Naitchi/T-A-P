@@ -40,12 +40,15 @@ impl Room {
                 String::new()
             },
             if self.players_coord.len() > 0 {
-                let lst_player: Vec<String> = self
-                    .players_coord
-                    .iter()
-                    .map(|p_coord| p_coord.0.clone())
-                    .collect();
-                format!("\nThere are also players: {}.", lst_player.join(", ")) // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
+                format!(
+                    "\nThere are also players: {}.",
+                    self.players_coord
+                        .iter()
+                        .map(|(name, _)| name.clone())
+                        .collect::<Vec<String>>()
+                        .join(", ")
+                )
+            // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
             } else {
                 String::new()
             },

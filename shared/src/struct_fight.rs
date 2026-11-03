@@ -1,5 +1,5 @@
+use crate::entity_state::EntityState;
 use serde::{Deserialize, Serialize};
-use crate::entity_state::{EntityState};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Status {
@@ -9,9 +9,10 @@ pub enum Status {
     WAITING4START,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Team {
     Red,
+    #[default]
     Blue,
 }
 
