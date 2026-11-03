@@ -1,7 +1,6 @@
-use crate::game::struct_world_config::{Quest, Inventory, Item};
-use crate::game::struct_player::{Entity};
-use shared::protocol::{QuestView, EntityView, InventoryView, ItemView};
-
+use crate::game::struct_player::Entity;
+use crate::game::struct_world_config::{Inventory, Item, Quest};
+use shared::protocol::{EntityView, InventoryView, ItemView, QuestView};
 
 pub trait View {
     type StructView;
@@ -12,12 +11,12 @@ impl View for Quest {
     type StructView = QuestView;
     fn get_view(&self) -> QuestView {
         let view = QuestView {
-            id:self.id.clone(),
-            name:self.name.clone(),
-            giver:self.giver.clone().unwrap(),
-            description:self.description.clone(),
-            needs:self.needs.clone(),
-            succes:self.success.clone(),
+            id: self.id.clone(),
+            name: self.name.clone(),
+            giver: self.giver.clone().unwrap(),
+            description: self.description.clone(),
+            needs: self.needs.clone(),
+            succes: self.success.clone(),
         };
         view
     }
@@ -27,16 +26,15 @@ impl View for Item {
     type StructView = ItemView;
     fn get_view(&self) -> ItemView {
         let details = match &self.behavior {
-        Some(b) => b.get_details_view(),
-        None => serde_json::Value::Null, // Ou serde_json::json!({}) si vous préférez un objet vide
+            Some(b) => b.get_details_view(),
+            None => serde_json::Value::Null, // Ou serde_json::json!({}) si vous préférez un objet vide
         };
         ItemView {
             id: self.id.clone(),
             name: self.name.clone(),
             description: self.description.clone(),
             cost: self.cost.clone(),
-            details:details
-            
+            details: details,
         }
     }
 }
@@ -54,11 +52,10 @@ impl View for Inventory {
             items: items_view,
         }
     }
-
 }
 
 impl View for Entity {
-    type StructView = EntityView; 
+    type StructView = EntityView;
     fn get_view(&self) -> EntityView {
         let inv_view = self.get_inventory().get_view();
         EntityView {
@@ -69,6 +66,6 @@ impl View for Entity {
             location: self.get_location(),
             inventory: inv_view,
             is_fighting: self.is_fighting(),
-        } 
+        }
     }
 }

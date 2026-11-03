@@ -54,10 +54,7 @@ impl Entity {
         }
     }
 
-    pub fn add_quest(
-        &mut self,
-        quest: Quest,
-    ) -> Result<String, ProtocolError> {
+    pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
         if self.active_quests.contains_key(&quest.id) {
             return Err(ProtocolError::NoQuestAvailable);
         }
@@ -143,10 +140,7 @@ impl Entity {
         self.inventory.add_item(item);
     }
 
-    pub fn drop_inventory(
-        &mut self,
-        item_id: String,
-    ) -> Result<Item, ProtocolError> {
+    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
         let item = self.inventory.remove_item(item_id.clone())?;
         Ok(item)
     }

@@ -1,7 +1,7 @@
 use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
-use shared::entity_view::EntityState;
-
+use shared::protocol::QuestsView;
+use shared::{entity_state::EntityState, protocol::InventoryView};
 pub struct GraphicEntity {
     pub name: String,
     pub asset: Texture2D,
@@ -14,7 +14,8 @@ pub struct GraphicEntity {
     pub hp: i32,
     pub hp_max: i32,
     pub location: String,
-    pub inventory: Vec<(String, u32, u32)>,
+    pub inventory: InventoryView,
+    pub active_quests: QuestsView,
 
     // for graph
     pub is_fighting: bool,
@@ -30,25 +31,30 @@ impl GraphicEntity {
         asset_coord: (f32, f32),
         pos: (f32, f32),
         flip: bool,
+        hp: i32,
         hp_max: i32,
         location: String,
-        inventory: Vec<(String, u32, u32)>,
+        inventory: InventoryView,
         is_fighting: bool,
     ) -> GraphicEntity {
         GraphicEntity {
-            name,
+            name: name.clone(),
             asset,
             stuff,
             asset_coord,
             pos,
             flip,
-            hp: hp_max,
+            hp,
             hp_max,
             location,
             inventory,
             is_fighting: is_fighting,
             is_chatting: false,
             print_inventory: false,
+            active_quests: QuestsView {
+                player_name: name.clone(),
+                quests: vec![],
+            },
         }
     }
     pub fn rev_chatting(&mut self) {
@@ -63,7 +69,6 @@ impl GraphicEntity {
         // takes an entityState from server and update the garphical visu
         self.name = entity.name.clone();
         self.pos = entity.coord;
-        self.flip = entity.flip;
         self.hp = entity.hp;
         self.hp_max = entity.hp_max;
         self.location = entity.location.clone();

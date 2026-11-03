@@ -10,16 +10,15 @@ pub struct Room {
     pub description: String,
     pub exits: HashMap<String, String>,
     pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
-    pub pnj_coord: Vec<(String, (f32, f32))>, //pnj_name, coord
+    pub pnj_coord: Vec<(String, (f32, f32))>,     //pnj_name, coord
     pub items: Vec<ItemView>,
     pub npcs: Vec<String>,
-    pub walls: Vec<Vec<Vec<Tile>>>
+    pub walls: Vec<Vec<Vec<Tile>>>,
 }
 
 impl Room {
     pub fn to_message(&self) -> String {
-        let doors: Vec<&str> =
-            self.exits.keys().map(|exit| exit.as_str()).collect();
+        let doors: Vec<&str> = self.exits.keys().map(|exit| exit.as_str()).collect();
 
         return format!(
             "You look around you and see {}, with {} door{}{}.{}{}{}",
@@ -40,18 +39,24 @@ impl Room {
                 String::new()
             },
             if self.players_coord.len() > 0 {
-                let lst_player: Vec<String> = self.players_coord
-                .iter()
-                .map(|p_coord|p_coord.0.clone()).collect();
-                format!(
-                    "\nThere are also players: {}.",
-                    lst_player.join(", ")
-                ) // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
+                let lst_player: Vec<String> = self
+                    .players_coord
+                    .iter()
+                    .map(|p_coord| p_coord.0.clone())
+                    .collect();
+                format!("\nThere are also players: {}.", lst_player.join(", ")) // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
             } else {
                 String::new()
             },
             if self.items.len() > 0 {
-                format!("\nYou keep looking closely to the room and see on the ground: {}.", self.items.iter().map(|item| item.name.as_str()).collect::<Vec<_>>().join(", "))
+                format!(
+                    "\nYou keep looking closely to the room and see on the ground: {}.",
+                    self.items
+                        .iter()
+                        .map(|item| item.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
             } else {
                 String::new()
             },

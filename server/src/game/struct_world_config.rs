@@ -217,10 +217,7 @@ impl Inventory {
         self.items.push(item);
     }
 
-    pub fn remove_item(
-        &mut self,
-        item_id: String,
-    ) -> Result<Item, ProtocolError> {
+    pub fn remove_item(&mut self, item_id: String) -> Result<Item, ProtocolError> {
         let item_idx = self
             .items
             .iter()

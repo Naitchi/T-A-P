@@ -18,8 +18,7 @@ use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     let world_config: WorldConfig = load_world_config()?;
-    let world_data: Arc<Mutex<WorldData>> =
-        Arc::new(Mutex::new(WorldData::new(world_config)));
+    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(WorldData::new(world_config)));
     println!("Server started");
 
     // TODO mettre l'adress dans un .env pour la modifier
@@ -34,9 +33,7 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
                 let connections = Arc::clone(&client_connections);
 
                 thread::spawn(move || {
-                    if let Err(error) =
-                        handle_connection(stream, world, connections)
-                    {
+                    if let Err(error) = handle_connection(stream, world, connections) {
                         eprintln!("Client handler error: {error}");
                     }
                 });
@@ -131,10 +128,7 @@ pub fn handle_connection(
             send_error(&tx, &ProtocolError::AlreadyConnected);
             continue;
         }
-        let result: Result<
-            (CommandValue, Option<Vec<ServerEvent>>),
-            ProtocolError,
-        > = {
+        let result: Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> = {
             let mut world = world_data
                 .lock()
                 .map_err(|_| std::io::Error::other("Error mutex world"))?;
@@ -150,12 +144,10 @@ pub fn handle_connection(
         };
 
         // check if connnected
-        if [CommandType::Connect, CommandType::Quit]
-            .contains(&command.command_type)
-        {
-            let mut connection = client_connections.lock().map_err(|_| {
-                Error::other("Error mutex connection".to_string())
-            })?;
+        if [CommandType::Connect, CommandType::Quit].contains(&command.command_type) {
+            let mut connection = client_connections
+                .lock()
+                .map_err(|_| Error::other("Error mutex connection".to_string()))?;
             let _ = connection.handle_connect_quit(
                 command.clone(),
                 &mut is_connect,
@@ -189,13 +181,11 @@ pub fn handle_connection(
                 let message = world.encode_event(event);
                 match message {
                     Ok((line, recipients)) => {
-                        let connections =
-                            client_connections.lock().map_err(|_| {
-                                Error::other("Error mutex connections")
-                            })?;
+                        let connections = client_connections
+                            .lock()
+                            .map_err(|_| Error::other("Error mutex connections"))?;
                         for player in recipients.iter() {
-                            let _ = connections
-                                .send_event_result(player, line.clone());
+                            let _ = connections.send_event_result(player, line.clone());
                         }
                     }
                     Err(error) => {

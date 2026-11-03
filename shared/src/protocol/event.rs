@@ -1,4 +1,3 @@
-
 use super::{InventoryView, QuestsView, Room};
 use serde::Serialize;
 
@@ -60,11 +59,10 @@ pub struct UpdateInventory {
     pub inventory_view: InventoryView,
 }
 
-
 // #[derive(Debug, Serialize)]
 // pub struct PlayerQuit {
 //     pub players: Vec<String>,
-//     pub 
+//     pub
 // }
 
 #[derive(Debug, Serialize)]
@@ -91,17 +89,14 @@ impl ServerEvent {
             ServerEvent::RoomEnter(event) => {
                 Some(format!("{} entered the room.", event.player_name))
             }
-            ServerEvent::RoomLeave(event) => {
-                Some(format!("{} left the room.", event.player_name))
-            }
+            ServerEvent::RoomLeave(event) => Some(format!("{} left the room.", event.player_name)),
             ServerEvent::Chat(event) => Some(format!(
                 "[{}] {}: {}",
                 event.scope, event.from, event.message
             )),
-            ServerEvent::GroupInvite(event) => Some(format!(
-                "{} invited you to their group.",
-                event.group_name
-            )),
+            ServerEvent::GroupInvite(event) => {
+                Some(format!("{} invited you to their group.", event.group_name))
+            }
             ServerEvent::GroupJoin(event) => {
                 Some(format!("{} joined the group.", event.player_name))
             }
@@ -124,18 +119,14 @@ impl ServerEvent {
     pub fn from_response(line: &str) -> Option<ServerEvent> {
         if let Some(rest) = line.strip_prefix("EVT UPDATE ") {
             return match rest.split_once("=")? {
-                ("room", json) => Some(ServerEvent::UpdateRoom(
-                    serde_json::from_str(json).ok()?,
-                )),
-                ("quests", json) => Some(ServerEvent::UpdateQuests(
-                    serde_json::from_str(json).ok()?,
-                )),
-                ("inventory", json) => {
-                    Some(ServerEvent::UpdateInventory(UpdateInventory {
-                        player_name: String::new(),
-                        inventory_view: serde_json::from_str(json).ok()?,
-                    }))
+                ("room", json) => Some(ServerEvent::UpdateRoom(serde_json::from_str(json).ok()?)),
+                ("quests", json) => {
+                    Some(ServerEvent::UpdateQuests(serde_json::from_str(json).ok()?))
                 }
+                ("inventory", json) => Some(ServerEvent::UpdateInventory(UpdateInventory {
+                    player_name: String::new(),
+                    inventory_view: serde_json::from_str(json).ok()?,
+                })),
                 _ => None,
             };
         }
@@ -155,50 +146,38 @@ impl ServerEvent {
                     to_room: String::new(),
                 }))
             }
-            ["EVT", scope, "CHAT", from, message] => {
-                Some(ServerEvent::Chat(ChatMessage {
-                    from: from.to_string(),
-                    to: String::new(),
-                    scope: scope.to_string(),
-                    message: message.to_string(),
-                }))
-            }
-            ["EVT", "GROUP", "INVITE", name] => {
-                Some(ServerEvent::GroupInvite(GroupInvite {
-                    group_name: name.to_string(),
-                    from_name: String::new(),
-                    to_name: String::new(),
-                }))
-            }
-            ["EVT", "GROUP", "JOIN", name] => {
-                Some(ServerEvent::GroupJoin(GroupJoin {
-                    group_name: String::new(),
-                    player_name: name.to_string(),
-                }))
-            }
-            ["EVT", "GROUP", "LEAVE", name] => {
-                Some(ServerEvent::GroupLeave(GroupLeave {
-                    group_name: String::new(),
-                    player_name: name.to_string(),
-                }))
-            }
+            ["EVT", scope, "CHAT", from, message] => Some(ServerEvent::Chat(ChatMessage {
+                from: from.to_string(),
+                to: String::new(),
+                scope: scope.to_string(),
+                message: message.to_string(),
+            })),
+            ["EVT", "GROUP", "INVITE", name] => Some(ServerEvent::GroupInvite(GroupInvite {
+                group_name: name.to_string(),
+                from_name: String::new(),
+                to_name: String::new(),
+            })),
+            ["EVT", "GROUP", "JOIN", name] => Some(ServerEvent::GroupJoin(GroupJoin {
+                group_name: String::new(),
+                player_name: name.to_string(),
+            })),
+            ["EVT", "GROUP", "LEAVE", name] => Some(ServerEvent::GroupLeave(GroupLeave {
+                group_name: String::new(),
+                player_name: name.to_string(),
+            })),
             ["EVT", "GROUP", "LEADER", name] => {
                 Some(ServerEvent::GroupNewLeader(GroupUpdateLeader {
                     group_name: name.to_string(),
                 }))
             }
-            ["EVT", "FIGHT", "INIT", name] => {
-                Some(ServerEvent::InitFight(PlayerInitFight {
-                    player_name: name.to_string(),
-                    players_in_room: vec![],
-                }))
-            }
-            ["EVT", "FIGHT", "JOIN", name] => {
-                Some(ServerEvent::JoinFight(PlayerJoinFight {
-                    player_name: name.to_string(),
-                    players: vec![],
-                }))
-            }
+            ["EVT", "FIGHT", "INIT", name] => Some(ServerEvent::InitFight(PlayerInitFight {
+                player_name: name.to_string(),
+                players_in_room: vec![],
+            })),
+            ["EVT", "FIGHT", "JOIN", name] => Some(ServerEvent::JoinFight(PlayerJoinFight {
+                player_name: name.to_string(),
+                players: vec![],
+            })),
             _ => None,
         }
     }
@@ -215,31 +194,18 @@ impl ServerEvent {
                 "EVT {} CHAT {} {}",
                 event.scope, event.from, event.message
             )),
-            ServerEvent::GroupInvite(event) => {
-                Ok(format!("EVT GROUP INVITE {}", event.group_name))
-            }
-            ServerEvent::GroupInvited(event) => {
-                Ok(format!("EVT GROUP INVITED {}", event.to_name))
-            }
-            ServerEvent::GroupJoin(event) => {
-                Ok(format!("EVT GROUP JOIN {}", event.player_name))
-            }
-            ServerEvent::GroupLeave(event) => {
-                Ok(format!("EVT GROUP LEAVE {}", event.player_name))
-            }
+            ServerEvent::GroupInvite(event) => Ok(format!("EVT GROUP INVITE {}", event.group_name)),
+            ServerEvent::GroupInvited(event) => Ok(format!("EVT GROUP INVITED {}", event.to_name)),
+            ServerEvent::GroupJoin(event) => Ok(format!("EVT GROUP JOIN {}", event.player_name)),
+            ServerEvent::GroupLeave(event) => Ok(format!("EVT GROUP LEAVE {}", event.player_name)),
             ServerEvent::GroupNewLeader(event) => {
                 Ok(format!("EVT GROUP LEADER {}", event.group_name))
             }
-            ServerEvent::InitFight(event) => {
-                Ok(format!("EVT FIGHT INIT {}", event.player_name))
+            ServerEvent::InitFight(event) => Ok(format!("EVT FIGHT INIT {}", event.player_name)),
+            ServerEvent::JoinFight(event) => Ok(format!("EVT FIGHT JOIN {}", event.player_name)),
+            ServerEvent::UpdateRoom(event) => {
+                Ok(format!("EVT UPDATE room={}", serde_json::to_string(event)?))
             }
-            ServerEvent::JoinFight(event) => {
-                Ok(format!("EVT FIGHT JOIN {}", event.player_name))
-            }
-            ServerEvent::UpdateRoom(event) => Ok(format!(
-                "EVT UPDATE room={}",
-                serde_json::to_string(event)?
-            )),
             ServerEvent::UpdateInventory(event) => Ok(format!(
                 "EVT UPDATE inventory={}",
                 serde_json::to_string(&event.inventory_view)?
