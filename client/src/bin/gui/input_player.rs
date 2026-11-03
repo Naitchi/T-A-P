@@ -1,17 +1,16 @@
 use crate::drawing_utils::*;
 use crate::game::Game;
-use crossterm::style::Attribute;
 use macroquad::prelude::*;
-use shared::{const_def::*, entity_state};
+use shared::const_def::*;
 use std::time::Instant;
 
-pub fn dist(pos1: (f32, f32), pos2: (f32, f32)) -> f32 {
-    let (x1, y1) = pos1;
-    let (x2, y2) = pos2;
-    ((x1 - x2).powi(2) + (y1 - y2).powi(2)).sqrt()
-}
-
 impl Game {
+    pub fn dist(&self, pos1: (f32, f32), pos2: (f32, f32)) -> f32 {
+        let (x1, y1) = pos1;
+        let (x2, y2) = pos2;
+        ((x1 - x2).powi(2) + (y1 - y2).powi(2)).sqrt()
+    }
+
     pub fn send_message(&mut self, message: String) {
         let (command, message_rest) = if let Some(rest) = message.strip_prefix("/JOIN") {
             ("GROUP JOIN", rest)
@@ -99,7 +98,7 @@ impl Game {
         if is_key_pressed(KeyCode::Q) {
             let mut talking_to: Vec<String> = vec![];
             for x in self.entities.iter() {
-                if dist(x.pos, self.player.pos) < 1.0 {
+                if self.dist(x.pos, self.player.pos) < 1.0 {
                     let entity_name = x.name.clone();
                     talking_to.push(entity_name);
                 }
@@ -112,7 +111,7 @@ impl Game {
         if is_key_pressed(KeyCode::T) {
             let mut talking_to: Vec<String> = vec![];
             for x in self.entities.iter() {
-                if dist(x.pos, self.player.pos) < 1.0 {
+                if self.dist(x.pos, self.player.pos) < 1.0 {
                     let entity_name = x.name.clone();
                     talking_to.push(entity_name);
                 }
@@ -128,7 +127,7 @@ impl Game {
         if is_key_pressed(KeyCode::G) {
             let mut grabbing: Vec<String> = vec![];
             for item in self.items.iter() {
-                // if dist(x.pos, self.player.pos) < 1.0 {
+                // if self.dist(x.pos, self.player.pos) < 1.0 {
                 // let entity_name = x.name.clone();
                 grabbing.push(item.id.clone());
                 // }
@@ -150,10 +149,10 @@ impl Game {
             }
         }
         if self.display_quests {
-            draw_quests(self.player.active_quests.clone());
+            draw_quests(self.player.active_quests.clone(), self.zoom);
         }
         if self.player.print_inventory {
-            let commands: Vec<String> = draw_inventory(&mut self.player);
+            let commands: Vec<String> = draw_inventory(&mut self.player, self.zoom);
             for command in commands.iter() {
                 self.send_command(command);
             }

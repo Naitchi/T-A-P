@@ -42,6 +42,7 @@ pub fn draw_dungeon(
     th: f32,
     entities: &mut Vec<GraphicEntity>,
     player: &mut GraphicEntity,
+    zoom: f32,
 ) {
     let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
     let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
@@ -70,7 +71,7 @@ pub fn draw_dungeon(
                             (x, y),
                             (flipx, flipy),
                             rotation,
-                            ZOOM,
+                            zoom,
                         );
                     }
                     1.0 => {
@@ -90,12 +91,12 @@ pub fn draw_dungeon(
             let (px, py) = joueur.pos;
             if py.round() as usize == row {
                 let text = joueur.name.clone();
-                let text_width = measure_text(&text, None, FONT_SIZE as u16, 1.0).width;
-                let text_x = px * tw * ZOOM + (tw * ZOOM - text_width) / 2.0;
-                let text_y = py * th * ZOOM - 5.0;
+                let text_width = measure_text(&text, None, (FONT_SIZE * zoom) as u16, 1.0).width;
+                let text_x = px * tw * zoom + (tw * zoom - text_width) / 2.0;
+                let text_y = py * th * zoom - 5.0;
 
-                draw_text(&text, text_x, text_y, FONT_SIZE as f32, WHITE);
-                joueur.draw_entity(tw, th, (py, px), ZOOM);
+                draw_text(&text, text_x, text_y, FONT_SIZE * zoom as f32, WHITE);
+                joueur.draw_entity(tw, th, (py, px), zoom);
             }
         }
         for (tile_row, col, x, y, rotation, flip) in not_printed.iter() {
@@ -108,7 +109,7 @@ pub fn draw_dungeon(
                     (*x, *y),
                     *flip,
                     *rotation,
-                    ZOOM,
+                    zoom,
                 );
             }
         }
@@ -122,12 +123,12 @@ pub fn draw_dungeon(
             (*x, *y),
             *flip,
             *rotation,
-            ZOOM,
+            zoom,
         );
     }
 }
 
-pub fn draw_button(x: f32, y: f32, width: f32, height: f32, text: &str) -> bool {
+pub fn draw_button(x: f32, y: f32, width: f32, height: f32, text: &str, zoom: f32) -> bool {
     let (mouse_x, mouse_y) = mouse_position();
 
     let hovered: bool =
@@ -135,84 +136,87 @@ pub fn draw_button(x: f32, y: f32, width: f32, height: f32, text: &str) -> bool 
     let color: Color = if hovered { DARKGRAY } else { GRAY };
 
     draw_rectangle(x, y, width, height, color);
-    let dimensions: TextDimensions = measure_text(text, None, FONT_SIZE as u16, 1.0);
+    let dimensions: TextDimensions = measure_text(text, None, (FONT_SIZE * zoom) as u16, 1.0);
 
     draw_text(
         text,
         x + (width - dimensions.width) / 2.0,
         y + (height + dimensions.height) / 2.0,
-        FONT_SIZE as f32,
+        FONT_SIZE * zoom as f32,
         WHITE,
     );
     hovered && is_mouse_button_pressed(MouseButton::Left)
 }
 
-pub fn draw_quests(quests: QuestsView) {
+pub fn draw_quests(quests: QuestsView, zoom: f32) {
     let max_height = screen_height();
     let max_width = screen_width();
     let panel_x = 5.0;
     let panel_y = 5.0;
     let panel_width = max_width / 2.0;
-    let panel_height = max_height;
+    let panel_height = max_height - 10.0;
     let background = Color::new(233.0 / 255.0, 219.0 / 255.0, 194.0 / 255.0, 0.9);
     draw_rectangle(panel_x, panel_y, panel_width, panel_height, background);
-
     let text_color = BLACK;
-    let margin = 15.0;
-    let line_height = 24.0;
+    let margin = 5.0 * zoom;
+    let line_height = 5.0 * zoom;
     let mut y = panel_y + margin + line_height;
-    draw_text("Quetes", panel_x + margin, y, 28.0, text_color);
-    y += line_height + 10.0;
+    draw_text(
+        "Quetes",
+        panel_x + margin,
+        y,
+        (FONT_SIZE + 10.0) * zoom,
+        text_color,
+    );
+    y += line_height + 5.0 * zoom;
     for (index, quest) in quests.quests.iter().enumerate() {
         if y + line_height > panel_y + panel_height {
             break;
         }
-        let name = quest.name.clone();
-        let giver = quest.giver.clone();
-        let description = quest.description.clone();
         draw_text(
-            &format!("{}. {}", index + 1, name),
+            &format!("{}. {}", index + 1, quest.name),
             panel_x + margin,
             y,
-            22.0,
+            (FONT_SIZE + 5.0) * zoom,
             text_color,
         );
         y += line_height;
         draw_text(
-            &format!("From : {}", giver),
-            panel_x + margin + 10.0,
+            &format!("From : {}", quest.giver),
+            panel_x + margin + 10.0 * zoom,
             y,
-            18.0,
+            FONT_SIZE * zoom,
             DARKGRAY,
         );
         y += line_height;
         draw_text(
-            &format!("Description : {}", description),
-            panel_x + margin + 10.0,
+            &format!("Description : {}", quest.description),
+            panel_x + margin + 10.0 * zoom,
             y,
-            18.0,
+            FONT_SIZE * zoom,
             text_color,
         );
-        y += line_height + 10.0;
+        y += line_height + 3.0 * zoom;
     }
 }
 
-pub fn draw_inventory(player: &mut GraphicEntity) -> Vec<String> {
+pub fn draw_inventory(player: &mut GraphicEntity, zoom: f32) -> Vec<String> {
     let (x, y) = player.pos;
     let mut commands: Vec<String> = vec![];
     let inventory_tab: Vec<ItemView> = player.inventory.items.clone();
-    let text_x: f32 = (x + 1.0) * PIX_PER_CELL * ZOOM;
+    let text_x: f32 = (x + 1.0) * PIX_PER_CELL * zoom;
     for (index, item) in inventory_tab.iter().enumerate() {
         let text: String = format!("{} - {}$", item.name, item.cost);
-        let item_y: f32 = index as f32 * FONT_SIZE + y * PIX_PER_CELL * ZOOM + 10.0;
-        draw_text(&text, text_x, item_y, FONT_SIZE, WHITE);
-        let text_width = measure_text(&text, None, FONT_SIZE as u16, 1.0).width;
+        let item_y: f32 = index as f32 * FONT_SIZE * zoom + y * PIX_PER_CELL * zoom + 10.0;
+        draw_text(&text, text_x, item_y, FONT_SIZE * zoom, WHITE);
+        let text_width = measure_text(&text, None, (FONT_SIZE * zoom) as u16, 1.0).width;
         if draw_button(
             text_x + text_width + 10.0,
             item_y - 50.0 / 3.0,
             50.0,
-            FONT_SIZE,
+            FONT_SIZE * zoom,
             "DROP",
+            zoom,
         ) {
             println!("player dropped {}", player.name);
             commands.push(format!("DROP {}", item.id));
@@ -221,8 +225,9 @@ pub fn draw_inventory(player: &mut GraphicEntity) -> Vec<String> {
             text_x + text_width + 60.0,
             item_y - 50.0 / 3.0,
             50.0,
-            FONT_SIZE,
+            FONT_SIZE * zoom,
             "USE",
+            zoom,
         ) {
             println!("Player {} use {}", player.name, item.name);
             commands.push(format!("USE {}", item.id));
@@ -293,8 +298,7 @@ pub fn draw_fight_scene(
     th: f32,
     entities: &mut Vec<GraphicEntity>,
     player: &mut GraphicEntity,
-    player_asset: Texture2D,
-    asset_coord: (f32, f32),
+    zoom: f32,
 ) {
     let size = 800.0;
     let scene_x = size - 20.0;
@@ -316,10 +320,10 @@ pub fn draw_fight_scene(
                 th,
                 &player.asset,
                 (9.0 + i as f32, 5.0),
-                asset_coord,
+                player.asset_coord,
                 (false, false),
                 0.0,
-                ZOOM + 3.0,
+                zoom + 3.0,
             );
         } else {
             if let Some((entity_asset, asset_coord)) = get_entity_asset(team_one_player, entities) {
@@ -331,7 +335,7 @@ pub fn draw_fight_scene(
                     asset_coord,
                     (false, false),
                     0.0,
-                    ZOOM + 3.0,
+                    zoom + 3.0,
                 );
             }
         }
@@ -341,12 +345,12 @@ pub fn draw_fight_scene(
             draw_asset(
                 tw,
                 th,
-                &player_asset,
+                &player.asset,
                 (9.0 + i as f32, 20.0),
-                asset_coord,
+                player.asset_coord,
                 (false, false),
                 0.0,
-                ZOOM + 3.0,
+                zoom + 3.0,
             );
         } else {
             if let Some((entity_asset, asset_coord)) = get_entity_asset(team_two_player, entities) {
@@ -358,7 +362,7 @@ pub fn draw_fight_scene(
                     asset_coord,
                     (true, false),
                     0.0,
-                    ZOOM + 3.0,
+                    zoom + 3.0,
                 );
             }
         }

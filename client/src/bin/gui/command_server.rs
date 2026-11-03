@@ -104,7 +104,7 @@ impl Game {
     pub fn get_room_infos(&mut self) {
         self.send_command("INFO_DISPLAY");
     }
-    pub fn send_command(&mut self, command: &str) {
+    pub fn send_command(&self, command: &str) {
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,

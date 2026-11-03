@@ -5,6 +5,7 @@ mod drawing_utils;
 mod game;
 mod graphical_entity;
 mod input_player;
+mod interaction_menu;
 
 use crate::connect_interface::*;
 use crate::game::Game;

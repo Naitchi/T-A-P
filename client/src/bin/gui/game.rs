@@ -1,8 +1,7 @@
 use crate::assets::*;
-use crate::command_server::*;
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
-use crate::input_player::*;
+use crate::interaction_menu::*;
 use client::net::ServerListener;
 use macroquad::prelude::*;
 use shared::characters_enum::Characters;
@@ -31,6 +30,7 @@ pub struct Game {
     pub players: Vec<(String, (f32, f32))>,
     pub items: Vec<ItemView>,
     pub display_quests: bool,
+    pub zoom: f32,
 }
 
 impl ServerListener for Game {
@@ -164,6 +164,7 @@ impl Game {
             players: vec![],
             items: vec![],
             display_quests: false,
+            zoom: ZOOM,
         }
     }
 
@@ -211,7 +212,6 @@ impl Game {
             self.handle_all_server_lines();
 
             clear_background(BLACK);
-
             draw_dungeon(
                 &self.map_objects,
                 &self.texture_tile,
@@ -219,12 +219,18 @@ impl Game {
                 self.tile_height,
                 &mut self.entities,
                 &mut self.player,
+                self.zoom,
             );
+            let base_width = 1280.0;
+            let base_height = 720.0;
 
+            let scale_x = screen_width() / base_width;
+            let scale_y = screen_height() / base_height;
+            self.zoom = scale_x.min(scale_y) * 2.5;
             let (_, running) = self.key_player();
             draw_chat(&mut self.chats, self.current_message.clone());
             draw_hud(&mut self.player);
-
+            self.draw_interaction_menu();
             match running {
                 QUIT => return (QUIT, self.player.pos),
                 LEAVE_COMBAT => println!("Player ran away from combat"),
