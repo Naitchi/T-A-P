@@ -131,20 +131,23 @@ pub fn draw_dungeon(
 pub fn draw_button(x: f32, y: f32, width: f32, height: f32, text: &str, zoom: f32) -> bool {
     let (mouse_x, mouse_y) = mouse_position();
 
-    let hovered: bool =
-        mouse_x >= x && mouse_x <= x + width && mouse_y >= y && mouse_y <= y + height;
-    let color: Color = if hovered { DARKGRAY } else { GRAY };
+    let hovered = mouse_x >= x && mouse_x <= x + width && mouse_y >= y && mouse_y <= y + height;
+
+    let color = if hovered { DARKGRAY } else { GRAY };
 
     draw_rectangle(x, y, width, height, color);
-    let dimensions: TextDimensions = measure_text(text, None, (FONT_SIZE * zoom) as u16, 1.0);
+
+    let font_size = (FONT_SIZE * zoom) as u16;
+    let dimensions = measure_text(text, None, font_size, 1.0);
 
     draw_text(
         text,
         x + (width - dimensions.width) / 2.0,
         y + (height + dimensions.height) / 2.0,
-        FONT_SIZE * zoom as f32,
+        font_size as f32,
         WHITE,
     );
+
     hovered && is_mouse_button_pressed(MouseButton::Left)
 }
 

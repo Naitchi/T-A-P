@@ -205,6 +205,8 @@ impl Game {
     }
 
     pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
+        let base_width = 1280.0;
+        let base_height = 720.0;
         loop {
             for name in self.npcs.clone() {
                 self.add_entity(name).await;
@@ -221,9 +223,6 @@ impl Game {
                 &mut self.player,
                 self.zoom,
             );
-            let base_width = 1280.0;
-            let base_height = 720.0;
-
             let scale_x = screen_width() / base_width;
             let scale_y = screen_height() / base_height;
             self.zoom = scale_x.min(scale_y) * 2.5;
