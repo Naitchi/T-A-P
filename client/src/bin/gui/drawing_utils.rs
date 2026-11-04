@@ -19,17 +19,24 @@ pub fn draw_asset(
     let (row, col) = pos_map;
     let (x, y) = pos_asset;
     let (flipx, flipy) = flip;
+
+    let draw_x = (col * tw * zoom).floor();
+    let draw_y = (row * th * zoom).floor();
+
+    let next_x = ((col + 1.0) * tw * zoom).ceil();
+    let next_y = ((row + 1.0) * th * zoom).ceil();
+
     draw_texture_ex(
         asset,
-        col as f32 * tw * zoom,
-        row as f32 * th * zoom,
+        draw_x,
+        draw_y,
         WHITE,
         DrawTextureParams {
             source: Some(Rect::new(x * tw, y * th, tw, th)),
             flip_x: flipx,
             flip_y: flipy,
             rotation,
-            dest_size: Some(Vec2::new(tw * zoom, th * zoom)),
+            dest_size: Some(Vec2::new(next_x - draw_x + 1.0, next_y - draw_y + 1.0)),
             ..Default::default()
         },
     );
