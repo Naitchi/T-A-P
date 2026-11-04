@@ -28,18 +28,20 @@ struct App {
     writer: TcpStream,
     event_box: Option<Receiver<String>>,
     player_name: String,
+    player_char: Characters,
     logs: Vec<String>,
     chats: Vec<(String, Instant)>,
 }
 
 impl App {
     pub async fn init() -> Option<App> {
-        let (player_name, writer, event_box) = connect().await?;
+        let (player_name, player_char, writer, event_box) = connect().await?;
 
         Some(App {
             writer,
             event_box: Some(event_box),
             player_name,
+            player_char,
             logs: Vec::new(),
             chats: Vec::new(),
         })
@@ -66,7 +68,7 @@ impl App {
             },
             is_fighting: false,
         };
-        let asset_player: Characters = Characters::CharRedKnightFight;
+        let asset_player: Characters = self.player_char;
         let asset_path: &str = "data/assets/player_assets.png";
         let map_objects: Vec<Vec<Vec<Tile>>> = vec![
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
