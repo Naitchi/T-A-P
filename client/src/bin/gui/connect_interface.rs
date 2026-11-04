@@ -201,6 +201,9 @@ async fn ask_for_character() -> Option<Characters> {
             ) {
                 return Some(char_enum.clone());
             }
+            if is_key_pressed(KeyCode::Escape) {
+                return None;
+            }
         }
         next_frame().await;
     }
