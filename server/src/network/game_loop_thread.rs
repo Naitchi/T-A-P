@@ -37,7 +37,6 @@ pub fn game_loop_thread(
                     }
                 }
 
-                println!("GAME LOOP {}", command.username);
                 if command.command_type == CommandType::Quit {
                     let _ = connections.send_event_result(&username, "CLIENT QUIT".to_string());
                 }
