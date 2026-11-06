@@ -14,6 +14,7 @@ pub struct Room {
     pub items: Vec<ItemView>,
     pub npcs: Vec<String>,
     pub walls: Vec<Vec<Vec<Tile>>>,
+    pub players_in_fight: Vec<String> // liste des joueurs en combat
 }
 
 impl Room {
