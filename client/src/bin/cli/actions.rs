@@ -387,6 +387,7 @@ impl App {
                     }
                     Err(message) => self.log(&message),
                 }
+                self.connection.username = username;
                 if let Err(e) = send_command_to_serv(
                     &mut self.connection.writer,
                     &format!("CONNECT {}", self.input.value),

@@ -19,7 +19,6 @@ pub struct App {
     pub popup: Popup,
     pub data: Data,
     pub fight: ShowFight,
-    // TODO stocker le pseudo de l'utilisateur ?
     exit: bool,
 }
 
@@ -36,6 +35,7 @@ pub struct Connection {
     pub writer: Option<TcpStream>,
     pub event_box: Option<Receiver<String>>,
     pub connected: bool,
+    pub username: String,
 }
 
 #[derive(Debug, Default)]
@@ -47,16 +47,25 @@ pub struct ShowFight {
     pub selected_option: Option<usize>,
     pub selected_team: Team,
     pub select: Select,
+    pub ready: bool,
+    pub action: Option<FightAction>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub enum Step {
     WaitTurn,
     SelectAction,
+    SelectAttack,
     SelectItem,
     SelectTarget,
     #[default]
     WaitingForStart,
+}
+
+#[derive(Debug, Clone)]
+pub enum FightAction {
+    Attack(String),
+    Item(String),
 }
 
 // TODO faire pour que il y ai plus de couleurs dans les logs ?
@@ -133,6 +142,14 @@ impl App {
     pub fn log(&mut self, message: &str) {
         for line in message.lines() {
             self.logs.push(format!("[{}] {}", timestamp(), line));
+        }
+    }
+
+    pub fn fight_log(&mut self, message: &str) {
+        for line in message.lines() {
+            self.fight
+                .fight_logs
+                .push(format!("[{}] {}", timestamp(), line));
         }
     }
 

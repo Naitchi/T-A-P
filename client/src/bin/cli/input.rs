@@ -17,6 +17,10 @@ impl App {
     }
 
     fn handle_key_event(&mut self, key_event: KeyEvent) {
+        if self.data.fight.is_some() {
+            self.handle_fight_key(key_event.code);
+            return;
+        }
         match key_event.code {
             KeyCode::Char(c) if self.input.show => self.input.value.push(c),
             KeyCode::Backspace => {
@@ -112,7 +116,7 @@ impl App {
     }
 }
 
-fn move_cursor(index: usize, delta: isize, len: usize) -> usize {
+pub fn move_cursor(index: usize, delta: isize, len: usize) -> usize {
     let max = len.saturating_sub(1) as isize;
     (index as isize + delta).clamp(0, max) as usize
 }
