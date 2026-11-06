@@ -40,8 +40,6 @@ pub struct Connection {
 
 #[derive(Debug, Default)]
 pub struct ShowFight {
-    pub blue_team: Vec<String>,
-    pub red_team: Vec<String>,
     pub step: Step,
     pub fight_logs: Logs,
     pub selected_option: Option<usize>,

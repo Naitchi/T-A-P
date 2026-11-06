@@ -20,6 +20,7 @@ impl ServerListener for App {
                 self.data.quests = Some(event.quests)
             }
             Some(ServerMessage::Event(ServerEvent::UpdateFight(fight))) => {
+                self.update_fight_screen(fight.clone());
                 self.data.fight = Some(fight)
             }
             Some(message) => {

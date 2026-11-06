@@ -1,5 +1,6 @@
 use crate::app::{App, FightAction, Select, ShowFight, Step};
 use crate::input::move_cursor;
+use client::net::send_command_to_serv;
 use crossterm::event::KeyCode;
 use shared::struct_fight::{Fight, Status, Team};
 
@@ -199,21 +200,34 @@ impl App {
         }
     }
 
-    // TODO envoyer ATTACK READY ou ATTACK UNREADY au serveur
     fn fight_ready(&mut self) {
         self.fight.ready = !self.fight.ready;
         if self.fight.ready {
-            self.fight_log("You are ready.");
+            match send_command_to_serv(
+                &mut self.connection.writer,
+                "ATTACK READY",
+            ) {
+                Ok(_) => return,
+                Err(e) => self.fight_log(&e),
+            }
         } else {
-            self.fight_log("You are not ready anymore.");
+            match send_command_to_serv(
+                &mut self.connection.writer,
+                "ATTACK UNREADY",
+            ) {
+                Ok(_) => return,
+                Err(e) => self.fight_log(&e),
+            }
         }
         self.go_to_step(Step::WaitingForStart);
     }
 
-    // TODO envoyer ATTACK FLEE au serveur
     fn fight_flee(&mut self) {
-        self.fight_log("You try to flee.");
-        self.go_to_step(Step::WaitTurn);
+        match send_command_to_serv(&mut self.connection.writer, "ATTACK FLEE")
+        {
+            Ok(_) => return,
+            Err(e) => self.fight_log(&e),
+        }
     }
 
     // TODO envoyer l'action au serveur, pour l'instant il ne connait que ATTACK <cible>

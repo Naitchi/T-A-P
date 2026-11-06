@@ -124,6 +124,7 @@ impl App {
             " <Esc> cancel, <Up> & <Down> navigate, <Enter> select. ",
         );
     }
+
     fn draw_fight(&self, frame: &mut Frame, allies: Rect, ennemies: Rect) {
         let Some(fight) = &self.data.fight else {
             return;
@@ -156,18 +157,26 @@ impl App {
         );
     }
 
-    fn draw_fight_menu(&self, frame: &mut Frame, area: Rect) {
+    fn draw_fight_menu(&mut self, frame: &mut Frame, area: Rect) {
         let help = match self.fight.step {
-            Step::WaitingForStart | Step::SelectAction => {
-                " <Esc> quit, <Up>/<Down>, <Enter> select "
+            Step::WaitingForStart
+            | Step::SelectAction
+            | Step::SelectAttack
+            | Step::SelectItem
+            | Step::SelectTarget => {
+                " <Esc> back, arrows to move, <Enter> select "
             }
-            Step::SelectAttack | Step::SelectItem => {
-                " <Esc> back, <Up>/<Down>, <Enter> select "
-            }
-            Step::SelectTarget => " <Esc> back, arrows to move, <Enter> select ",
             Step::WaitTurn => " <Esc> quit, <Up>/<Down> scroll the logs ",
         };
         let text = match self.fight.step {
+            Step::WaitingForStart => {
+                if self.fight.ready {
+                    self.fight.select.options = vec!["UNREADY".to_string()]
+                } else {
+                    self.fight.select.options = vec!["READY".to_string()]
+                }
+                String::new()
+            }
             Step::WaitTurn => {
                 let turn = self
                     .data
