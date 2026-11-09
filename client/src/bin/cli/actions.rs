@@ -70,13 +70,45 @@ impl App {
             Actions::Inventory => self.fn_inventory(vec![]), // TODO faire un menu sinde en deux horizontalement, gauche les trucs sur ton equipement a la fallout et a droite la listes de tes items quand on clique sur un item on a le choix entre le desequiper si il est sur nous ou l'equiper , ou de le DROP
             Actions::Group => self.fn_group(vec![]),
             Actions::Status => self.fn_status(),
-            Actions::Attack => self.fn_attack(),
+            Actions::Attack => self.fn_attack(vec![]),
             Actions::Quests => self.fn_quests(),
         }
     }
 
-    pub fn fn_attack(&mut self) {
-        self.log("TODO coder cette merde.");
+    pub fn fn_attack(&mut self, ennemie: Vec<String>) {
+        // TODO voir dans le serveur si ils peuvent se target eux meme
+        // TODO juste faire pour qu'on puisse attaquer un joueur dans le back enfaite IKEK
+        let possible_ennemies: Vec<String> = // TODO il faudrait enlever le nom du joueur de la list sinon il va essayer de s'attacker lui meme
+            if let Some(room) = &self.data.room {
+                let mut ennemies = room.npcs.clone();
+                ennemies.extend(
+                    room.players_coord
+                        .iter()
+                        .map(|(name, _)| name.clone())
+                );
+                ennemies
+            } else {
+                vec![]
+            };
+
+        // TODO j'affiche directe la liste d'ennemie faire une verif si y'a deja un fight et si y'en a un lui laisser l'option de join ou d'attacker ?
+        if !ennemie.is_empty() {
+            if let Err(e) = send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("ATTACK {}", ennemie[0]),
+            ) {
+                self.log(&e);
+            }
+            self.reset_select_options();
+        } else if !possible_ennemies.is_empty() {
+            self.select.show = true;
+            self.select.options = possible_ennemies;
+            self.select.callback = Some(App::fn_attack);
+            self.select.title = "the personn you want to attack: ".to_string();
+        } else {
+            self.log("No one to attack.");
+        }
+        // TODO mnt je dois mettre attack en OK et envoye une update a tout les joueurs.
         // TODO faire une mok pour quand il clique sur attaque je suis sense lui montrer tout les gens sur la map mais pour l'instant je stock pas donc useless.
         // TODO afficher un Select si il veut join ou attacker
         // soit un input soit une selection de gens/npc dans la salle.
@@ -189,7 +221,7 @@ impl App {
     }
 
     pub fn fn_talk(&mut self, name: Vec<String>) {
-        let pnj: Vec<String> = if let Some(room) = &self.data.room {
+        let npcs: Vec<String> = if let Some(room) = &self.data.room {
             room.npcs.clone()
         } else {
             vec![]
@@ -203,9 +235,9 @@ impl App {
                 self.log(&e);
             }
             self.reset_select_options();
-        } else if !pnj.is_empty() {
+        } else if !npcs.is_empty() {
             self.select.show = true;
-            self.select.options = pnj;
+            self.select.options = npcs;
             self.select.callback = Some(App::fn_talk);
             self.select.title = "the NPC you want to talk to: ".to_string();
         } else {
@@ -217,8 +249,7 @@ impl App {
         let directions: Vec<String> = if let Some(room) = &self.data.room {
             room.exits.keys().cloned().collect()
         } else {
-            self.log("Error while fecthing direction");
-            return;
+            vec![]
         };
 
         if !direction.is_empty() {
@@ -356,6 +387,7 @@ impl App {
                     }
                     Err(message) => self.log(&message),
                 }
+                self.connection.username = username;
                 if let Err(e) = send_command_to_serv(
                     &mut self.connection.writer,
                     &format!("CONNECT {}", self.input.value),

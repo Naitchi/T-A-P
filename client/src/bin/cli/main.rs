@@ -1,5 +1,6 @@
 mod actions;
 mod app;
+mod fight;
 mod input;
 mod libs;
 mod server_listener;

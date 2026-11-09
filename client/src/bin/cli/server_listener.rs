@@ -13,13 +13,16 @@ impl ServerListener for App {
             Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
                 self.data.room = Some(room)
             }
-            Some(ServerMessage::Event(ServerEvent::UpdateInventory(event))) => {
-                self.data.inventory = Some(event.inventory_view)
-            }
+            Some(ServerMessage::Event(ServerEvent::UpdateInventory(
+                event,
+            ))) => self.data.inventory = Some(event.inventory_view),
             Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
                 self.data.quests = Some(event.quests)
             }
-            // TODO voir pour mettre un event qui met a jour fight
+            Some(ServerMessage::Event(ServerEvent::UpdateFight(fight))) => {
+                self.update_fight_screen(fight.clone());
+                self.data.fight = Some(fight)
+            }
             Some(message) => {
                 if let Some(text) = message.to_message() {
                     match text.as_str() {
