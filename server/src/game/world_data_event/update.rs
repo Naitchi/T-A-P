@@ -1,6 +1,5 @@
 
 use crate::game::{struct_world_data::WorldData, trait_view::View};
-use shared::characters_enum::Characters::PnjSquelettonSickle;
 use shared::entity_state::EntityState;
 use shared::protocol::{ProtocolError, Room, ServerEvent, UpdateInventory};
 use shared::struct_fight::Fight;

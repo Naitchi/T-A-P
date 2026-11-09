@@ -1,5 +1,4 @@
 use super::super::struct_world_data::WorldData;
-use crate::game::struct_world_config::NpcStats;
 use crate::game::trait_view::View;
 use crate::protocol::struct_commands::Command;
 use crate::utils::utiles_assets::fill_walls;
@@ -40,32 +39,13 @@ impl WorldData {
                 .find(|(_, loc)| loc.name == room_name)
                 .map(|(key, _)| key.clone())
                 .ok_or(ProtocolError::internal("Room not found"))?;
-
-            // let location = self.world_config.world.locations.get(&room_name).ok_or("Location not found")?;
-            // let location = self
-            //     .world_config
-            //     .world
-            //     .locations
-            //     .values()
-            //     .find(|location| location.name == room_name)
-            //     .clone()
-            //     .unwrap();
             let location = self
             .location_state
             .get(&id_room)
             .ok_or(ProtocolError::internal("Error location not found"))?;
 
-            // let lst_players = self
-            //     .players_state
-            //     .iter()
-            //     .filter(|(_, player)| player.get_location() == room_name)
-            //     .map(|(name, _)| name.clone())
-            //     .collect();
             let mut lst_npcs: Vec<EntityState> = Vec::new();
             for npc_id in location.npcs_id.clone() {
-                // let npc: String = spawn_config.npc_type.clone();
-                // for _ in 0..spawn_config.count {
-                //     lst_npcs.push(spawn_config.npc_type.clone());
                 let npc_entity = self.pnj_state.get(&npc_id)
                 .ok_or(ProtocolError::internal("Error npc not found"))?;
                 let npc_state = npc_entity.get_state();

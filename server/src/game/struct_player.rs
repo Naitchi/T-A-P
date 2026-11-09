@@ -3,7 +3,6 @@ use std::{collections::HashMap, time::Instant};
 use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
-use uuid::Uuid;
 use super::struct_world_config::{Inventory, Item};
 
 #[derive(Debug, Clone)]
@@ -57,11 +56,8 @@ impl Entity {
         }
     }
 
-    pub fn get_npc_id(&self) -> Result<String, ProtocolError> {
-        if let Some(id) = &self.npc_id {
-            return Ok(id.clone());
-        }
-        Err(ProtocolError::NpcNotFound)
+    pub fn get_npc_id(&self) -> Option<String>{
+        self.npc_id.clone()
     }
 
     pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
@@ -222,6 +218,7 @@ impl Entity {
     pub fn get_state(&self) -> EntityState {
         EntityState {
             name: self.name.clone(),
+            npc_id: self.get_npc_id(),
             coord: self.coord,
             hp: self.hp,
             hp_max: self.hp_max,

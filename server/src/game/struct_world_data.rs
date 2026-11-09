@@ -25,7 +25,7 @@ pub struct WorldData {
     pub items: HashMap<String, Item>, // k: item.name, v: item
     pub dict_items_by_id: HashMap<String, Item>, // k: item.id, v: item TODO check if item is unique
     pub fights_state: HashMap<String, FightPrivate>, //k: fight.id
-    pub location_state: HashMap<String, Location> // k: location id, v location
+    pub location_state: HashMap<String, Location> // k: location key, v location
 }
 
 impl WorldData {
@@ -70,12 +70,14 @@ impl WorldData {
                 &world_config.npcs,
                 &coords_f32)?;
             for n in npcs_entities.clone() {
-                let key = n.get_npc_id()?;
+                let key = n.get_npc_id()
+                .ok_or(ProtocolError::internal("Error npc not found"))?;
                 pnj_state.insert(key, n);
             }
             let mut npcs_id: Vec<String> = Vec::new();
             for npc_entity in npcs_entities.clone() {
-                let id = npc_entity.get_npc_id()?;
+                let id = npc_entity.get_npc_id()
+                .ok_or(ProtocolError::internal("Error npc not found"))?;
                 npcs_id.push(id)
             }
             let o_location = Location {

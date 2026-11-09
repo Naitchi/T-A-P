@@ -316,6 +316,7 @@ impl WorldData {
             .players_state
             .get(player_name)
             .ok_or(ProtocolError::internal("Err username unknown"))?;
+        println!("debug keys pnj states {:#?}", self.pnj_state.keys());
         let npc = self
             .pnj_state
             .get(npc_id)
