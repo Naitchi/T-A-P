@@ -1,7 +1,9 @@
 use super::super::struct_world_data::WorldData;
+use crate::game::struct_world_config::NpcStats;
 use crate::game::trait_view::View;
 use crate::protocol::struct_commands::Command;
 use crate::utils::utiles_assets::fill_walls;
+use shared::entity_state::EntityState;
 use shared::protocol::Room;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use std::collections::HashMap;
@@ -40,14 +42,18 @@ impl WorldData {
                 .ok_or(ProtocolError::internal("Room not found"))?;
 
             // let location = self.world_config.world.locations.get(&room_name).ok_or("Location not found")?;
+            // let location = self
+            //     .world_config
+            //     .world
+            //     .locations
+            //     .values()
+            //     .find(|location| location.name == room_name)
+            //     .clone()
+            //     .unwrap();
             let location = self
-                .world_config
-                .world
-                .locations
-                .values()
-                .find(|location| location.name == room_name)
-                .clone()
-                .unwrap();
+            .location_state
+            .get(&id_room)
+            .ok_or(ProtocolError::internal("Error location not found"))?;
 
             // let lst_players = self
             //     .players_state
@@ -55,12 +61,15 @@ impl WorldData {
             //     .filter(|(_, player)| player.get_location() == room_name)
             //     .map(|(name, _)| name.clone())
             //     .collect();
-            let mut lst_npcs: Vec<String> = Vec::new();
-            for spawn_config in location.spawns.iter() {
+            let mut lst_npcs: Vec<EntityState> = Vec::new();
+            for npc_id in location.npcs_id.clone() {
                 // let npc: String = spawn_config.npc_type.clone();
-                for _ in 0..spawn_config.count {
-                    lst_npcs.push(spawn_config.npc_type.clone());
-                }
+                // for _ in 0..spawn_config.count {
+                //     lst_npcs.push(spawn_config.npc_type.clone());
+                let npc_entity = self.pnj_state.get(&npc_id)
+                .ok_or(ProtocolError::internal("Error npc not found"))?;
+                let npc_state = npc_entity.get_state();
+                lst_npcs.push(npc_state);
             }
             let exits: HashMap<String, String> = location
                 .exits
@@ -87,15 +96,10 @@ impl WorldData {
             }
             let walls = fill_walls(&location.seed);
             let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
-            let mut pnj_coord: Vec<(String, (f32, f32))> = Vec::new();
             let players_name = self.get_room_players(&room_name);
             for name in players_name {
                 let entity_player = self.get_entity(&name)?;
                 players_coord.push((name.clone(), entity_player.get_coord()));
-            }
-            for name in lst_npcs.clone() {
-                let entity_pnj = self.get_entity(&name)?;
-                pnj_coord.push((name.clone(), entity_pnj.get_coord()));
             }
             let players_fight = self.get_players_fight(&room_name)?;
             let room = Room {
@@ -104,14 +108,14 @@ impl WorldData {
                 description: location.description.clone(),
                 exits,
                 players_coord: players_coord,
-                pnj_coord: pnj_coord,
                 items: items_view,
                 npcs: lst_npcs,
                 walls: walls,
                 players_in_fight: players_fight
             };
             return Ok((CommandValue::LookValue(room), None));
-        } else {
+        }
+        else {
             return Err(ProtocolError::internal("Error location not found"));
         }
     }

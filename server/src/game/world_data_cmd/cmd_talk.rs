@@ -21,7 +21,7 @@ impl WorldData {
             .world_config
             .world
             .locations
-            .get(&entity_player.get_location_id())
+            .get(&entity_player.get_location_key())
             .unwrap()
             .spawns
             .clone();

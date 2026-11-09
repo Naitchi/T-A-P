@@ -20,7 +20,7 @@ impl WorldData {
             .world_config
             .world
             .locations
-            .get_mut(&player.get_location_id())
+            .get_mut(&player.get_location_key())
             .unwrap();
 
         let _ = player.drop_inventory(item_id.clone())?;

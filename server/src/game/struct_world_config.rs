@@ -16,8 +16,8 @@ pub struct SpawnConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct LocationConfig {
-    #[serde(default = "generate_uuid")]
-    pub id: String,
+    #[serde(skip)]
+    pub key: String,
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,

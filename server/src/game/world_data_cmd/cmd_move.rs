@@ -22,7 +22,7 @@ impl WorldData {
                 .players_state
                 .get(&command.username)
                 .ok_or(ProtocolError::internal("Err player unknown\n"))?;
-            let actual_room_id = player.get_location_id();
+            let actual_room_id = player.get_location_key();
             let Some(next_room_id) = self
                 .world_config
                 .world

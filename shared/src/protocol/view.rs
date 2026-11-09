@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-use crate::tiles_enum::Tile;
+use crate::{entity_state::EntityState, tiles_enum::Tile};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Room {
@@ -10,9 +10,8 @@ pub struct Room {
     pub description: String,
     pub exits: HashMap<String, String>,
     pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
-    pub pnj_coord: Vec<(String, (f32, f32))>,     //pnj_name, coord
     pub items: Vec<ItemView>,
-    pub npcs: Vec<String>,
+    pub npcs: Vec<EntityState>,
     pub walls: Vec<Vec<Vec<Tile>>>,
     pub players_in_fight: Vec<String> // liste des joueurs en combat
 }
@@ -32,9 +31,11 @@ impl Room {
                 String::new()
             },
             if self.npcs.len() > 0 {
+                let lst_name_npcs: Vec<String> = self
+                .npcs.iter().map(|e|e.name.clone()).collect();
                 format!(
                     "\nYou also see movements, it's a {}.",
-                    self.npcs.join(", a ") // TODO faire un join different en fonction de la premiere lettre du npc ? (an orc, a merchand)
+                    lst_name_npcs.join(", a ") // TODO faire un join different en fonction de la premiere lettre du npc ? (an orc, a merchand)
                 )
             } else {
                 String::new()

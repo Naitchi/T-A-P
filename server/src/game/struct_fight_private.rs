@@ -1,5 +1,5 @@
 use shared::protocol::ProtocolError;
-use shared::struct_fight::{Fight, Status, Team};
+use shared::struct_fight::{Status, Team};
 use uuid::Uuid;
 
 use crate::game::struct_world_data::WorldData;
@@ -75,22 +75,22 @@ impl FightPrivate {
         self.red.iter().chain(self.blue.iter()).cloned().collect()
     }
 
-    pub fn get_info_for_client(&self, world: &WorldData) -> Fight {
-        let states_of = |team: &Vec<String>| {
-            team.iter()
-                .filter_map(|name| world.get_entity(name).ok())
-                .map(|entity| entity.get_state())
-                .collect()
-        };
-        Fight {
-            id: self.id(),
-            status: self.status.clone(),
-            turn_nb: self.turn_nb,
-            player_turn: self.current_player().cloned(),
-            red: states_of(&self.red),
-            blue: states_of(&self.blue),
-        }
-    }
+    // pub fn get_info_for_client(&self, player_name: &str) -> Fight {
+    //     let states_of = |team: &Vec<String>| {
+    //         team.iter()
+    //             .filter_map(|name| world.get_entity(name).ok())
+    //             .map(|entity| entity.get_state())
+    //             .collect()
+    //     };
+    //     Fight {
+    //         id: self.id(),
+    //         status: self.status.clone(),
+    //         turn_nb: self.turn_nb,
+    //         player_turn: self.current_player().cloned(),
+    //         red: states_of(&self.red),
+    //         blue: states_of(&self.blue),
+    //     }
+    // }
 
     pub fn add_in_team(
         &mut self,

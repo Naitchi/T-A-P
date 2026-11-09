@@ -15,13 +15,12 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let item_id = command.parameters[0].clone();
-        let player: &mut Entity =
-            self.players_state.get_mut(&command.username).unwrap();
+        let player: &mut Entity = self.players_state.get_mut(&command.username).unwrap();
         let room: &mut LocationConfig = self
             .world_config
             .world
             .locations
-            .get_mut(&player.get_location_id())
+            .get_mut(&player.get_location_key())
             .unwrap();
 
         let item_idx_room = room
@@ -39,23 +38,21 @@ impl WorldData {
             .ok_or(ProtocolError::ItemNotFound)?;
         room.items.remove(item_idx_room);
 
-        let item = self.dict_items_by_id.get(&item_id).ok_or(
-            ProtocolError::internal(&format!(
+        let item = self
+            .dict_items_by_id
+            .get(&item_id)
+            .ok_or(ProtocolError::internal(&format!(
                 "Err item not found with id: {}\n",
                 item_id
-            )),
-        )?;
+            )))?;
         player.add_inventory(item.clone());
         let mut events = Vec::new();
-        let room_id = player.get_location_id().to_owned();
+        let room_id = player.get_location_key().to_owned();
         let player_name = player.get_name();
         let event_update_room = self.update_room(&room_id)?;
         events.push(event_update_room);
         let event_update_inventory = self.update_inventory(&player_name)?;
         events.push(event_update_inventory);
-        return Ok((
-            CommandValue::TakeValue(item_id.to_string()),
-            Some(events),
-        ));
+        return Ok((CommandValue::TakeValue(item_id.to_string()), Some(events)));
     }
 }

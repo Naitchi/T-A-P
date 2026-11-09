@@ -16,13 +16,15 @@ use crate::protocol::decoder::decode;
 use crate::protocol::struct_commands::{Command, CommandType};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
-pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
+pub fn run_server() -> Result<(), ProtocolError> {
     let world_config: WorldConfig = load_world_config()?;
-    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(WorldData::new(world_config)));
+    let world = WorldData::new(world_config)?;
+    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(world));
     println!("Server started");
 
     // TODO mettre l'adress dans un .env pour la modifier
-    let listener = TcpListener::bind("0.0.0.0:4242")?;
+    let listener = TcpListener::bind("0.0.0.0:4242")
+    .map_err(|e|ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref()))?;
     // let file = File::create("logs.json");
     // let logs = Vect::new();
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));

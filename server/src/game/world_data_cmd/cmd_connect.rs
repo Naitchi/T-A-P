@@ -26,6 +26,7 @@ impl WorldData {
             .unwrap()
             .name
             .clone();
+
         let player_name: String = command.parameters[0].clone();
         command.username = player_name.clone();
         let to_add: Entity = Entity::nouvelle(
@@ -35,7 +36,9 @@ impl WorldData {
             100,
             spawn_name,
             "start".to_string(),
+            None,
         );
+
         self.add_player(to_add);
         let evt_update_room = self.update_room("start")?;
         let mut events = Vec::new();

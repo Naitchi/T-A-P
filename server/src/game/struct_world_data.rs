@@ -3,6 +3,8 @@ use super::struct_player::Entity;
 use super::struct_world_config::{Item, Quest, WorldConfig};
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
+use crate::game::struct_location::Location;
+use crate::game::struct_world_config::{LocationConfig, Npc};
 use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
@@ -23,10 +25,11 @@ pub struct WorldData {
     pub items: HashMap<String, Item>, // k: item.name, v: item
     pub dict_items_by_id: HashMap<String, Item>, // k: item.id, v: item TODO check if item is unique
     pub fights_state: HashMap<String, FightPrivate>, //k: fight.id
+    pub location_state: HashMap<String, Location> // k: location id, v location
 }
 
 impl WorldData {
-    pub fn new(world_config: WorldConfig) -> WorldData {
+    pub fn new(world_config: WorldConfig) -> Result<WorldData, ProtocolError> {
         let players_state = HashMap::new();
         let mut pnj_state = HashMap::new();
         let dict_cmd_result = WorldData::init_dict_cmd_result();
@@ -42,7 +45,13 @@ impl WorldData {
         let groups_state = HashMap::new();
         let mut rng = rand::thread_rng();
         let mut generated_coord: HashSet<(i32, i32)> = HashSet::new();
-        while generated_coord.len() < world_config.npcs.iter().len() {
+        let n_pnj: usize = world_config
+        .world
+        .locations
+        .values()
+        .map(|lc|lc.spawns.iter().count())
+        .sum();
+        while generated_coord.len() < n_pnj {
             let x: i32 = rng.gen_range(110..=440);
             let y: i32 = rng.gen_range(110..=440);
             generated_coord.insert((x, y));
@@ -53,23 +62,35 @@ impl WorldData {
             (x as f32 / 100.0, y as f32 / 100.0)
         })
         .collect();
-        for ((pnj_type, pnj_infos), coord) in world_config.npcs.iter().zip(coords_f32) {
 
-            let mut pnj_entity = Entity::nouvelle(
-                pnj_infos.name.clone(),
-                coord,
-                false,
-                pnj_infos.stats.hp,
-                "pnj".to_string(),
-                "pnj".to_string(),
-            );
-            for dialogues in pnj_infos.dialogue.iter() {
-                pnj_entity.add_dialogue(dialogues.to_string())
+        let mut location_state = HashMap::new();
+        for loc_config in world_config.world.locations.values() {
+            let npcs_entities = WorldData::init_pnj(
+                loc_config,
+                &world_config.npcs,
+                &coords_f32)?;
+            for n in npcs_entities.clone() {
+                let key = n.get_npc_id()?;
+                pnj_state.insert(key, n);
             }
-            pnj_state.insert(pnj_type.clone(), pnj_entity);
+            let mut npcs_id: Vec<String> = Vec::new();
+            for npc_entity in npcs_entities.clone() {
+                let id = npc_entity.get_npc_id()?;
+                npcs_id.push(id)
+            }
+            let o_location = Location {
+                key:loc_config.key.clone(),
+                name:loc_config.name.clone(),
+                description:loc_config.description.clone(),
+                exits:loc_config.exits.clone(),
+                seed:loc_config.seed.clone(),
+                items:loc_config.items.clone(),
+                npcs_id:npcs_id
+            };
+            location_state.insert(loc_config.key.clone(), o_location);
         }
 
-        WorldData {
+        let world = WorldData {
             world_config: world_config,
             players_state: players_state,
             pnj_state: pnj_state,
@@ -79,7 +100,37 @@ impl WorldData {
             items: items,
             dict_items_by_id: dict_items_by_id,
             fights_state: HashMap::new(),
+            location_state:location_state
+        };
+        Ok(world)
+    }
+
+    pub fn init_pnj(
+        location: &LocationConfig,
+        npcs: &HashMap<String, Npc>,
+        coords: &Vec<(f32, f32)>
+    ) -> Result<Vec<Entity>, ProtocolError> {
+        let mut gen_coords = coords.iter().cycle();
+        let mut npcs_entities: Vec<Entity> = Vec::new();
+        for spawn_conf in location.spawns.clone() {
+            for _ in [1..spawn_conf.count] {
+                let o_npcs = npcs.get(&spawn_conf.npc_type)
+                .ok_or(ProtocolError::internal("Err npcs type unknown"))?;
+                let coord = gen_coords.next()
+                .ok_or(ProtocolError::internal("Err with coords generator, there is no coord"))?;
+                let npc_id = Some(uuid::Uuid::new_v4().to_string());
+                let entity_pnj = Entity::nouvelle(
+                    o_npcs.name.clone(),
+                    coord.clone(),
+                    false,
+                    o_npcs.stats.hp,
+                    location.name.clone(),
+                    location.key.clone(),
+                    npc_id);
+                npcs_entities.push(entity_pnj)
+            }
         }
+        Ok(npcs_entities)
     }
     // TODO impl le trait T: Mod
     fn init_dict_cmd_result() -> HashMap<CommandType, FnCmdResult> {

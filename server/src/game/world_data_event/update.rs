@@ -1,5 +1,7 @@
 
 use crate::game::{struct_world_data::WorldData, trait_view::View};
+use shared::characters_enum::Characters::PnjSquelettonSickle;
+use shared::entity_state::EntityState;
 use shared::protocol::{ProtocolError, Room, ServerEvent, UpdateInventory};
 use shared::struct_fight::Fight;
 use crate::utils::utiles_assets::fill_walls;
@@ -30,19 +32,19 @@ impl WorldData {
     }
 
     pub fn update_room(&self, room_id: &str) -> Result<ServerEvent, ProtocolError> {
-        let location = self.world_config
-        .world.locations
+        // let location = self.world_config
+        // .world.locations
+        // .get(room_id)
+        // .ok_or(ProtocolError::internal("Err location unknown\n"))?;
+        let location = self
+        .location_state
         .get(room_id)
-        .ok_or(ProtocolError::internal("Err location unknown\n"))?;
+        .ok_or(ProtocolError::internal("Error location not found"))?;
         let room_name = location.name.clone();
         let lst_player = self.get_room_players(&room_name);
-        let mut lst_npcs: Vec<String> = Vec::new();
-        for spawn_config in location.spawns.iter() {
-            // let npc: String = spawn_config.npc_type.clone();
-            for _ in 0..spawn_config.count {
-                lst_npcs.push(spawn_config.npc_type.clone());
-            }
-        }
+        // let lst_npcs_id: Vec<String> = self.location_state.get(room_id)
+        // .ok_or(ProtocolError::internal("Room not found"))?.npcs_id.clone(); //HERE
+
         let mut items_view = Vec::new();
         for i in location.items.clone() {
             let item = self.items
@@ -56,13 +58,13 @@ impl WorldData {
             let coord = entity_player.get_coord();
             players_coord.push((name.clone(), coord));
         }
-        let mut pnj_coord: Vec<(String, (f32, f32))> = Vec::new();
-        for name in lst_npcs.clone() {
-            let entity_pnj = self
-            .get_entity(&name)?;
-            let coord = entity_pnj.get_coord();
-            pnj_coord.push((name.clone(), coord));
+        let mut pnj_states: Vec<EntityState> = Vec::new();
+        for id in location.npcs_id.clone() {
+            let npc_entity = self.get_entity(&id)?;
+            let state = npc_entity.get_state();
+            pnj_states.push(state);
         }
+
         let walls = fill_walls(&location.seed);
         let players_in_fight = self.get_players_fight(&room_name)?;
         let room = Room {
@@ -71,9 +73,8 @@ impl WorldData {
             description: location.description.clone(),
             exits: location.exits.clone(),
             players_coord: players_coord,
-            pnj_coord: pnj_coord,
             items: items_view,
-            npcs: lst_npcs,
+            npcs: pnj_states,
             walls: walls,
             players_in_fight: players_in_fight
         };
