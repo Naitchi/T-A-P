@@ -55,6 +55,8 @@ impl Actions {
     }
 }
 
+// TODO il faut que je change tout pour qu'il y ai plus de tableau de merde en vrai juste des args en options
+
 impl App {
     pub fn select_option(&mut self) {
         let action: &Actions = &Actions::ALL[self.menu_selected];

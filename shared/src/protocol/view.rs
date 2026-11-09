@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use uuid::Uuid;
 
 use crate::{entity_state::EntityState, tiles_enum::Tile};
 
@@ -13,12 +14,24 @@ pub struct Room {
     pub items: Vec<ItemView>,
     pub npcs: Vec<EntityState>,
     pub walls: Vec<Vec<Vec<Tile>>>,
-    pub players_in_fight: Vec<String> // liste des joueurs en combat
+    pub players_in_fight: Vec<String>, // liste des joueurs en combat
 }
 
 impl Room {
+    pub fn get_id_by_name(&self, name: &str) -> Option<Uuid> {
+        let rslt: Vec<&EntityState> =
+            self.npcs.iter().filter(|npc| npc.name == name).collect();
+
+        if rslt.is_empty() {
+            return None;
+        }
+
+        return rslt[0].npc_id;
+    }
+
     pub fn to_message(&self) -> String {
-        let doors: Vec<&str> = self.exits.keys().map(|exit| exit.as_str()).collect();
+        let doors: Vec<&str> =
+            self.exits.keys().map(|exit| exit.as_str()).collect();
 
         return format!(
             "You look around you and see {}, with {} door{}{}.{}{}{}",
@@ -31,8 +44,8 @@ impl Room {
                 String::new()
             },
             if self.npcs.len() > 0 {
-                let lst_name_npcs: Vec<String> = self
-                .npcs.iter().map(|e|e.name.clone()).collect();
+                let lst_name_npcs: Vec<String> =
+                    self.npcs.iter().map(|e| e.name.clone()).collect();
                 format!(
                     "\nYou also see movements, it's a {}.",
                     lst_name_npcs.join(", a ") // TODO faire un join different en fonction de la premiere lettre du npc ? (an orc, a merchand)
