@@ -4,11 +4,12 @@ use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
 use super::struct_world_config::{Inventory, Item};
+use uuid::Uuid;
 
 #[derive(Debug, Clone)]
 pub struct Entity {
     name: String,
-    npc_id: Option<String>,
+    npc_id: Option<Uuid>,
     inventory: Inventory,
     location: String,
     location_key: String,
@@ -35,7 +36,7 @@ impl Entity {
         hp: i32,
         spawn_name: String,
         location_key: String,
-        npc_id: Option<String>,
+        npc_id: Option<Uuid>,
     ) -> Entity {
         Entity {
             name,
@@ -56,8 +57,8 @@ impl Entity {
         }
     }
 
-    pub fn get_npc_id(&self) -> Option<String>{
-        self.npc_id.clone()
+    pub fn get_npc_id(&self) -> Option<Uuid>{
+        self.npc_id
     }
 
     pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {

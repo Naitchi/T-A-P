@@ -8,6 +8,7 @@ use shared::protocol::{
     StatusResult,
 };
 use shared::struct_fight::{Status, Team, Fight};
+use uuid::Uuid;
 
 // TODO formule de degats a definir (stats d'attaque/defense, critiques etc etc)
 // Pour l'instant tout le monde fait le meme nombre de degats. a changer une fois qu'on aura des stats
@@ -80,8 +81,11 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let player_name = command.username.clone();
-        let npc_id = command.parameters[0].clone();
+        let npc_id = Uuid::parse_str(&command.parameters[0])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
         self.check_can_attack(&player_name, &npc_id)?;
+        // les combats rangent encore joueurs et pnj en String
+        let npc_id = npc_id.to_string();
 
         let entity_player = self.get_entity(&player_name)?;
         let room_name = &entity_player.get_location();
@@ -115,8 +119,10 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let player_name = command.username.clone();
-        let npc_id = command.parameters[0].clone();
+        let npc_id = Uuid::parse_str(&command.parameters[0])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
         self.check_can_attack(&player_name, &npc_id)?;
+        let npc_id = npc_id.to_string();
 
         // let (mut fight, just_created) = match self.fight_id_of(&player_name) {
         //     Some(id) => (
@@ -310,7 +316,7 @@ impl WorldData {
     fn check_can_attack(
         &self,
         player_name: &str,
-        npc_id: &str,
+        npc_id: &Uuid,
     ) -> Result<(), ProtocolError> {
         let player = self
             .players_state
@@ -321,21 +327,14 @@ impl WorldData {
             .pnj_state
             .get(npc_id)
             .ok_or(ProtocolError::NpcNotFound)?;
-        let in_room = self
-            .world_config
-            .world
-            .locations
-            .get(&player.get_location_key())
-            .is_some_and(|location| {
-                location.spawns.iter().any(|spawn| spawn.npc_type == npc_id)
-            });
-        if !in_room {
+        if npc.get_location_key() != player.get_location_key() {
             return Err(ProtocolError::NpcNotFound);
         }
         let is_enemy = self
             .world_config
             .npcs
-            .get(npc_id)
+            .values()
+            .find(|definition| definition.name == npc.get_name())
             .is_some_and(|definition| definition.enemy);
         if !is_enemy {
             return Err(ProtocolError::NpcNotHostile);

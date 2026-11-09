@@ -59,7 +59,8 @@ impl WorldData {
         }
         let mut pnj_states: Vec<EntityState> = Vec::new();
         for id in location.npcs_id.clone() {
-            let npc_entity = self.get_entity(&id)?;
+            let npc_entity = self.pnj_state.get(&id)
+            .ok_or(ProtocolError::internal("Error npc not found"))?;
             let state = npc_entity.get_state();
             pnj_states.push(state);
         }

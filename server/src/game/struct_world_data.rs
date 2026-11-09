@@ -9,6 +9,7 @@ use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
 use rand::Rng;
+use uuid::Uuid;
 
 type FnCmdResult =
     fn(
@@ -18,7 +19,7 @@ type FnCmdResult =
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>, // k: player name
-    pub pnj_state: HashMap<String, Entity>,
+    pub pnj_state: HashMap<Uuid, Entity>, // k: npc id
     pub map_location_name_id: HashMap<String, String>, // k: loc.name, v: loc.id
     pub groups_state: HashMap<String, Group>,          // k: group.name
     pub dict_cmd_result: HashMap<CommandType, FnCmdResult>, // k:cmdtype, v: func
@@ -74,7 +75,7 @@ impl WorldData {
                 .ok_or(ProtocolError::internal("Error npc not found"))?;
                 pnj_state.insert(key, n);
             }
-            let mut npcs_id: Vec<String> = Vec::new();
+            let mut npcs_id: Vec<Uuid> = Vec::new();
             for npc_entity in npcs_entities.clone() {
                 let id = npc_entity.get_npc_id()
                 .ok_or(ProtocolError::internal("Error npc not found"))?;
@@ -120,7 +121,7 @@ impl WorldData {
                 .ok_or(ProtocolError::internal("Err npcs type unknown"))?;
                 let coord = gen_coords.next()
                 .ok_or(ProtocolError::internal("Err with coords generator, there is no coord"))?;
-                let npc_id = Some(uuid::Uuid::new_v4().to_string());
+                let npc_id = Some(Uuid::new_v4());
                 let entity_pnj = Entity::nouvelle(
                     o_npcs.name.clone(),
                     coord.clone(),
@@ -243,8 +244,10 @@ impl WorldData {
         if let Some(player) = self.players_state.get(name) {
             return Ok(player);
         }
-        if let Some(pnj) = self.pnj_state.get(name) {
-            return Ok(pnj);
+        if let Ok(npc_id) = Uuid::parse_str(name) {
+            if let Some(pnj) = self.pnj_state.get(&npc_id) {
+                return Ok(pnj);
+            }
         }
         Err(ProtocolError::internal(&format!(
             "Entity {} unknown.",
@@ -259,8 +262,10 @@ impl WorldData {
         if let Some(player) = self.players_state.get_mut(name) {
             return Ok(player);
         }
-        if let Some(pnj) = self.pnj_state.get_mut(name) {
-            return Ok(pnj);
+        if let Ok(npc_id) = Uuid::parse_str(name) {
+            if let Some(pnj) = self.pnj_state.get_mut(&npc_id) {
+                return Ok(pnj);
+            }
         }
         Err(ProtocolError::internal(&format!(
             "Entity {} unknown.",

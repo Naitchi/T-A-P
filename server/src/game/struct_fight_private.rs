@@ -123,7 +123,7 @@ impl FightPrivate {
     // Les pnj sont ranges par id dans WorldData::pnj_state, les joueurs dans players_state.
     // Aurait plus sa place dans World data aussi.
     pub fn is_a_npc(name: &String, world: &WorldData) -> bool {
-        world.pnj_state.contains_key(name)
+        Uuid::parse_str(name).is_ok_and(|npc_id| world.pnj_state.contains_key(&npc_id))
     }
 
     pub fn is_ready(&self, name: &String) -> bool {
