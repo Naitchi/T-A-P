@@ -115,11 +115,6 @@ impl App {
         // Ensuite on affiche le fight comme sur le draw.io.
     }
 
-    pub fn fn_quests(&mut self) {
-        self.log("TODO coder cette merde.");
-        // TODO est ce que j'affiche tout ou est ce que je balance tout dans mes logs ? je sais meme pas si c'est code encore ou pas
-    }
-
     pub fn fn_group(&mut self, args: Vec<String>) {
         let options = [
             "CREATE".to_string(),
@@ -342,20 +337,33 @@ impl App {
     }
 
     pub fn fn_quest(&mut self, name: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let pnj = ["test".to_string()];
+        if let Some(room) = &self.data.room {
+            let npc = room.npcs.clone();
 
-        if !name.is_empty() {
-            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-            self.log(&format!("{}: I need you to kill X skeleton", name[0]));
-        } else if !pnj.is_empty() {
-            self.select.show = true;
-            self.select.options = pnj.to_vec();
-            self.select.callback = Some(App::fn_quest);
-            self.select.title = "the PNJ you want to talk to: ".to_string();
-        } else {
-            self.log("No PNJ to talk to.");
+            if !name.is_empty() {
+                match send_command_to_serv(
+                    &mut self.connection.writer,
+                    &format!("QUEST {}", name[0]),
+                ) {
+                    Ok(_) => return,
+                    Err(e) => self.log(&e),
+                }
+            } else if !npc.is_empty() {
+                self.select.show = true;
+                self.select.options = npc.to_vec();
+                self.select.callback = Some(App::fn_quest);
+                self.select.title =
+                    "the NPC you want to talk to: ".to_string();
+            } else {
+                self.log("No NPC to talk to.");
+            }
+        };
+    }
+
+    pub fn fn_quests(&mut self) {
+        match send_command_to_serv(&mut self.connection.writer, "QUESTS") {
+            Ok(_) => return,
+            Err(e) => self.log(&e),
         }
     }
 
