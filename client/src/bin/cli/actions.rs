@@ -80,7 +80,7 @@ impl App {
         // TODO juste faire pour qu'on puisse attaquer un joueur dans le back enfaite IKEK
         let possible_ennemies: Vec<String> = // TODO il faudrait enlever le nom du joueur de la list sinon il va essayer de s'attacker lui meme
             if let Some(room) = &self.data.room {
-                let mut ennemies = room.npcs.clone();
+                let mut ennemies: Vec<String> = room.npcs.iter().map(|npc| npc.name.clone()).collect();
                 ennemies.extend(
                     room.players_coord
                         .iter()
@@ -217,7 +217,7 @@ impl App {
 
     pub fn fn_talk(&mut self, name: Vec<String>) {
         let npcs: Vec<String> = if let Some(room) = &self.data.room {
-            room.npcs.clone()
+            room.npcs.iter().map(|npc| npc.name.clone()).collect()
         } else {
             vec![]
         };
@@ -338,7 +338,8 @@ impl App {
 
     pub fn fn_quest(&mut self, name: Vec<String>) {
         if let Some(room) = &self.data.room {
-            let npc = room.npcs.clone();
+            let npc: Vec<String> =
+                room.npcs.iter().map(|npc| npc.name.clone()).collect();
 
             if !name.is_empty() {
                 match send_command_to_serv(
