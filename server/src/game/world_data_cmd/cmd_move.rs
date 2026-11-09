@@ -1,8 +1,6 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{
-    CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent,
-};
+use shared::protocol::{CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent};
 
 impl WorldData {
     pub fn cmd_move(
@@ -13,75 +11,75 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let direction = command.parameters[0].clone();
-        if !vec!["north", "south", "east", "west"]
-            .contains(&direction.as_str())
-        {
-            Err(ProtocolError::NoExit)
-        } else {
+        if !["north", "south", "east", "west"].contains(&direction.as_str()) {
+            return Err(ProtocolError::NoExit);
+        }
+        let (actual_room_id, (x, y)) = {
             let player = self
                 .players_state
                 .get(&command.username)
                 .ok_or(ProtocolError::internal("Err player unknown\n"))?;
-            let actual_room_id = player.get_location_id();
-            let Some(next_room_id) = self
-                .world_config
-                .world
-                .locations
-                .get(&actual_room_id)
-                .and_then(|room| room.exits.get(direction.as_str()))
-                .cloned()
-            else {
-                return Err(ProtocolError::NoExit);
-            };
-            let actual_room_name = &self
-                .world_config
-                .world
-                .locations
-                .get(&actual_room_id)
-                .ok_or(ProtocolError::internal(&format!(
-                    "Err actual room not found id={}\n",
-                    actual_room_id
-                )))?
-                .name;
-            let next_room_name = &self
-                .world_config
-                .world
-                .locations
-                .get(&next_room_id)
-                .ok_or(ProtocolError::internal(&format!(
-                    "Err next room not found id={}",
-                    next_room_id
-                )))?
-                .name;
 
-            // let actual_room_name = self.map_location_name_id
-            // .get(&actual_room_id)
-            // .ok_or("Err actual room name unknown".to_string())?;
-            // let next_room_name = self.map_location_name_id
-            // .get(&next_room_id)
-            // .ok_or("Next room unknown".to_string())?;
-            self.players_state
+            (player.get_location_id(), player.get_coord())
+        };
+        let next_room_id = self
+            .world_config
+            .world
+            .locations
+            .get(&actual_room_id)
+            .and_then(|room| room.exits.get(direction.as_str()))
+            .cloned()
+            .ok_or(ProtocolError::NoExit)?;
+        let actual_room = self
+            .world_config
+            .world
+            .locations
+            .get(&actual_room_id)
+            .ok_or(ProtocolError::internal("Actual room not found"))?;
+        let actual_room_name = actual_room.name.clone();
+        let next_room = self
+            .world_config
+            .world
+            .locations
+            .get(&next_room_id)
+            .ok_or(ProtocolError::internal("Next room not found"))?;
+        let next_room_name = next_room.name.clone();
+        let next_room_seed = next_room.seed.clone();
+        let longest_line = next_room_seed
+            .iter()
+            .max_by_key(|line| line.split_whitespace().count())
+            .ok_or(ProtocolError::NoExit)?;
+        let new_pos: (f32, f32) = match direction.as_str() {
+            "south" => (x, next_room_seed.len() as f32 - 1.0),
+            "north" => (x, 1.0),
+            "east" => (1.0, y),
+            "west" => (longest_line.split_whitespace().count() as f32 - 1.0, y),
+            _ => unreachable!(),
+        };
+        {
+            let player = self
+                .players_state
                 .get_mut(&command.username)
-                .unwrap()
-                .set_location(&next_room_name, &next_room_id);
-            // let Some(o_next_room) = self.world_config.world.locations.get(&next_room_id) else {
-            //     return Err("Next room unknown".to_string());
-            // };
-            let result = CommandValue::MoveValue(next_room_id.clone());
-            let mut events = Vec::new();
-            events.push(ServerEvent::RoomEnter(PlayerMoveRoom {
-                player_name: command.username.clone(),
-                from_room: actual_room_name.clone(),
-                to_room: next_room_name.to_string(),
-            }));
-            let evt_update_room = self.update_room(&next_room_id)?;
-            events.push(ServerEvent::RoomLeave(PlayerMoveRoom {
-                player_name: command.username.clone(),
-                from_room: actual_room_name.clone(),
-                to_room: next_room_name.to_string(),
-            }));
-            events.push(evt_update_room);
-            Ok((result, Some(events)))
+                .ok_or(ProtocolError::internal("Err player unknown\n"))?;
+
+            player.set_location(&next_room_name, &next_room_id);
+            player.set_coord(new_pos);
+            println!("{:#?}", new_pos);
         }
+        let result = CommandValue::MoveValue(next_room_id.clone());
+        let mut events = Vec::new();
+        events.push(ServerEvent::RoomEnter(PlayerMoveRoom {
+            player_name: command.username.clone(),
+            from_room: actual_room_name.clone(),
+            to_room: next_room_name.clone(),
+        }));
+        let evt_update_room = self.update_room(&next_room_id)?;
+        events.push(ServerEvent::RoomLeave(PlayerMoveRoom {
+            player_name: command.username.clone(),
+            from_room: actual_room_name,
+            to_room: next_room_name,
+        }));
+        events.push(evt_update_room);
+        Ok((result, Some(events)))
     }
 }

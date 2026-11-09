@@ -49,6 +49,15 @@ impl Game {
         let Some(interaction) = message.to_message() else {
             return;
         };
+        if let Some(rest) = interaction.strip_prefix("try_move=") {
+            if let Some((x, y)) = rest.split_once(',') {
+                if let (Ok(x), Ok(y)) = (x.parse::<f32>(), y.parse::<f32>()) {
+                    self.player.pos = (x, y);
+                    println!("Position : {:?}", self.player.pos);
+                }
+            }
+            return;
+        }
         if !interaction.is_empty() {
             self.chats.push((interaction, Instant::now()))
         }
@@ -62,7 +71,12 @@ impl Game {
         self.items = items;
         self.update_map(room.walls);
         self.npcs = npcs;
-        self.players = players;
+        self.players = players.clone();
+        for (name, coord) in players.iter() {
+            if *name == self.player.name {
+                self.player.pos = *coord
+            }
+        }
     }
 
     pub fn move_room(&mut self, dir: &str) {
@@ -88,22 +102,19 @@ impl Game {
         } else if new_y.round() >= self.map_objects.len() as f32 {
             self.change_room("MOVE south");
         } else {
-            if self.move_timer >= self.move_cooldown {
-                self.move_timer = 0.0;
-                // self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
-            }
-            self.player.pos = (new_x, new_y);
+            self.send_command(&format!("TRY_MOVE {}", dir));
+            // if self.move_timer >= self.move_cooldown {
+            //     self.move_timer = 0.0;
+            //     // self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
+            // }
+            // self.player.pos = (new_x, new_y);
         }
     }
 
     pub fn change_room(&mut self, command: &str) {
         self.send_command(command);
-        // self.update_map(map_objects);
-        self.get_room_infos();
     }
-    pub fn get_room_infos(&mut self) {
-        self.send_command("INFO_DISPLAY");
-    }
+
     pub fn send_command(&self, command: &str) {
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),

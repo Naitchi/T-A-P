@@ -39,19 +39,29 @@ impl ServerListener for Game {
     }
 
     fn handle_server_line(&mut self, line: String) {
+        if let Some(rest) = line.strip_prefix("try_move=") {
+            if let Some((x, y)) = rest.split_once(',') {
+                if let (Ok(x), Ok(y)) = (x.parse::<f32>(), y.parse::<f32>()) {
+                    self.player.pos = (x, y);
+                    return;
+                }
+            }
+            return;
+        }
         match ServerMessage::from_response(&line) {
-            Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => self.interpret_room(room),
+            Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
+                self.interpret_room(room);
+            }
             Some(ServerMessage::Event(ServerEvent::UpdateInventory(event))) => {
                 self.interpret_inventory(event);
             }
             Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
                 self.interpret_quests(event);
             }
-            // TODO voir pour mettre un event qui met a jour fight
             Some(message) => {
                 self.interpret_message(message);
             }
-            _ => println!("ERR ??"),
+            None => println!("ERR PARSING: {:?}", line),
         }
     }
 }
