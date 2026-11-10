@@ -1,12 +1,11 @@
 use super::super::struct_player::Entity;
-use super::super::struct_world_config::LocationConfig;
-use crate::game::{struct_world_data::WorldData, trait_view::View};
-use crate::protocol::struct_commands::{Command, CommandType};
+use crate::game::struct_world_data::WorldData;
+use crate::protocol::struct_commands::Command;
 use crate::utils::utiles_assets::fill_walls;
 use crate::utils::utiles_assets::is_blocking;
-use shared::protocol::{CommandValue, ProtocolError, Room, ServerEvent};
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use shared::tiles_enum::Tile;
-use std::vec;
+
 fn can_moove(player: &Entity, map: &Vec<Vec<Vec<Tile>>>, movement: &str) -> bool {
     // checks if the player tries to moove in a blocked area
     let deplacement: (f32, f32) = match movement {
@@ -21,13 +20,13 @@ fn can_moove(player: &Entity, map: &Vec<Vec<Vec<Tile>>>, movement: &str) -> bool
     let new_col: usize = ((x + x1).round()) as usize;
     let new_line: usize = ((y + y1).round()) as usize;
     for tile in map[new_line][new_col].iter() {
-        if !is_blocking(tile) {
+        if is_blocking(tile) {
             return false;
         }
-        return true;
     }
     true
 }
+
 impl WorldData {
     pub fn cmd_try_move(
         &mut self,
@@ -37,7 +36,6 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let direction = command.parameters[0].clone();
-        println!("test {}", direction);
         let player = self
             .players_state
             .get(&command.username)
@@ -61,7 +59,7 @@ impl WorldData {
             .ok_or(ProtocolError::internal("Err location unknown\n"))?;
         let walls = fill_walls(&location.seed);
         let (new_x, new_y) = (move_x + x, move_y + y);
-        if !can_moove(&player, &walls, &direction) {
+        if can_moove(&player, &walls, &direction) {
             let player_mut = self
                 .players_state
                 .get_mut(&command.username)
@@ -76,7 +74,6 @@ impl WorldData {
             .ok_or(ProtocolError::internal("Err player unknown\n"))?;
 
         let (x, y) = player.get_coord();
-
         Ok((CommandValue::TryMoveValue((x, y)), None))
     }
 }

@@ -64,7 +64,7 @@ impl Game {
     }
 
     pub fn interpret_room(&mut self, room: Room) {
-        let npcs: Vec<String> = room.npcs;
+        let npcs: Vec<(String, (f32, f32))> = room.pnj_coord;
         let players: Vec<(String, (f32, f32))> = room.players_coord;
         let items: Vec<ItemView> = room.items;
         self.entities = vec![];
@@ -88,8 +88,14 @@ impl Game {
         match dir {
             "N" => move_y = -0.1,
             "S" => move_y = 0.1,
-            "E" => move_x = 0.1,
-            "W" => move_x = -0.1,
+            "E" => {
+                self.player.flip = false;
+                move_x = 0.1
+            }
+            "W" => {
+                self.player.flip = true;
+                move_x = -0.1
+            }
             _ => (),
         }
         let (new_x, new_y) = (move_x + x, move_y + y);
@@ -120,7 +126,7 @@ impl Game {
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,
         ) {
-            Ok(()) => println!("Commande envoyée : {command}"),
+            Ok(()) => {}
             Err(error) => eprintln!("Erreur d'envoi : {error}"),
         }
     }

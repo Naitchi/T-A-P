@@ -26,7 +26,7 @@ pub struct Game {
     pub tile_height: f32,
     pub writer: TcpStream,
     pub event_box: Option<Receiver<String>>,
-    pub npcs: Vec<String>, // DEBUG PURPOSE
+    pub npcs: Vec<(String, (f32, f32))>, // DEBUG PURPOSE
     pub players: Vec<(String, (f32, f32))>,
     pub items: Vec<ItemView>,
     pub display_quests: bool,
@@ -67,8 +67,13 @@ impl ServerListener for Game {
 }
 
 impl Game {
-    pub async fn add_entity(&mut self, name: String) {
-        if self.entities.iter().any(|entity| entity.name == name) {
+    pub async fn add_entity(&mut self, entity: (String, (f32, f32))) {
+        let (name, coord) = entity;
+        if self
+            .entities
+            .iter()
+            .any(|some_entity| some_entity.name == name)
+        {
             return;
         }
 
@@ -88,18 +93,7 @@ impl Game {
             "nacked_man" => Characters::PnjNackedGuy,
             _ => Characters::PnjHoodCharacter,
         };
-
-        // Dimensions de la carte
-        let rows = self.map_objects.len();
-        let cols = self.map_objects.first().map_or(0, |row| row.len());
-
-        if rows == 0 || cols == 0 {
-            return;
-        }
-
-        // Coordonnées aléatoires (colonnes, lignes)
-        let x = macroquad::rand::gen_range(0, cols as i32) as f32;
-        let y = macroquad::rand::gen_range(0, rows as i32) as f32;
+        let (x, y) = coord;
 
         let player_state = EntityState {
             name,
@@ -218,9 +212,16 @@ impl Game {
         let base_width = 1280.0;
         let base_height = 720.0;
         loop {
-            for name in self.npcs.clone() {
-                self.add_entity(name).await;
+            for entity in self.npcs.clone() {
+                self.add_entity(entity).await;
             }
+            for (name, coord) in self.players.clone() {
+                if name == self.player.name {
+                    continue;
+                }
+                self.add_entity((name, coord)).await;
+            }
+
             self.handle_all_server_lines();
 
             clear_background(BLACK);
