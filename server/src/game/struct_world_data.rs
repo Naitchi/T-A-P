@@ -108,14 +108,24 @@ impl WorldData {
         dict
     }
 
-    // pub fn get_player_room_name(&self, player_name: &str) -> Result<String, String> {
-    //     let player = self
-    //     .players_state
-    //     .get(player_name)
-    //     .ok_or("Err player name unknown\n".to_string())?;
-    //     let room_name = player.get_location();
-    //     Ok(room_name)
-    // }
+    pub fn get_players_fight(&self, room_name: &str) -> Result<Vec<String>, ProtocolError> {
+        let mut players_in_fight: Vec<String> = Vec::new();
+        let lst_fight: Vec<&FightPrivate> = self
+            .fights_state
+            .values()
+            .filter(|f| f.room() == room_name)
+            .collect();
+        for f in lst_fight {
+            let players = self.get_player_in_fight(&f.id())?;
+            players_in_fight = players_in_fight
+                .into_iter()
+                .chain(players)
+                .collect::<HashSet<_>>()
+                .into_iter()
+                .collect();
+        }
+        Ok(players_in_fight)
+    }
 
     pub fn get_room_players(&self, room_name: &str) -> Vec<String> {
         let lst_players = self
@@ -207,6 +217,23 @@ impl WorldData {
             .values()
             .find(|fight| fight.team_of(&name.to_string()).is_some())
             .map(|fight| fight.id())
+    }
+
+    pub fn get_player_in_fight(&self, fight_id: &str) -> Result<Vec<String>, ProtocolError> {
+        let fight = self
+            .fights_state
+            .get(fight_id)
+            .ok_or(ProtocolError::internal("Err fight unknown\n"))?;
+        let members = fight.members();
+        println!("print debug mumbers() {:#?}", members);
+        let players_name: Vec<String> = self.players_state.keys().cloned().collect();
+        let mut players_in_fight: Vec<String> = Vec::new();
+        for m in members {
+            if players_name.contains(&m) {
+                players_in_fight.push(m.clone());
+            }
+        }
+        Ok(players_in_fight)
     }
 
     pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(Quest, String), ProtocolError> {
