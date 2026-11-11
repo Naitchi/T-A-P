@@ -1,6 +1,7 @@
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use super::struct_player::Entity;
-use super::struct_world_config::{Item, Quest, WorldConfig};
+use super::struct_world_config::{Quest, WorldConfig};
+use super::struct_item::Item;
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
@@ -81,7 +82,6 @@ impl WorldData {
             fights_state: HashMap::new(),
         }
     }
-    // TODO impl le trait T: Mod
     fn init_dict_cmd_result() -> HashMap<CommandType, FnCmdResult> {
         let dict: HashMap<CommandType, FnCmdResult> = HashMap::from([
             (CommandType::Connect, WorldData::cmd_connect as FnCmdResult),

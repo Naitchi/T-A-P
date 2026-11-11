@@ -1,10 +1,14 @@
 use std::collections::HashMap;
+use std::hash::Hash;
+use std::os::linux::raw::stat;
 
+use crate::game::struct_item::{ConsumableItem, EquipementItem};
 use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
 
-use super::struct_world_config::{Inventory, Item};
+use super::struct_world_config::Inventory;
+use super::struct_item::Item;
 
 #[derive(Debug, Clone)]
 pub struct Entity {
@@ -17,14 +21,15 @@ pub struct Entity {
     in_fight: bool,
 
     dialogues: Vec<String>,
-    // stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
-    hp: i32,
-    hp_max: i32,
+    stats: HashMap<&str, i32>, // hp, hpmax, speed, attack, defense
+    // hp: i32,
+    // hp_max: i32,
     dialogue_following: HashMap<String, usize>,
     // active_quests: HashMap<String, (String, String)>,
     active_quests: HashMap<String, Quest>,
     finished_quests: HashMap<String, Quest>,
     group: Option<String>,
+    equipement: HashMap<String, EquipementItem> // k: bodypart v: item_id
 }
 
 impl Entity {
@@ -36,6 +41,12 @@ impl Entity {
         spawn_name: String,
         location_id: String,
     ) -> Entity {
+        let mut stats = HashMap::new();
+        stats.insert("hp", hp);
+        stats.insert("hp_max", hp);
+        stats.insert("speed", 10);
+        stats.insert("attack", 10);
+        stats.insert("defense", 10);
         Entity {
             name,
             inventory: Inventory::new(10),
@@ -45,13 +56,42 @@ impl Entity {
             playable,
             in_fight: false,
             dialogues: vec![],
-            hp,
-            hp_max: hp,
+            stats,
+            // hp,
+            // hp_max: hp,
             dialogue_following: HashMap::new(),
             active_quests: HashMap::new(),
             finished_quests: HashMap::new(),
             group: None,
+            equipement: HashMap::new(),
         }
+    }
+
+    // HERE TOTO
+    pub fn apply_mod_stats(
+        &mut self,
+        mods: HashMap<&str, i32>
+    ) {
+        for (stat, value) in mods.iter() {
+
+        }
+    }
+
+
+    pub fn equipement_remove(
+        &mut self,
+        part: &str
+    ) -> Option<EquipementItem> {
+        let item = self.equipement.remove(part);
+        item
+    }
+
+    pub fn equipement_add(
+        &mut self,
+        item: &EquipementItem,
+        part: &str
+    ) {
+        self.equipement.insert(part.to_string(), item.clone());
     }
 
     pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
@@ -173,6 +213,8 @@ impl Entity {
         let output: Inventory = self.inventory.clone();
         output
     }
+    
+
 
     pub fn moove(&mut self, movement: &str) {
         let (x2, y2) = match movement {

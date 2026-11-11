@@ -30,6 +30,7 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         "QUIT" => CommandType::Quit,
         "INFO_DISPLAY" => CommandType::InfoDisplay,
         "CHECK_COORD" => CommandType::CheckCoord,
+        "USE" => CommandType::Use,
         _ => return Err(ProtocolError::InvalidCommand)
     };
 

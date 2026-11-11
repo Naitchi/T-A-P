@@ -1,5 +1,6 @@
 use crate::game::struct_player::Entity;
-use crate::game::struct_world_config::{Inventory, Item, Quest};
+use crate::game::struct_world_config::{Inventory, Quest};
+use crate::game::struct_item::Item;
 use shared::protocol::{EntityView, InventoryView, ItemView, QuestView};
 
 pub trait View {
@@ -23,20 +24,7 @@ impl View for Quest {
 }
 
 impl View for Item {
-    type StructView = ItemView;
-    fn get_view(&self) -> ItemView {
-        let details = match &self.behavior {
-            Some(b) => b.get_details_view(),
-            None => serde_json::Value::Null, // Ou serde_json::json!({}) si vous préférez un objet vide
-        };
-        ItemView {
-            id: self.id.clone(),
-            name: self.name.clone(),
-            description: self.description.clone(),
-            cost: self.cost.clone(),
-            details: details,
-        }
-    }
+    // TODO
 }
 
 impl View for Inventory {

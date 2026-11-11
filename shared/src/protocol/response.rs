@@ -27,7 +27,8 @@ pub enum CommandValue {
     AttackValue(AttackResult),
     StatusValue(StatusResult),
     FightValue(Fight),
-    InfoDisplayValue(InfoDisplay)
+    InfoDisplayValue(InfoDisplay),
+    UseValue(String),
 }
 
 impl CommandValue {
@@ -69,6 +70,7 @@ impl CommandValue {
                 Self::ok_json(&(value1, value2))
             }
             CommandValue::InfoDisplayValue(value) => Self::ok_json(value)
+            CommandValue::UseValue(value) => Self::ok_json(value)
         }
     }
 }

@@ -15,3 +15,4 @@ mod cmd_talk;
 mod cmd_info_display;
 mod cmd_who;
 mod cmd_check_coord;
+mod cmd_use;
