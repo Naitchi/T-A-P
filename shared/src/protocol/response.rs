@@ -69,7 +69,7 @@ impl CommandValue {
             CommandValue::TalkValue(value1, value2) => {
                 Self::ok_json(&(value1, value2))
             }
-            CommandValue::InfoDisplayValue(value) => Self::ok_json(value)
+            CommandValue::InfoDisplayValue(value) => Self::ok_json(value), 
             CommandValue::UseValue(value) => Self::ok_json(value)
         }
     }

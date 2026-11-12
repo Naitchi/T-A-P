@@ -82,7 +82,7 @@ pub enum ItemTypeView {
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct EquipementItemView {
-    pub equiped: bool, // pas sur
+    // pub equiped: bool, // pas sur
     pub body_part: BodyPartView,
     pub stat_mod: HashMap<String, i32>,
 }

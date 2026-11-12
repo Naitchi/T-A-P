@@ -1,3 +1,4 @@
+use serde::Serialize;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use super::struct_player::Entity;
 use super::struct_world_config::{Quest, WorldConfig};
@@ -63,6 +64,7 @@ impl WorldData {
                 pnj_infos.stats.hp,
                 "pnj".to_string(),
                 "pnj".to_string(),
+                true,
             );
             for dialogues in pnj_infos.dialogue.iter() {
                 pnj_entity.add_dialogue(dialogues.to_string())
@@ -213,6 +215,39 @@ impl WorldData {
             "Entity {} unknown.",
             name
         )))
+    }
+
+    pub fn get_two_entities_mut(
+        &mut self,
+        player_name: &str,
+        target_name: &str,
+    ) -> Result<(&mut Entity, &mut Entity), ProtocolError> {
+
+        let WorldData {
+            players_state,
+            pnj_state,
+            ..
+        } = self;
+
+        if pnj_state.contains_key(target_name) {
+            let player = players_state
+                .get_mut(player_name)
+                .ok_or(ProtocolError::internal("Player not found"))?;
+
+            let target = pnj_state
+                .get_mut(target_name)
+                .ok_or(ProtocolError::TargetNotFound)?;
+
+            return Ok((player, target));
+        }
+
+        let [Some(player), Some(target)] =
+            players_state.get_disjoint_mut([player_name, target_name])
+        else {
+            return Err(ProtocolError::TargetNotFound);
+        };
+
+        Ok((player, target))
     }
 
     pub fn fight_id_of(&self, name: &str) -> Option<String> {

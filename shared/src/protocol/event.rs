@@ -1,3 +1,5 @@
+use crate::entity_state::EntityState;
+
 use super::{InventoryView, QuestsView, Room};
 use super::super::struct_fight::Fight;
 use serde::Serialize;
@@ -82,6 +84,7 @@ pub enum ServerEvent {
     JoinFight(PlayerJoinFight),
     UpdateFight(Fight),
     UpdateQuests(QuestsView),
+    UpdatePlayerState(EntityState)
     // Disconnected(PlayerQuit)
 }
 
@@ -218,6 +221,10 @@ impl ServerEvent {
             )),
             ServerEvent::UpdateFight(event) => Ok(format!(
                 "EVT UPDATE fight={}",
+                serde_json::to_string(event)?
+            )),
+            ServerEvent::UpdatePlayerState(event) => Ok(format!(
+                "EVT UPDATE states={}",
                 serde_json::to_string(event)?
             ))
             // ServerEvent::Disconnected(event) => {

@@ -1,18 +1,22 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::os::linux::raw::stat;
+use std::time::Instant;
 
-use crate::game::struct_item::{ConsumableItem, EquipementItem};
+use crate::game::struct_item::{BodyPart, ConsumableItem, EquipementItem, ItemType, reverse_stats_mod};
 use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
+use uuid::Uuid;
 
 use super::struct_world_config::Inventory;
 use super::struct_item::Item;
 
 #[derive(Debug, Clone)]
 pub struct Entity {
+    id: String,
     name: String,
+    is_npc: bool,
     inventory: Inventory,
     location: String,
     location_id: String,
@@ -21,7 +25,7 @@ pub struct Entity {
     in_fight: bool,
 
     dialogues: Vec<String>,
-    stats: HashMap<&str, i32>, // hp, hpmax, speed, attack, defense
+    stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     // hp: i32,
     // hp_max: i32,
     dialogue_following: HashMap<String, usize>,
@@ -29,7 +33,7 @@ pub struct Entity {
     active_quests: HashMap<String, Quest>,
     finished_quests: HashMap<String, Quest>,
     group: Option<String>,
-    equipement: HashMap<String, EquipementItem> // k: bodypart v: item_id
+    equipement: HashMap<String, Item> // k: bodypart v: item_id
 }
 
 impl Entity {
@@ -40,15 +44,19 @@ impl Entity {
         hp: i32,
         spawn_name: String,
         location_id: String,
+        is_npc: bool
     ) -> Entity {
         let mut stats = HashMap::new();
-        stats.insert("hp", hp);
-        stats.insert("hp_max", hp);
-        stats.insert("speed", 10);
-        stats.insert("attack", 10);
-        stats.insert("defense", 10);
+        stats.insert("hp".to_string(), hp);
+        stats.insert("hp_max".to_string(), hp);
+        stats.insert("speed".to_string(), 10);
+        stats.insert("attack".to_string(), 10);
+        stats.insert("defense".to_string(), 10);
+        let id = Uuid::new_v4().to_string();
         Entity {
+            id: id,
             name,
+            is_npc: is_npc,
             inventory: Inventory::new(10),
             location: spawn_name,
             location_id,
@@ -67,31 +75,79 @@ impl Entity {
         }
     }
 
-    // HERE TOTO
-    pub fn apply_mod_stats(
-        &mut self,
-        mods: HashMap<&str, i32>
-    ) {
-        for (stat, value) in mods.iter() {
+    pub fn get_id(self) -> String {
+        self.id.clone()
+    }
 
+    pub fn is_npc(&self) -> bool {
+        self.is_npc.clone()
+    }
+
+    pub fn set_stats(&mut self, stats: HashMap<String, i32>) {
+        for (k, v) in stats.iter() {
+            self.stats.insert(k.clone(), v.clone());
         }
     }
 
+    pub fn apply_mod_stats(
+        &mut self,
+        mods: &HashMap<String, i32>
+    ) {
+        for (key_mod, val_mod) in mods.iter() {
+            if let Some(value) = self.stats.get_mut(key_mod) {
+                *value += val_mod;
+            }
+            else {
+                self.stats.insert(key_mod.clone(), *val_mod);
+            }
+        }
+    }
+
+    pub fn get_stats(&self) -> HashMap<String, i32> {
+        let stats = self.stats.clone();
+        stats
+    }
 
     pub fn equipement_remove(
         &mut self,
-        part: &str
-    ) -> Option<EquipementItem> {
-        let item = self.equipement.remove(part);
-        item
+        part: BodyPart
+    ) {
+
+        let part = match part {
+            BodyPart::Weapon => "Weapon",
+            BodyPart::Head => "Head",
+            BodyPart::Chest => "Chest",
+            BodyPart::Legs => "Legs",
+            BodyPart::Arms => "Arms",
+        };
+        if let Some(equipement) = self.equipement.remove(part) {
+            let mod_stats = &equipement.clone().get_mod_stats();
+            let new_stats = reverse_stats_mod(mod_stats);
+            self.apply_mod_stats(&new_stats);
+            self.add_inventory(equipement);
+        }
     }
 
     pub fn equipement_add(
         &mut self,
-        item: &EquipementItem,
-        part: &str
-    ) {
-        self.equipement.insert(part.to_string(), item.clone());
+        item: &Item,
+    ) -> Result<(), ProtocolError>{
+        match item.item_type.clone() {
+            ItemType::Equipement(equipement) => {
+                let part = match equipement.body_part {
+                    BodyPart::Weapon => "Weapon",
+                    BodyPart::Head => "Head",
+                    BodyPart::Chest => "Chest",
+                    BodyPart::Legs => "Legs",
+                    BodyPart::Arms => "Arms",
+                };
+                self.equipement.insert(part.to_string(), item.clone());
+                self.apply_mod_stats(&equipement.stat_mod);
+                self.remove_inventory(item.id.clone());
+            }
+            _ => return Err(ProtocolError::InvalidArguments)
+        }
+        Ok(())
     }
 
     pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
@@ -117,13 +173,13 @@ impl Entity {
         self.active_quests.clone()
     }
 
-    pub fn modif_hp(&mut self, amount: i32) -> bool {
-        if self.hp + amount <= self.hp_max {
-            self.hp += amount;
-            return self.hp <= 0;
-        }
-        return false;
-    }
+    // pub fn modif_hp(&mut self, amount: i32) -> bool {
+    //     if self.hp + amount <= self.hp_max {
+    //         self.hp += amount;
+    //         return self.hp <= 0;
+    //     }
+    //     return false;
+    // }
 
     pub fn rev_combat(&mut self) {
         self.in_fight = !self.in_fight
@@ -137,10 +193,14 @@ impl Entity {
         self.in_fight = in_fight
     }
 
-    pub fn respawn(&mut self, location_name: &str, location_id: &str) {
-        self.hp = self.hp_max / 2;
+    pub fn respawn(&mut self, location_name: &str, location_id: &str) -> Result<(), ProtocolError>{
+        let max_hp = self.stats.get("hp_max")
+        .ok_or(ProtocolError::internal("Err Stats hp max not found"))?;
+        let new_hp = max_hp / 2;
+        self.stats.insert("hp".to_string(), new_hp);
         self.in_fight = false;
         self.set_location(location_name, location_id);
+        Ok(())
     }
 
     pub fn get_name(&self) -> String {
@@ -180,6 +240,10 @@ impl Entity {
         self.inventory.add_item(item);
     }
 
+    pub fn remove_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
+        self.inventory.remove_item(item_id)
+    }
+
     pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
         let item = self.inventory.remove_item(item_id.clone())?;
         Ok(item)
@@ -213,8 +277,11 @@ impl Entity {
         let output: Inventory = self.inventory.clone();
         output
     }
-    
 
+   pub fn get_equipement(&self) -> HashMap<String, EquipementItem> {
+    let output = self.equipement.clone();
+    output
+   }
 
     pub fn moove(&mut self, movement: &str) {
         let (x2, y2) = match movement {
