@@ -29,6 +29,13 @@ impl WorldData {
         Ok(event)
     }
 
+    // TODO
+    // Gros probleme avec la structure de location et de l'etat reel des room
+    // Location de world config devrait servir seulement a l'init du monde
+    // on devrait avoir un room_state qui traque l'etat des room en temps reel pendant la partie
+    // le plus gros probleme est que location fonctionne avec des nom et non des id
+    // fix: ne plus utiliser world config et creer un room_states avec k:id v:Room
+    // et dans room.items k: id v: Item
     pub fn update_room(&self, room_id: &str) -> Result<ServerEvent, ProtocolError> {
         let location = self.world_config
         .world.locations
@@ -45,8 +52,13 @@ impl WorldData {
         }
         let mut items_view = Vec::new();
         for i in location.items.clone() {
+            let item_id = self
+            .world_config
+            .items.get(&i)
+            .ok_or(ProtocolError::internal(&format!("Error item not found by key {}", i.clone())))?
+            .id.clone();
             let item = self.items
-            .get(&i).ok_or(ProtocolError::internal(&format!("Err item not found by key {}", i)))?;
+            .get(&item_id).ok_or(ProtocolError::internal(&format!("Err item not found by id {}", item_id)))?;
             items_view.push(item.get_view());
         }
         let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();

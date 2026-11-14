@@ -107,47 +107,61 @@ items:
     name: "gold"
     description: "Even in this weird and lost place, this is the current"
     cost: 1
-    consum: false
+    item_type: !Currency
+      id: "test"
+      amont: 100
 
   ale:
     name: "Frothy Ale"
     description: "A refreshing drink that restores energy."
     cost: 16
-    consum: true
+    item_type: !Consumable
+      stat_mod:
+        hp: 50
+      amont: 100
   
   underware:
     name: "underware"
     description: "A warm cotton underweare"
     cost: 50
-    consum: false
+    item_type: !Equipement
+      equiped: false
+      body_part: Legs
+      stat_mod:
+        defense: -10
   
   potion:
     name: "potion"
     description: "A healing potion"
     cost: 10
-    stats:
-      hp: 20
-    consum: true
-
+    item_type: !Consumable
+      stat_mod:
+        hp: 20
+      amont: 100
   
   rotten_flesh:
     name: "Rotten Flesh"
     description: "Some rotten flesh, somehow the only food you can get here"
     cost: 2
-    consum: true
+    item_type: !Consumable
+      stat_mod:
+        hp: -10
+      amont: 100
 
   
   Stone_of_creation:
     name: "Stone of creation"
     description: "A stone used to create life to this world"
     cost: 2147483647
-    consum: false
+    item_type: !Special
+      quest_id: "test"
   
-  Sercret:
+  Secret:
     name: "The stone of reality"
     description: "A piece of the reality itself"
     cost: 2147483647
-    consum: true
+    item_type: !Special
+      quest_id: "test"
 
 
 npcs:

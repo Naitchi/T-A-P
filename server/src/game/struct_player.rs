@@ -33,7 +33,7 @@ pub struct Entity {
     active_quests: HashMap<String, Quest>,
     finished_quests: HashMap<String, Quest>,
     group: Option<String>,
-    equipement: HashMap<String, Item> // k: bodypart v: item_id
+    equipement: HashMap<String, String> // k: bodypart v: item_id
 }
 
 impl Entity {
@@ -111,8 +111,7 @@ impl Entity {
     pub fn equipement_remove(
         &mut self,
         part: BodyPart
-    ) {
-
+    ) -> Result<(), ProtocolError>{
         let part = match part {
             BodyPart::Weapon => "Weapon",
             BodyPart::Head => "Head",
@@ -120,36 +119,41 @@ impl Entity {
             BodyPart::Legs => "Legs",
             BodyPart::Arms => "Arms",
         };
-        if let Some(equipement) = self.equipement.remove(part) {
-            let mod_stats = &equipement.clone().get_mod_stats();
-            let new_stats = reverse_stats_mod(mod_stats);
-            self.apply_mod_stats(&new_stats);
-            self.add_inventory(equipement);
-        }
-    }
-
-    pub fn equipement_add(
-        &mut self,
-        item: &Item,
-    ) -> Result<(), ProtocolError>{
-        match item.item_type.clone() {
-            ItemType::Equipement(equipement) => {
-                let part = match equipement.body_part {
-                    BodyPart::Weapon => "Weapon",
-                    BodyPart::Head => "Head",
-                    BodyPart::Chest => "Chest",
-                    BodyPart::Legs => "Legs",
-                    BodyPart::Arms => "Arms",
-                };
-                self.equipement.insert(part.to_string(), item.clone());
-                self.apply_mod_stats(&equipement.stat_mod);
-                self.remove_inventory(item.id.clone());
+        if let Some(equipement_id) = self.equipement.remove(part) {
+            let item = self.inventory.get_item(equipement_id.clone())?;
+            if let ItemType::Equipement(equipement) = item.item_type.clone() {
+                let mod_stats = &equipement.clone().get_mod_stats();
+                let new_stats = reverse_stats_mod(mod_stats);
+                self.apply_mod_stats(&new_stats);
+                let mut_item = self.inventory.get_mut_item(equipement_id)?;
+                if let ItemType::Equipement(equip) = &mut mut_item.item_type {
+                    equip.equiped = false;
+                }
             }
-            _ => return Err(ProtocolError::InvalidArguments)
+            // self.add_inventory(equipement);
         }
         Ok(())
     }
 
+    pub fn equipement_add(
+        &mut self,
+        id: String,
+        equipement: &EquipementItem,
+    ) -> Result<(), ProtocolError>{
+        let part = match equipement.body_part.clone() {
+                BodyPart::Weapon => "Weapon",
+                BodyPart::Head => "Head",
+                BodyPart::Chest => "Chest",
+                BodyPart::Legs => "Legs",
+                BodyPart::Arms => "Arms",
+        };
+        self.equipement.insert(part.to_string(), id.clone());
+        self.apply_mod_stats(&equipement.stat_mod);
+        // equipement.equiped = true;
+        // self.remove_inventory(item.id.clone());
+
+        Ok(())
+}
     pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
         if self.active_quests.contains_key(&quest.id) {
             return Err(ProtocolError::NoQuestAvailable);
@@ -265,20 +269,25 @@ impl Entity {
         dialogue
     }
 
-    pub fn get_hp(&self) -> i32 {
-        self.hp
+    pub fn get_hp(&self) -> Result<&i32, ProtocolError> {
+        Ok(self.stats.get("hp")
+        .ok_or(ProtocolError::internal("Error entity without hp stat"))?)
     }
 
-    pub fn get_hp_max(&self) -> i32 {
-        self.hp_max
+    pub fn get_hp_max(&self) -> Result<&i32, ProtocolError> {
+        Ok(self.stats.get("hp_max")
+        .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?)
     }
 
-    pub fn get_inventory(&self) -> Inventory {
-        let output: Inventory = self.inventory.clone();
-        output
+    pub fn get_inventory(&self) -> &Inventory {
+        &self.inventory
     }
 
-   pub fn get_equipement(&self) -> HashMap<String, EquipementItem> {
+    pub fn get_mut_inventory(&mut self) -> &mut Inventory {
+        &mut self.inventory
+    }
+
+   pub fn get_equipement(&self) -> HashMap<String, String> {
     let output = self.equipement.clone();
     output
    }
@@ -295,35 +304,34 @@ impl Entity {
         self.coord.1 += y2;
     }
 
-    pub fn use_items(&mut self, name: &str) -> String {
-        let mut text = format!("{} can't use {}", self.name, name);
-        if self.items_behaviour(name) {
-            let _ = self.drop_inventory(name.to_string());
-            text = format!("{} used 1x{}", self.name, name);
-        }
-        text
-    }
+    // pub fn use_items(&mut self, name: &str) -> String {
+    //     let mut text = format!("{} can't use {}", self.name, name);
+    //     if self.items_behaviour(name) {
+    //         let _ = self.drop_inventory(name.to_string());
+    //         text = format!("{} used 1x{}", self.name, name);
+    //     }
+    //     text
+    // }
 
-    fn items_behaviour(&mut self, name: &str) -> bool {
-        match name {
-            "Potion" => {
-                self.modif_hp(5);
-                true
-            }
-            "Poison" => {
-                self.modif_hp(-5);
-                true
-            }
-            _ => false,
-        }
-    }
+    // fn items_behaviour(&mut self, name: &str) -> bool {
+    //     match name {
+    //         "Potion" => {
+    //             self.modif_hp(5);
+    //             true
+    //         }
+    //         "Poison" => {
+    //             self.modif_hp(-5);
+    //             true
+    //         }
+    //         _ => false,
+    //     }
+    // }
 
     pub fn get_state(&self) -> EntityState {
         EntityState {
             name: self.name.clone(),
             coord: self.coord,
-            hp: self.hp,
-            hp_max: self.hp_max,
+            stats: self.get_stats(),
             location: self.location.clone(),
             inventory: self.get_inventory().get_view(),
             is_fighting: self.is_fighting(),

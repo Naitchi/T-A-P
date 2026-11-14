@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use super::{InventoryView, Room};
 use crate::struct_fight::Fight;
 use crate::struct_info_display::InfoDisplay;
@@ -85,7 +87,6 @@ pub struct AttackResult {
 
 #[derive(Debug, Serialize)]
 pub struct StatusResult {
-    pub hp: i32,
-    pub max_hp: i32,
+    pub stats: HashMap<String, i32>,
     pub status: String,
 }

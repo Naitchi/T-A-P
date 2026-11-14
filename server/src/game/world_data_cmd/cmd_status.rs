@@ -26,8 +26,7 @@ impl WorldData {
         };
         Ok((
             CommandValue::StatusValue(StatusResult {
-                hp: player.get_hp(),
-                max_hp: player.get_hp_max(),
+                stats: player.get_stats(),
                 status: status.to_string(),
             }),
             None,

@@ -24,19 +24,31 @@ impl WorldData {
             .get_mut(&player.get_location_id())
             .unwrap();
 
+        // let item_struct = self.items.get(&item_id)
+        // .ok_or(ProtocolError::ItemNotFound)?;
+        let item_key = self.dict_items_id_key.get(&item_id)
+        .ok_or(ProtocolError::internal("Error item not found in dict_item_id_key"))?;
         let item_idx_room = room
-            .items
-            .iter()
-            .position(|i| {
-                // 1. On va chercher l'objet complet dans le dictionnaire global grâce à sa clé 'i' (ex: "ale")
-                match self.items.get(i) {
-                    // 2. Si l'objet existe, on compare son UUID généré avec celui recherché
-                    Some(item) => item.id == item_id,
-                    // 3. Si la clé dans la pièce n'existe pas dans la base globale, ce n'est pas le bon objet
-                    None => false,
-                }
-            })
-            .ok_or(ProtocolError::ItemNotFound)?;
+        .items
+        .iter()
+        .position(|i| i == item_key)
+        .ok_or(ProtocolError::ItemNotFound)?;
+        println!("DEBUG TAKE\n");
+        // let item_idx_room = room
+        //     .items
+        //     .iter()
+        //     .position(|i| {
+        //         // 1. On va chercher l'objet complet dans le dictionnaire global grâce à sa clé 'i' (ex: "ale")
+        //         match self.items.get(i) {
+        //             // 2. Si l'objet existe, on compare son UUID généré avec celui recherché
+        //             Some(item) => item.id == item_id,
+        //             // 3. Si la clé dans la pièce n'existe pas dans la base globale, ce n'est pas le bon objet
+        //             None => false,
+        //         }
+        //     })
+        //     .ok_or(ProtocolError::ItemNotFound)?;
+        // TODO ne pas remove les items de quete pour laisser les autres joueurs faire la quete
+        // Creer un copie dans l'inventaire du joueur a la place avec un id different
         room.items.remove(item_idx_room);
 
         let item = self.dict_items_by_id.get(&item_id).ok_or(

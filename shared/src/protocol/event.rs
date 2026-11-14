@@ -224,7 +224,7 @@ impl ServerEvent {
                 serde_json::to_string(event)?
             )),
             ServerEvent::UpdatePlayerState(event) => Ok(format!(
-                "EVT UPDATE states={}",
+                "EVT UPDATE state={}",
                 serde_json::to_string(event)?
             ))
             // ServerEvent::Disconnected(event) => {

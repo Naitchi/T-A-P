@@ -1,7 +1,7 @@
 use crate::game::struct_player::Entity;
 use crate::game::struct_world_config::{Inventory, Quest};
-use crate::game::struct_item::{BodyPart, ConsumableItem, EquipementItem, Item, ItemType};
-use shared::protocol::{BodyPartView, ConsumableItemView, EntityView, EquipementItemView, InventoryView, ItemTypeView, ItemView, QuestView};
+use crate::game::struct_item::{BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem};
+use shared::protocol::{BodyPartView, ConsumableItemView, CurrencyItemView, EntityView, EquipementItemView, InventoryView, ItemTypeView, ItemView, QuestItemView, QuestView};
 
 pub trait View {
     type StructView;
@@ -37,17 +37,47 @@ impl View for BodyPart {
     }
 }
 
+
 impl View for ConsumableItem {
     type StructView = ConsumableItemView;
     fn get_view(&self) -> ConsumableItemView {
-        ConsumableItemView { stat_mod: self.stat_mod.clone() } 
+        ConsumableItemView {
+            // id: self.id.clone(),
+            amont: self.amont.clone(),
+            stat_mod: self.stat_mod.clone()
+        } 
     }
 }
 
 impl View for EquipementItem {
     type StructView = EquipementItemView; 
     fn get_view(&self) -> EquipementItemView{
-        EquipementItemView { body_part: self.body_part.get_view(), stat_mod: self.stat_mod.clone() } 
+        EquipementItemView {
+            // id: self.id.clone(),
+            equiped: self.equiped.clone(),
+            body_part: self.body_part.get_view(),
+            stat_mod: self.stat_mod.clone()
+        } 
+    }
+}
+
+impl View for CurrencyItem {
+    type StructView = CurrencyItemView;
+    fn get_view(&self) -> CurrencyItemView {
+        CurrencyItemView {
+            // id: self.id.clone(),
+            amont: self.amont.clone(),
+        } 
+    }
+}
+
+impl View for QuestItem{
+    type StructView = QuestItemView;
+    fn get_view(&self) -> QuestItemView{
+        QuestItemView {
+            // id: self.id.clone(),
+            quest_id: self.quest_id.clone()
+        }
     }
 }
 
@@ -56,7 +86,9 @@ impl View for ItemType {
     fn get_view(&self) -> ItemTypeView {
         match self {
             ItemType::Consumable(item) => ItemTypeView::Consumable(item.get_view()),
-            ItemType::Equipement(item) => ItemTypeView::Equipement(item.get_view())
+            ItemType::Equipement(item) => ItemTypeView::Equipement(item.get_view()),
+            ItemType::Currency(item) => ItemTypeView::Currency(item.get_view()),
+            ItemType::Special(item) => ItemTypeView::Special(item.get_view()),
         }
     }
 }
@@ -89,18 +121,18 @@ impl View for Inventory {
     }
 }
 
-impl View for Entity {
-    type StructView = EntityView;
-    fn get_view(&self) -> EntityView {
-        let inv_view = self.get_inventory().get_view();
-        EntityView {
-            name: self.get_name(),
-            coord: self.get_coord(),
-            hp: self.get_hp(),
-            hp_max: self.get_hp_max(),
-            location: self.get_location(),
-            inventory: inv_view,
-            is_fighting: self.is_fighting(),
-        }
-    }
-}
+// impl View for Entity {
+//     type StructView = EntityView;
+//     fn get_view(&self) -> EntityView {
+//         let inv_view = self.get_inventory().get_view();
+//         EntityView {
+//             name: self.get_name(),
+//             coord: self.get_coord(),
+//             hp: self.get_hp(),
+//             hp_max: self.get_hp_max(),
+//             location: self.get_location(),
+//             inventory: inv_view,
+//             is_fighting: self.is_fighting(),
+//         }
+//     }
+// }

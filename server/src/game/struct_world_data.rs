@@ -24,6 +24,7 @@ pub struct WorldData {
     pub dict_cmd_result: HashMap<CommandType, FnCmdResult>, // k:cmdtype, v: func
     pub items: HashMap<String, Item>, // k: item.name, v: item
     pub dict_items_by_id: HashMap<String, Item>, // k: item.id, v: item TODO check if item is unique
+    pub dict_items_id_key: HashMap<String, String>, // k: item.id, v: item key
     pub fights_state: HashMap<String, FightPrivate>, //k: fight.id
 }
 
@@ -40,7 +41,11 @@ impl WorldData {
         for (_, v) in world_config.items.iter() {
             dict_items_by_id.insert(v.id.clone(), v.clone());
         }
-        let items = world_config.items.clone();
+        let mut dict_items_id_key = HashMap::new();
+        for (k, v) in world_config.items.iter() {
+            dict_items_id_key.insert(v.id.clone(), k.clone());
+        }
+
         let groups_state = HashMap::new();
         let mut rng = rand::thread_rng();
         let mut generated_coord: HashSet<(i32, i32)> = HashSet::new();
@@ -71,6 +76,11 @@ impl WorldData {
             }
             pnj_state.insert(pnj_type.clone(), pnj_entity);
         }
+        // let items = world_config.items.clone();
+        let mut items = HashMap::new();
+        for (_, v) in world_config.items.iter() {
+            items.insert(v.id.clone(), v.clone());
+        }
 
         WorldData {
             world_config: world_config,
@@ -81,6 +91,7 @@ impl WorldData {
             dict_cmd_result: dict_cmd_result,
             items: items,
             dict_items_by_id: dict_items_by_id,
+            dict_items_id_key: dict_items_id_key,
             fights_state: HashMap::new(),
         }
     }
@@ -106,6 +117,7 @@ impl WorldData {
             (CommandType::Quit, WorldData::cmd_quit as FnCmdResult),
             (CommandType::Attack, WorldData::cmd_attack as FnCmdResult),
             (CommandType::InfoDisplay, WorldData::cmd_info_display as FnCmdResult),
+            (CommandType::Use, WorldData::cmd_use as FnCmdResult),
         ]);
         dict
     }
@@ -221,14 +233,17 @@ impl WorldData {
         &mut self,
         player_name: &str,
         target_name: &str,
-    ) -> Result<(&mut Entity, &mut Entity), ProtocolError> {
+    ) -> Result<(&mut Entity, Option<&mut Entity>), ProtocolError> {
 
         let WorldData {
             players_state,
             pnj_state,
             ..
         } = self;
-
+        if player_name == target_name {
+            let player = players_state.get_mut(player_name).ok_or(ProtocolError::PlayerNotFound)?;
+            return Ok((player, None));
+        }
         if pnj_state.contains_key(target_name) {
             let player = players_state
                 .get_mut(player_name)
@@ -238,7 +253,7 @@ impl WorldData {
                 .get_mut(target_name)
                 .ok_or(ProtocolError::TargetNotFound)?;
 
-            return Ok((player, target));
+            return Ok((player, Some(target)));
         }
 
         let [Some(player), Some(target)] =
@@ -247,7 +262,7 @@ impl WorldData {
             return Err(ProtocolError::TargetNotFound);
         };
 
-        Ok((player, target))
+        Ok((player, Some(target)))
     }
 
     pub fn fight_id_of(&self, name: &str) -> Option<String> {

@@ -7,6 +7,7 @@ pub enum ProtocolError {
     AlreadyInGroup,
     ItemNotFound,
     ItemNotInInventory,
+    ItemNotUsable,
     NpcNotFound,
     NpcNotHostile,
     NoQuestAvailable,
@@ -73,6 +74,7 @@ impl ProtocolError {
             ProtocolError::FightNotStarted => "ERR 411 FIGHT_NOT_STARTED",
             ProtocolError::NpcNotOpponent => "ERR 412 NPC_NOT_OPPONENT",
             ProtocolError::TargetNotFound => "ERR 412 TARGET_NOT_FOUND",
+            ProtocolError::ItemNotUsable => "ERR 413 ITEM_NOT_USABLE",
             ProtocolError::InternalError(_) => "ERR 902 INTERNAL_ERROR",
         }
     }
@@ -175,7 +177,8 @@ impl ProtocolError {
             ProtocolError::FightNotStarted => "The fight has not started yet.",
             ProtocolError::NpcNotOpponent => "This NPC is not in your fight.",
             ProtocolError::InternalError(_) => "Internal server error.",
-            ProtocolError::TargetNotFound => "The target is not in the same room."
+            ProtocolError::TargetNotFound => "The target is not in the same room.",
+            ProtocolError::ItemNotUsable => "This item can't be used or activated.",
         }
     }
 }

@@ -78,11 +78,14 @@ pub enum BodyPartView {
 pub enum ItemTypeView {
     Equipement(EquipementItemView),
     Consumable(ConsumableItemView),
+    Currency(CurrencyItemView),
+    Special(QuestItemView),
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct EquipementItemView {
-    // pub equiped: bool, // pas sur
+    // pub id: String,
+    pub equiped: bool,
     pub body_part: BodyPartView,
     pub stat_mod: HashMap<String, i32>,
 }
@@ -90,10 +93,22 @@ pub struct EquipementItemView {
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct ConsumableItemView {
+    // pub id: String,
+    pub amont: u32,
     pub stat_mod: HashMap<String, i32>,
 }
 
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub struct CurrencyItemView {
+    // pub id: String,
+    pub amont: u32,
+}
 
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub struct QuestItemView {
+    // pub id: String,
+    pub quest_id: String
+}
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct ItemView {

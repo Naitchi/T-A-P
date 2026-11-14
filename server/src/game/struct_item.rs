@@ -1,27 +1,23 @@
 use std::{collections::HashMap};
 use serde::{Deserialize, Serialize};
+use super::struct_world_config::generate_uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Item {
+    #[serde(default = "generate_uuid")]
     pub id: String,
     pub name: String,
     pub description: String,
     pub cost: i32,
     pub item_type: ItemType
-    // pub behavior: Option<Box<dyn ItemBehavior + Send + Sync>>,
 }
-
-// #[derive(Debug, Serialize, Deserialize, Clone)]
-// pub enum Item {
-//     Equipement(EquipementItem),
-//     Consumable(ConsumableItem),
-// }
-
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum ItemType {
     Equipement(EquipementItem),
-    Consumable(ConsumableItem)
+    Consumable(ConsumableItem),
+    Currency(CurrencyItem),
+    Special(QuestItem)
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -34,22 +30,33 @@ pub enum BodyPart {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct QuestItem {
+    // #[serde(default = "generate_uuid")]
+    // pub id: String,
+    pub quest_id: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct EquipementItem {
-    pub id: String,
-    // pub name: String,
-    // pub description: String,
-    // pub cost: i32,
-    // pub equiped: bool,
+    // #[serde(default = "generate_uuid")]
+    // pub id: String,
+    pub equiped: bool,
     pub body_part: BodyPart,
     pub stat_mod: HashMap<String, i32>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct CurrencyItem {
+    // #[serde(default = "generate_uuid")]
+    // pub id: String,
+    pub amont: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ConsumableItem {
-    pub id: String,
-    // pub name: String,
-    // pub description: String,
-    // pub cost: i32,
+    // #[serde(default = "generate_uuid")]
+    // pub id: String,
+    pub amont: u32,
     pub stat_mod: HashMap<String, i32>
 }
 
@@ -58,16 +65,19 @@ pub fn reverse_stats_mod(
 ) -> HashMap<String, i32> {
     let mut reversed: HashMap<String, i32> = HashMap::new();
     for (k, v) in stat_mod.iter() {
-        reversed.insert(k.clone(), (-1 * v.clone()));
+        reversed.insert(k.clone(), -1 * v.clone());
     }
     reversed
 }
 
-impl Item {
+impl EquipementItem {
     pub fn get_mod_stats(self) -> HashMap<String, i32> {
-        match self.item_type {
-            ItemType::Consumable(item) => item.stat_mod.clone(),
-            ItemType::Equipement(item) => item.stat_mod.clone(),
-        }
+            self.stat_mod.clone()
+    }
+}
+
+impl ConsumableItem{
+    pub fn get_mod_stats(self) -> HashMap<String, i32> {
+            self.stat_mod.clone()
     }
 }

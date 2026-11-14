@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 use super::struct_item::Item;
 
-fn generate_uuid() -> String {
+pub fn generate_uuid() -> String {
     Uuid::new_v4().to_string()
 }
 
@@ -107,6 +107,26 @@ impl Inventory {
 
     pub fn add_item(&mut self, item: Item) {
         self.items.push(item);
+    }
+
+    pub fn get_item(&self, item_id: String) -> Result<&Item, ProtocolError> {
+        let item = self.items
+        .iter()
+        .find(|i| i.id == item_id);
+        if item.is_none() {
+            return Err(ProtocolError::ItemNotInInventory)
+        }
+        Ok(item.unwrap())
+    }
+
+    pub fn get_mut_item(&mut self, item_id: String) -> Result<&mut Item, ProtocolError>{
+        let item = self.items
+        .iter_mut()
+        .find(|i| i.id == item_id);
+        if item.is_none(){
+            return Err(ProtocolError::ItemNotInInventory)
+        }
+        Ok(item.unwrap())
     }
 
     pub fn remove_item(&mut self, item_id: String) -> Result<Item, ProtocolError> {

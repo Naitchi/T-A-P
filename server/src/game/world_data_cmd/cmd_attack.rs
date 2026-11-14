@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use super::super::struct_fight_private::FightPrivate;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
@@ -84,9 +86,11 @@ impl WorldData {
                 "Err player not in room",
             ))?;
             players_in_room.remove(idx);
+            let attacker_hp = entity_player.get_hp()?;
+            let target_hp = entity_target.get_hp()?;
             let result = AttackResult {
-                attacker_hp: entity_player.get_hp(),
-                target_hp: entity_target.get_hp(),
+                attacker_hp: *attacker_hp,
+                target_hp: *target_hp,
                 damage: 0,
                 status: "waiting".to_string(),
             };
@@ -247,7 +251,7 @@ impl WorldData {
         if !rand::thread_rng().gen_bool(0.5) {
             fight.set_next_player_turn();
             self.play_npc_turns(fight)?;
-            return Ok((self.flee_answer(fight, player_name, false), None));
+            return Ok((self.flee_answer(fight, player_name, false)?, None));
         }
         fight.leave_fight(player_name);
         if let Ok(player) = self.get_entity_mut(player_name) {
@@ -255,7 +259,7 @@ impl WorldData {
         }
         fight.check_end();
         self.play_npc_turns(fight)?;
-        Ok((self.flee_answer(fight, player_name, true), None))
+        Ok((self.flee_answer(fight, player_name, true)?, None))
     }
 
     pub fn leave_current_fight(&mut self, name: &str) {
@@ -309,7 +313,8 @@ impl WorldData {
         if !is_enemy {
             return Err(ProtocolError::NpcNotHostile);
         }
-        if npc.get_hp() <= 0 {
+        let npc_hp = npc.get_hp()?;
+        if *npc_hp <= 0 {
             return Err(ProtocolError::NpcNotFound);
         }
         Ok(())
@@ -346,7 +351,7 @@ impl WorldData {
             self.try_start(fight)?;
             if *fight.status() == Status::WAITING4START {
                 return Ok((
-                    self.attack_answer(fight, player_name, npc_id, 0),
+                    self.attack_answer(fight, player_name, npc_id, 0)?,
                     None,
                 ));
             }
@@ -354,7 +359,7 @@ impl WorldData {
 
         if fight.is_over() || fight.team_of(player_name).is_none() {
             return Ok((
-                self.attack_answer(fight, player_name, npc_id, 0),
+                self.attack_answer(fight, player_name, npc_id, 0)?,
                 None,
             ));
         }
@@ -370,7 +375,7 @@ impl WorldData {
         fight.set_next_player_turn();
         fight.check_end();
         self.play_npc_turns(fight)?;
-        Ok((self.attack_answer(fight, player_name, npc_id, damage), None))
+        Ok((self.attack_answer(fight, player_name, npc_id, damage)?, None))
     }
 
     fn try_start(
@@ -413,11 +418,25 @@ impl WorldData {
         target: &String,
     ) -> Result<i32, ProtocolError> {
         let damage = self.compute_damage(attacker, target);
-        let is_dead = self.get_entity_mut(target)?.modif_hp(-damage);
+        let spawn_name = self
+            .world_config
+            .world
+            .locations
+            .get("start")
+            .ok_or(ProtocolError::internal("Err no start location"))?
+            .name
+            .clone();
+        let mod_hp = HashMap::from([("hp".to_string(), damage)]);
+        let target = self.get_entity_mut(target)?;
+        target.apply_mod_stats(&mod_hp);
+        let new_stats = target.get_stats();
         // TODO logger le resultat et le diffuser aux joueurs concernes
-        if is_dead {
-            fight.leave_fight(target);
-            self.on_death(target)?;
+        let hp = new_stats.get("hp")
+        .ok_or(ProtocolError::internal("Error entity without hp stat"))?;
+        if hp.clone() < 1 {
+            fight.leave_fight(&target.clone().get_id());
+            target.respawn(&spawn_name, "start");
+            // self.on_death(&target.get_id())?;
         }
         Ok(damage)
     }
@@ -466,13 +485,19 @@ impl WorldData {
         player_name: &String,
         npc_id: &str,
         damage: i32,
-    ) -> CommandValue {
+    ) -> Result<CommandValue, ProtocolError> {
         let attacker_hp = self
-            .get_entity(player_name)
-            .map(|e| e.get_hp())
-            .unwrap_or(0);
-        let target_hp =
-            self.get_entity(npc_id).map(|e| e.get_hp()).unwrap_or(0);
+            .get_entity(player_name)?
+            .get_stats()
+            .get("hp")
+            .ok_or(ProtocolError::internal("Error entity dont have hp stat"))?
+            .clone();
+        let target_hp = self
+            .get_entity(npc_id)?
+            .get_stats()
+            .get("hp")
+            .ok_or(ProtocolError::internal("Error entity dont have hp stat"))?
+            .clone();
         let status = match fight.status() {
             Status::WAITING4START => "waiting",
             Status::RUNNING if fight.team_of(player_name).is_some() => {
@@ -485,12 +510,12 @@ impl WorldData {
             Status::REDWIN => "dead",
             Status::BLUEWIN => "defeat",
         };
-        CommandValue::AttackValue(AttackResult {
+        Ok(CommandValue::AttackValue(AttackResult {
             attacker_hp,
             target_hp,
             damage,
             status: status.to_string(),
-        })
+        }))
     }
 
     // Reponse a ATTACK FLEE : les PV du joueur apres sa tentative.
@@ -500,11 +525,11 @@ impl WorldData {
         fight: &FightPrivate,
         player_name: &String,
         fled: bool,
-    ) -> CommandValue {
-        let (hp, max_hp) = self
-            .get_entity(player_name)
-            .map(|e| (e.get_hp(), e.get_hp_max()))
-            .unwrap_or((0, 0));
+    ) -> Result<CommandValue, ProtocolError>{
+        // let (hp, max_hp) = self
+        //     .get_entity(player_name)
+        //     .map(|e| (e.get_hp(), e.get_hp_max()))
+        //     .unwrap_or();
         let status = if fled {
             "fled"
         } else if fight.team_of(player_name).is_some() {
@@ -512,10 +537,10 @@ impl WorldData {
         } else {
             "dead"
         };
-        CommandValue::StatusValue(StatusResult {
-            hp,
-            max_hp,
+        let player = self.get_entity(player_name)?;
+        Ok(CommandValue::StatusValue(StatusResult {
+            stats: player.get_stats(),
             status: status.to_string(),
-        })
+        }))
     }
 }

@@ -13,7 +13,6 @@ pub fn client_rx(
     rx: Receiver<String>,
     mut writer_stream: TcpStream) {
         while let Ok(message) = rx.recv() {
-            println!("Debug client rx => {}\n", message);
             match message.as_str() {
                 "CLIENT QUIT" => {
                     quit.store(true, Ordering::SeqCst);
