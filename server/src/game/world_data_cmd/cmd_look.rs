@@ -77,14 +77,23 @@ impl WorldData {
                     (direction.clone(), location_name)
                 })
                 .collect();
+            println!("DEBUG LOOK\n");
             let mut items_view = Vec::new();
             for i in location.items.clone() {
+                let item_id = self
+                .world_config
+                .items.get(&i)
+                .ok_or(ProtocolError::internal(
+                    &format!("Error item not found by key {}\n", i),
+                ))?
+                .id.clone();
                 let item =
-                    self.items.get(&i).ok_or(ProtocolError::internal(
-                        &format!("Err item not found by key {}\n", i),
+                    self.items.get(&item_id).ok_or(ProtocolError::internal(
+                        &format!("Err item not found by id {}\n", item_id),
                     ))?;
                 items_view.push(item.get_view());
             }
+            println!("DEBUG LOOK\n");
             let walls = fill_walls(&location.seed);
             let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
             let mut pnj_coord: Vec<(String, (f32, f32))> = Vec::new();
