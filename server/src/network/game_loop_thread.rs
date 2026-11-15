@@ -17,10 +17,17 @@ pub fn game_loop_thread(
             let username = command.username.clone();
             if let Ok((cmd_result, event_result)) = world
             .handle_command(&mut command) {
-                let connections = client_connections
+                let mut connections = client_connections
                 .lock()
                 .unwrap();
-
+                if command.command_type == CommandType::Connect {
+                    let sender = connections.remove(command.username.clone());
+                    if let Some(tx) = sender {
+                        connections.add(command.parameters[0].clone(), tx);
+                    }
+                    let to_send = format!("CLIENT CONNECT {}", command.parameters[0].clone());
+                    let _ = connections.send_event_result(&command.parameters[0].clone(), to_send);
+                }
                 if let Ok(line_result) = cmd_result.to_response() {
                     let message = format!("{}\n", line_result);
                     let _ = connections.send_event_result(&username, message);
@@ -40,10 +47,7 @@ pub fn game_loop_thread(
                 if command.command_type == CommandType::Quit {
                     let _ = connections.send_event_result(&username, "CLIENT QUIT".to_string());
                 }
-                if command.command_type == CommandType::Connect {
-                    let to_send = format!("CLIENT CONNECT {}", command.parameters[0].clone());
-                    let _ = connections.send_event_result(&username, to_send);
-                }
+
                 drop(connections);
             }
         }

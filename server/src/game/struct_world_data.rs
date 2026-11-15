@@ -281,7 +281,6 @@ impl WorldData {
         .get(fight_id)
         .ok_or(ProtocolError::internal("Err fight unknown\n"))?;
         let members = fight.members();
-        println!("print debug mumbers() {:#?}", members);
         let players_name: Vec<String> = self
         .players_state
         .keys()

@@ -33,7 +33,6 @@ impl WorldData {
         .iter()
         .position(|i| i == item_key)
         .ok_or(ProtocolError::ItemNotFound)?;
-        println!("DEBUG TAKE\n");
         // let item_idx_room = room
         //     .items
         //     .iter()

@@ -25,7 +25,6 @@ impl WorldData {
             .name
             .clone();
         let player_name: String = command.parameters[0].clone();
-        command.username = player_name.clone();
         let to_add: Entity = Entity::nouvelle(
             player_name,
             spawn_coord,

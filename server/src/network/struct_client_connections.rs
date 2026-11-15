@@ -20,8 +20,9 @@ impl ClientConnections {
         self.connections.insert(username, sender);
     }
 
-    pub fn remove(&mut self, username: String) {
-        self.connections.remove(&username);
+    pub fn remove(&mut self, username: String) -> Option<Sender<String>> {
+        let sender = self.connections.remove(&username);
+        sender
     }
 
     pub fn get_sender(&self, username: String) -> Result<Sender<String>, ProtocolError> {
