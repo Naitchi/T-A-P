@@ -56,7 +56,7 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn send_error(tx: &mpsc::Sender<String>, error: &ProtocolError) {
+pub fn send_error(tx: &mpsc::Sender<String>, error: &ProtocolError) {
     println!("{}: {:?}", error.to_response(), error);
     let _ = tx.send(format!("{}\n", error.to_response()));
 }

@@ -272,6 +272,9 @@ impl Entity {
                 return Err(ProtocolError::ItemInUse);
             }
         }
+        if let ItemType::Special(_) = item.item_type.clone() {
+            return Err(ProtocolError::ItemInUse)
+        }
         let removed = self.inventory.remove_item(item_id.clone())?;
         Ok(removed)
     }

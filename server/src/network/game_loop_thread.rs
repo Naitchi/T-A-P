@@ -2,6 +2,7 @@ use std::sync::{Mutex, Arc, mpsc};
 use crate::network::struct_client_connections::ClientConnections;
 use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::{Command, CommandType};
+use crate::network::server::send_error;
 
 pub fn game_loop_thread(
     world_data: &Arc<Mutex<WorldData>>,
@@ -11,47 +12,60 @@ pub fn game_loop_thread(
     let tick_duration = std::time::Duration::from_millis(16); // 60hz
     loop {
         let tick_start = std::time::Instant::now();
-
+        let mut connections = client_connections
+        .lock()
+        .unwrap();
+        let mut world = world_data.lock().unwrap();
         for mut command in server_box_rx.try_iter() {
-            let mut world = world_data.lock().unwrap();
             let username = command.username.clone();
-            if let Ok((cmd_result, event_result)) = world
-            .handle_command(&mut command) {
-                let mut connections = client_connections
-                .lock()
-                .unwrap();
 
-                if let Ok(line_result) = cmd_result.to_response() {
-                    let message = format!("{}\n", line_result);
-                    let _ = connections.send_event_result(&username, message);
+            let cmd_result = world.handle_command(&mut command);
 
-                if command.command_type == CommandType::Connect {
-                    let sender = connections.remove(command.username.clone());
-                    if let Some(tx) = sender {
-                        connections.add(command.parameters[0].clone(), tx);
+            match cmd_result {
+                Ok((cmd_result, event_result)) => {
+                    // let mut connections = client_connections
+                    // .lock()
+                    // .unwrap();
+
+                    if let Ok(line_result) = cmd_result.to_response() {
+                        let message = format!("{}\n", line_result);
+                        let _ = connections.send_event_result(&username, message);
+
+                    if command.command_type == CommandType::Connect {
+                        let sender = connections.remove(command.username.clone());
+                        if let Some(tx) = sender {
+                            connections.add(command.parameters[0].clone(), tx);
+                        }
+                        let to_send = format!("CLIENT CONNECT {}", command.parameters[0].clone());
+                        let _ = connections.send_event_result(&command.parameters[0].clone(), to_send);
                     }
-                    let to_send = format!("CLIENT CONNECT {}", command.parameters[0].clone());
-                    let _ = connections.send_event_result(&command.parameters[0].clone(), to_send);
-                }
 
-                if let Some(events) = event_result {
-                    for event in events {
-                        if let Ok((line_event, recipients)) = world.encode_event(event) {
-                            for player in recipients.iter() {
-                                let _ = connections.send_event_result(player, line_event.clone());
+                    if let Some(events) = event_result {
+                        for event in events {
+                            if let Ok((line_event, recipients)) = world.encode_event(event) {
+                                for player in recipients.iter() {
+                                    let _ = connections.send_event_result(player, line_event.clone());
+                                }
                             }
                         }
                     }
+                    }
+
+                    if command.command_type == CommandType::Quit {
+                        let _ = connections.send_event_result(&username, "CLIENT QUIT".to_string());
+                    }
+
+
                 }
+                Err(error) => {
+                    let tx = connections.get_sender(username).unwrap();
+                    send_error(&tx, &error);
                 }
 
-                if command.command_type == CommandType::Quit {
-                    let _ = connections.send_event_result(&username, "CLIENT QUIT".to_string());
-                }
-
-                drop(connections);
             }
         }
+        drop(connections);
+        drop(world);
 
         let tick_timer = tick_start.elapsed();
         

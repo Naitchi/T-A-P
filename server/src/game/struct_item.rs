@@ -81,3 +81,16 @@ impl ConsumableItem{
             self.stat_mod.clone()
     }
 }
+
+impl Item {
+    pub fn copy(&self) -> Item {
+        let copy = Item {
+            id: generate_uuid(),
+            name: self.name.clone(),
+            description: self.description.clone(),
+            cost: self.cost.clone(),
+            item_type: self.item_type.clone()
+        };
+        copy
+    }
+}

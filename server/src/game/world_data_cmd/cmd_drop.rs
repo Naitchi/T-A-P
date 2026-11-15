@@ -18,6 +18,9 @@ impl WorldData {
         let item_id = command.parameters[0].clone();
         let player: &mut Entity =
             self.players_state.get_mut(&command.username).unwrap();
+        if !player.get_inventory().check_in(item_id.clone()) {
+            return  Err(ProtocolError::ItemNotInInventory);
+        }
         let player_name = player.get_name();
         let room: &mut LocationConfig = self
             .world_config
