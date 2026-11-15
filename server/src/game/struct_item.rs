@@ -71,13 +71,13 @@ pub fn reverse_stats_mod(
 }
 
 impl EquipementItem {
-    pub fn get_mod_stats(self) -> HashMap<String, i32> {
+    pub fn get_mod_stats(&self) -> HashMap<String, i32> {
             self.stat_mod.clone()
     }
 }
 
 impl ConsumableItem{
-    pub fn get_mod_stats(self) -> HashMap<String, i32> {
+    pub fn get_mod_stats(&self) -> HashMap<String, i32> {
             self.stat_mod.clone()
     }
 }

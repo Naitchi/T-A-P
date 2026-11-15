@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fmt::format;
 
 use super::{InventoryView, Room};
 use crate::struct_fight::Fight;
@@ -72,7 +73,7 @@ impl CommandValue {
                 Self::ok_json(&(value1, value2))
             }
             CommandValue::InfoDisplayValue(value) => Self::ok_json(value), 
-            CommandValue::UseValue(value) => Self::ok_json(value)
+            CommandValue::UseValue(value) => Ok(format!("OK USE {}",value))
         }
     }
 }

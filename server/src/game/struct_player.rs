@@ -92,7 +92,7 @@ impl Entity {
     pub fn apply_mod_stats(
         &mut self,
         mods: &HashMap<String, i32>
-    ) {
+    ) -> Result<(), ProtocolError> {
         for (key_mod, val_mod) in mods.iter() {
             if let Some(value) = self.stats.get_mut(key_mod) {
                 *value += val_mod;
@@ -101,6 +101,23 @@ impl Entity {
                 self.stats.insert(key_mod.clone(), *val_mod);
             }
         }
+        let _ = self.check_hp()?;
+        Ok(())
+    }
+
+    pub fn check_hp(&mut self) -> Result<(), ProtocolError> {
+        let hp_max = self.stats.get("hp_max")
+        .cloned()
+        .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?;
+        if let Some(value) = self.stats.get_mut("hp") {
+            if *value < 0 {
+                *value = 1;
+            }
+            if *value > hp_max {
+                *value = hp_max.clone();
+            }
+        }
+        Ok(())
     }
 
     pub fn get_stats(&self) -> HashMap<String, i32> {
@@ -126,9 +143,9 @@ impl Entity {
                 let new_stats = reverse_stats_mod(mod_stats);
                 self.apply_mod_stats(&new_stats);
                 let mut_item = self.inventory.get_mut_item(equipement_id)?;
-                if let ItemType::Equipement(equip) = &mut mut_item.item_type {
-                    equip.equiped = false;
-                }
+                // if let ItemType::Equipement(equip) = &mut mut_item.item_type {
+                //     equip.equiped = false;
+                // }
             }
             // self.add_inventory(equipement);
         }

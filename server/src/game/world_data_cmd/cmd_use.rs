@@ -46,7 +46,16 @@ impl WorldData {
         player: &mut Entity,
         target: Option<&mut Entity>
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        player.remove_inventory(item_id.clone())?;
+        // player.remove_inventory(item_id.clone())?;
+        let item = player.get_inventory().get_item(item_id.clone())?;
+        if let ItemType::Consumable(consum) = item.item_type.clone() {
+            let mod_stat = consum.get_mod_stats();
+            player.apply_mod_stats(&mod_stat)?;
+        }
+        let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
+        if let ItemType::Consumable(consum) = &mut mut_item.item_type {
+            consum.amont -=1;
+        }
         let player_state = player.get_state();
         let mut events = Vec::new();
         let event_p = ServerEvent::UpdatePlayerState(player_state);
@@ -56,41 +65,26 @@ impl WorldData {
             let event_t = ServerEvent::UpdatePlayerState(target_state);
             events.push(event_t);
         }
-        let response = format!("OK USE {}\n", item_id.clone());
-        let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
-        if let ItemType::Consumable(consum) = &mut mut_item.item_type.clone() {
-            consum.amont -=1;
-        }
-        Ok((CommandValue::UseValue(response), Some(events)))
-        // if player.get_name() != target.get_name() {
-        //     let events = vec![event_p, event_t];
+        let response = format!("{}", item_id.clone());
 
-        //     return Ok((CommandValue::UseValue(response), Some(events)))
-        // }
-        // else {
-        //     let events = vec![event_p];
-        //     let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
-        //     if let ItemType::Consumable(consum) = &mut mut_item.item_type.clone() {
-        //         consum.amont -=1;
-        //     }
-        //     return Ok((CommandValue::UseValue(response), Some(events)))
-        // }
+        Ok((CommandValue::UseValue(response), Some(events)))
     }
 
     pub fn cmd_use_equipement(
         item_id: String,
         player: &mut Entity,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-
-
+        if player.is_fighting(){
+            return Err(ProtocolError::ItemNotUsable)
+        }
         let item = player.get_inventory().get_item(item_id.clone())?;
         if let ItemType::Equipement(equipement) = item.item_type.clone() {
             if equipement.equiped {
-                player.equipement_remove(equipement.body_part.clone());
+                let _ = player.equipement_remove(equipement.body_part.clone());
             }
             else {
-                player.equipement_remove(equipement.body_part.clone());
-                player.equipement_add(item_id.clone(), &equipement);
+                let _ = player.equipement_remove(equipement.body_part.clone());
+                let _ = player.equipement_add(item_id.clone(), &equipement);
             }
         }
         let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;

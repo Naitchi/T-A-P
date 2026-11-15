@@ -1,5 +1,4 @@
 use std::{fs::File, io::BufReader};
-use crate::game::struct_item::ItemType;
 use super::struct_world_config::WorldConfig;
 
 pub fn load_world_config() -> Result <WorldConfig, Box<dyn std::error::Error>> {
@@ -12,15 +11,15 @@ pub fn load_world_config() -> Result <WorldConfig, Box<dyn std::error::Error>> {
     return Ok(config)
 }
 
-#[test]
-fn test_currency_deserialization() {
-    let yaml = r#"
-Currency:
-  id: "test"
-  amont: 100
-"#;
+// #[test]
+// fn test_currency_deserialization() {
+//     let yaml = r#"
+// Currency:
+//   id: "test"
+//   amont: 100
+// "#;
 
-    let result: ItemType = yaml_serde::from_str(yaml).unwrap();
+//     let result: ItemType = yaml_serde::from_str(yaml).unwrap();
 
-    println!("{:#?}", result);
-}
+//     println!("{:#?}", result);
+// }

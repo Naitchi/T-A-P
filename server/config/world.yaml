@@ -46,7 +46,7 @@ world:
       description: "une sombre salle toute humide avec zombie"
       exits:
           south: "start"
-      items: ["ale"]
+      items: ["ale", "underware"]
       seed:
         [
         "W     N1    N1,T       D   N1,T N2       N2   E",  
