@@ -266,8 +266,14 @@ impl Entity {
     }
 
     pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
-        let item = self.inventory.remove_item(item_id.clone())?;
-        Ok(item)
+        let item = self.inventory.get_item(item_id.clone())?;
+        if let ItemType::Equipement(equipement) = item.item_type.clone() {
+            if equipement.equiped {
+                return Err(ProtocolError::ItemInUse);
+            }
+        }
+        let removed = self.inventory.remove_item(item_id.clone())?;
+        Ok(removed)
     }
 
     pub fn talk(&mut self, player_name: String) -> String {

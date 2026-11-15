@@ -8,6 +8,7 @@ pub enum ProtocolError {
     ItemNotFound,
     ItemNotInInventory,
     ItemNotUsable,
+    ItemInUse,
     NpcNotFound,
     NpcNotHostile,
     NoQuestAvailable,
@@ -75,6 +76,7 @@ impl ProtocolError {
             ProtocolError::NpcNotOpponent => "ERR 412 NPC_NOT_OPPONENT",
             ProtocolError::TargetNotFound => "ERR 412 TARGET_NOT_FOUND",
             ProtocolError::ItemNotUsable => "ERR 413 ITEM_NOT_USABLE",
+            ProtocolError::ItemInUse => "ERR 414 ITEM_IN_USE",
             ProtocolError::InternalError(_) => "ERR 902 INTERNAL_ERROR",
         }
     }
@@ -179,6 +181,7 @@ impl ProtocolError {
             ProtocolError::InternalError(_) => "Internal server error.",
             ProtocolError::TargetNotFound => "The target is not in the same room.",
             ProtocolError::ItemNotUsable => "This item can't be used or activated.",
+            ProtocolError::ItemInUse => "This item is currently in use.",
         }
     }
 }

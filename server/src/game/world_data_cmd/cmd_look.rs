@@ -77,7 +77,6 @@ impl WorldData {
                     (direction.clone(), location_name)
                 })
                 .collect();
-            println!("DEBUG LOOK\n");
             let mut items_view = Vec::new();
             for i in location.items.clone() {
                 let item_id = self
@@ -93,7 +92,6 @@ impl WorldData {
                     ))?;
                 items_view.push(item.get_view());
             }
-            println!("DEBUG LOOK\n");
             let walls = fill_walls(&location.seed);
             let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
             let mut pnj_coord: Vec<(String, (f32, f32))> = Vec::new();
