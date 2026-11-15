@@ -4,9 +4,6 @@ use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
-// TODO verifier si l'item est un equipement et si il est equiped
-// a voir si on return err equipement is equiped 
-// ou si on retire l'equipement puis on le drop
 impl WorldData {
     pub fn cmd_drop(
         &mut self,

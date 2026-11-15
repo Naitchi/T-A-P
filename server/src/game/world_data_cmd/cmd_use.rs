@@ -26,12 +26,9 @@ impl WorldData {
 
         let result = match item.item_type.clone() {
             ItemType::Equipement(_) => {
-                // self.cmd_use_equipement(&equipement, player)?
                 Self::cmd_use_equipement(item_id, player)
             }
             ItemType::Consumable(_) => {
-                // self.cmd_use_consumable(&consumable, player, target)?
-                // let mut item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
                 Self::cmd_use_consumable(item.id.clone(),player, target)
             },
             _ => return Err(ProtocolError::ItemNotUsable)
@@ -42,11 +39,9 @@ impl WorldData {
     // TODO: Verifier la quantite et tout ce qui s'en suit
     pub fn cmd_use_consumable(
         item_id: String,
-        // item: &mut ConsumableItem,
         player: &mut Entity,
         target: Option<&mut Entity>
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        // player.remove_inventory(item_id.clone())?;
         let item = player.get_inventory().get_item(item_id.clone())?;
         if let ItemType::Consumable(consum) = item.item_type.clone() {
             let mod_stat = consum.get_mod_stats();
@@ -97,7 +92,7 @@ impl WorldData {
             set_hp.insert("hp".to_string(), 1);
             player.set_stats(set_hp);
         }
-        let response = format!("OK USE {}\n", item_id.clone());
+        let response = format!("{}\n", item_id.clone());
         let player_state = player.get_state();
         let event = ServerEvent::UpdatePlayerState(player_state);
         let events = vec![event];

@@ -330,29 +330,6 @@ impl Entity {
         self.coord.1 += y2;
     }
 
-    // pub fn use_items(&mut self, name: &str) -> String {
-    //     let mut text = format!("{} can't use {}", self.name, name);
-    //     if self.items_behaviour(name) {
-    //         let _ = self.drop_inventory(name.to_string());
-    //         text = format!("{} used 1x{}", self.name, name);
-    //     }
-    //     text
-    // }
-
-    // fn items_behaviour(&mut self, name: &str) -> bool {
-    //     match name {
-    //         "Potion" => {
-    //             self.modif_hp(5);
-    //             true
-    //         }
-    //         "Poison" => {
-    //             self.modif_hp(-5);
-    //             true
-    //         }
-    //         _ => false,
-    //     }
-    // }
-
     pub fn get_state(&self) -> EntityState {
         EntityState {
             name: self.name.clone(),

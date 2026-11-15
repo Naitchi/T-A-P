@@ -4,8 +4,6 @@ use super::super::struct_world_data::WorldData;
 use crate::{game::struct_item::ItemType, protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
-// TODO cmd => TAKE <item_id>
-// move struct item from room to inventory
 impl WorldData {
     pub fn cmd_take(
         &mut self,
@@ -31,11 +29,6 @@ impl WorldData {
         .iter()
         .position(|i| i == item_key)
         .ok_or(ProtocolError::ItemNotFound)?;
-
-        // TODO ne pas remove les items de quete pour laisser les autres joueurs faire la quete
-        // Creer un copie dans l'inventaire du joueur a la place avec un id different
-        // let mut item = self.items.get(&item_id)
-        // .ok_or(ProtocolError::ItemNotFound)?;
         let item = self.dict_items_by_id.get(&item_id).ok_or(
             ProtocolError::internal(&format!(
                 "Err item not found with id: {}\n",
@@ -48,14 +41,6 @@ impl WorldData {
             room.items.remove(item_idx_room);
             item
         };
-        // if let ItemType::Special(_) = item.item_type.clone() {
-        //     item = &item.copy();
-        // }
-        // else {
-        //     room.items.remove(item_idx_room);
-        // }
-
-
         player.add_inventory(item_to_add.clone());
         let mut events = Vec::new();
         let room_id = player.get_location_id().to_owned();

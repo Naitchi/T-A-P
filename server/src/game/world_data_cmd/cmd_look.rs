@@ -49,15 +49,8 @@ impl WorldData {
                 .clone()
                 .unwrap();
 
-            // let lst_players = self
-            //     .players_state
-            //     .iter()
-            //     .filter(|(_, player)| player.get_location() == room_name)
-            //     .map(|(name, _)| name.clone())
-            //     .collect();
             let mut lst_npcs: Vec<String> = Vec::new();
             for spawn_config in location.spawns.iter() {
-                // let npc: String = spawn_config.npc_type.clone();
                 for _ in 0..spawn_config.count {
                     lst_npcs.push(spawn_config.npc_type.clone());
                 }
