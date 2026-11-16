@@ -92,3 +92,17 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::Pot => (9.0, 8.0, 0.0),
     }
 }
+
+pub fn is_a_door(tile: &Tile) -> bool {
+    match tile {
+        Tile::Door
+        | Tile::LatDoor1
+        | Tile::LatDoor2
+        | Tile::DoorOpen0
+        | Tile::DoorOpen1
+        | Tile::DoorOpen2
+        | Tile::DoorOpen3
+        | Tile::Doorrev => true,
+        _ => false,
+    }
+}

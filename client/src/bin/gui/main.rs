@@ -2,9 +2,11 @@ mod assets;
 mod command_server;
 mod connect_interface;
 mod drawing_utils;
+mod fight_gui;
 mod game;
 mod graphical_entity;
 mod input_player;
+mod interaction_menu;
 
 use crate::connect_interface::*;
 use crate::game::Game;
@@ -27,18 +29,20 @@ struct App {
     writer: TcpStream,
     event_box: Option<Receiver<String>>,
     player_name: String,
+    player_char: Characters,
     logs: Vec<String>,
     chats: Vec<(String, Instant)>,
 }
 
 impl App {
     pub async fn init() -> Option<App> {
-        let (player_name, writer, event_box) = connect().await?;
+        let (player_name, player_char, writer, event_box) = connect().await?;
 
         Some(App {
             writer,
             event_box: Some(event_box),
             player_name,
+            player_char,
             logs: Vec::new(),
             chats: Vec::new(),
         })
@@ -47,8 +51,10 @@ impl App {
         self.logs.push(format!("[{}] {}", timestamp(), message));
     }
     pub async fn run(self) {
+        let asset_player: Characters = self.player_char;
         let player_state = EntityState {
             name: self.player_name.clone(),
+            id: self.player_name.clone(),
             coord: (0.0, 0.0),
             hp: 100,
             hp_max: 100,
@@ -64,8 +70,8 @@ impl App {
                 }],
             },
             is_fighting: false,
+            character: asset_player.clone(),
         };
-        let asset_player: Characters = Characters::CharRedKnightFight;
         let asset_path: &str = "data/assets/player_assets.png";
         let map_objects: Vec<Vec<Vec<Tile>>> = vec![
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],

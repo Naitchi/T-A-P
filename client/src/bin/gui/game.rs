@@ -1,15 +1,17 @@
 use crate::assets::*;
-use crate::command_server::*;
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
-use crate::input_player::*;
+use crate::interaction_menu::*;
 use client::net::ServerListener;
 use macroquad::prelude::*;
 use shared::characters_enum::Characters;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
 use shared::protocol::*;
+use shared::struct_fight::Fight;
+use shared::struct_fight::Status::WAITING4START;
 use shared::tiles_enum::Tile;
+use std::any::Any;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
@@ -27,10 +29,14 @@ pub struct Game {
     pub tile_height: f32,
     pub writer: TcpStream,
     pub event_box: Option<Receiver<String>>,
-    pub npcs: Vec<String>, // DEBUG PURPOSE
-    pub players: Vec<(String, (f32, f32))>,
+    pub npcs: Vec<EntityState>, // DEBUG PURPOSE
+    pub players: Vec<EntityState>,
     pub items: Vec<ItemView>,
     pub display_quests: bool,
+    pub zoom: f32,
+    pub fight_scene: Option<Fight>,
+    pub inventory_scroll: f32,
+    pub target: Option<String>,
 }
 
 impl ServerListener for Game {
@@ -39,82 +45,78 @@ impl ServerListener for Game {
     }
 
     fn handle_server_line(&mut self, line: String) {
+        if let Some(rest) = line.strip_prefix("OK Quest") {
+            return;
+        }
+        if let Some(rest) = line.strip_prefix("try_move=") {
+            if let Some((x, y)) = rest.split_once(',') {
+                if let (Ok(x), Ok(y)) = (x.parse::<f32>(), y.parse::<f32>()) {
+                    self.player.pos = (x, y);
+                    return;
+                }
+            }
+            return;
+        }
         match ServerMessage::from_response(&line) {
-            Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => self.interpret_room(room),
+            Some(ServerMessage::Event(ServerEvent::UpdateFight(fight))) => {
+                self.interpret_fight(fight);
+            }
+            Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
+                self.interpret_room(room);
+            }
             Some(ServerMessage::Event(ServerEvent::UpdateInventory(event))) => {
                 self.interpret_inventory(event);
             }
             Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
                 self.interpret_quests(event);
             }
-            // TODO voir pour mettre un event qui met a jour fight
+            Some(ServerMessage::Event(ServerEvent::InitFight(event))) => {
+                println!("ICI INIT FIGHT {:#?} FIN", event)
+            }
+            Some(ServerMessage::Event(ServerEvent::JoinFight(event))) => {
+                println!("ICI JOIN FIGHT {:#?} FIN", event)
+            }
+            Some(ServerMessage::Event(ServerEvent::UpdateFight(event))) => {
+                println!("ICI UPDATE FIGHT {:#?} FIN", event);
+            }
             Some(message) => {
                 self.interpret_message(message);
             }
-            _ => println!("ERR ??"),
+            None => println!("ERR PARSING: {:?}", line),
         }
     }
 }
 
 impl Game {
-    pub async fn add_entity(&mut self, name: String) {
-        if self.entities.iter().any(|entity| entity.name == name) {
+    pub async fn add_entity(&mut self, entity: EntityState) {
+        if self
+            .entities
+            .iter()
+            .any(|some_entity| some_entity.name == entity.name)
+        {
             return;
         }
-
-        let asset = match name.as_str() {
-            "old_man" => Characters::PnjOldMan,
-            "merchant" => Characters::PnjHoodCharacter,
-            "priest" => Characters::PnjPriest,
-            "skull" => Characters::PnjBlueSkull,
-            "death" => Characters::PnjSquelettonSickle,
-            "zombie" => Characters::PnjZombie,
-            "cat" => Characters::PnjCat,
-            "knight" => Characters::PnjKnightStick,
-            "orc" => Characters::PnjOrc,
-            "prisoner" => Characters::PnjPrisoner,
-            "rock" => Characters::PnjRockHitter,
-            "vampire" => Characters::PnjVampire,
-            "nacked_man" => Characters::PnjNackedGuy,
-            _ => Characters::PnjHoodCharacter,
-        };
-
-        // Dimensions de la carte
-        let rows = self.map_objects.len();
-        let cols = self.map_objects.first().map_or(0, |row| row.len());
-
-        if rows == 0 || cols == 0 {
-            return;
-        }
-
-        // Coordonnées aléatoires (colonnes, lignes)
-        let x = macroquad::rand::gen_range(0, cols as i32) as f32;
-        let y = macroquad::rand::gen_range(0, rows as i32) as f32;
 
         let player_state = EntityState {
-            name,
-            coord: (x, y),
-            hp: 100,
-            hp_max: 100,
-            location: "start".to_string(),
+            name: entity.name,
+            id: entity.id,
+            coord: entity.coord.clone(),
+            hp: entity.hp,
+            hp_max: entity.hp_max,
+            location: entity.location.clone(),
             inventory: InventoryView {
-                size: 1,
-                items: vec![ItemView {
-                    id: "underware".to_string(),
-                    name: "underware".to_string(),
-                    description: "underware".to_string(),
-                    cost: 50,
-                    details: serde_json::Value::Null,
-                }],
+                size: 0,
+                items: vec![],
             },
             is_fighting: false,
+            character: entity.character.clone(),
         };
 
         let pnj = Game::create_entity(
             player_state,
             vec![],
             "data/assets/pnj_assets.png",
-            asset,
+            entity.character,
             false,
             100,
             100,
@@ -164,6 +166,10 @@ impl Game {
             players: vec![],
             items: vec![],
             display_quests: false,
+            zoom: ZOOM,
+            fight_scene: None,
+            inventory_scroll: 0.0,
+            target: None,
         }
     }
 
@@ -176,11 +182,12 @@ impl Game {
         hp: i32,
         hp_max: i32,
     ) -> GraphicEntity {
-        let asset_coord: (f32, f32) = character_coord(&asset_player);
+        let asset_coord: (f32, f32) = character_coord(&player_state.character);
         let player_asset: Texture2D = load_texture(asset_path).await.unwrap();
         player_asset.set_filter(FilterMode::Nearest);
         let player: GraphicEntity = GraphicEntity::new(
             player_state.name,
+            player_state.id.clone(),
             player_asset,
             stuff,
             asset_coord,
@@ -204,30 +211,56 @@ impl Game {
     }
 
     pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
+        let base_width = 1280.0;
+        let base_height = 720.0;
+        self.send_command("INFO_DISPLAY");
         loop {
-            for name in self.npcs.clone() {
-                self.add_entity(name).await;
-            }
-            self.handle_all_server_lines();
-
+            let mut running = CONTINUE;
             clear_background(BLACK);
 
-            draw_dungeon(
-                &self.map_objects,
-                &self.texture_tile,
-                self.tile_width,
-                self.tile_height,
-                &mut self.entities,
-                &mut self.player,
-            );
-
-            let (_, running) = self.key_player();
-            draw_chat(&mut self.chats, self.current_message.clone());
-            draw_hud(&mut self.player);
-
+            for entity in self.npcs.clone() {
+                self.add_entity(entity).await;
+            }
+            for player in self.players.clone() {
+                if player.name == self.player.name {
+                    continue;
+                }
+                self.add_entity(player).await;
+            }
+            self.handle_all_server_lines();
+            if self.player.is_fighting {
+                if let Some(fight) = &self.fight_scene {
+                    draw_fight_scene(
+                        fight,
+                        self.tile_width,
+                        self.tile_height,
+                        &mut self.entities,
+                        &mut self.player,
+                        self.zoom,
+                    );
+                    self.draw_interaction_menu_fight();
+                }
+            } else {
+                draw_dungeon(
+                    &self.map_objects,
+                    &self.texture_tile,
+                    self.tile_width,
+                    self.tile_height,
+                    &mut self.entities,
+                    &mut self.player,
+                    self.zoom,
+                );
+                let (_, running_dungeon) = self.key_player_dungeon();
+                running = running_dungeon;
+                self.draw_interaction_menu_dungon();
+                draw_hud(&mut self.player);
+            }
+            let scale_x = screen_width() / base_width;
+            let scale_y = screen_height() / base_height;
+            self.zoom = scale_x.min(scale_y) * 2.5;
+            draw_chat(&mut self.chats, self.current_message.clone(), self.zoom);
             match running {
                 QUIT => return (QUIT, self.player.pos),
-                LEAVE_COMBAT => println!("Player ran away from combat"),
                 _ => {}
             }
 

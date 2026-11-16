@@ -4,6 +4,7 @@ use shared::protocol::QuestsView;
 use shared::{entity_state::EntityState, protocol::InventoryView};
 pub struct GraphicEntity {
     pub name: String,
+    pub id: String,
     pub asset: Texture2D,
     pub stuff: Vec<(Texture2D, (f32, f32))>,
     pub asset_coord: (f32, f32),
@@ -16,6 +17,7 @@ pub struct GraphicEntity {
     pub location: String,
     pub inventory: InventoryView,
     pub active_quests: QuestsView,
+    pub fight_pos: (f32, f32),
 
     // for graph
     pub is_fighting: bool,
@@ -26,6 +28,7 @@ pub struct GraphicEntity {
 impl GraphicEntity {
     pub fn new(
         name: String,
+        id: String,
         asset: Texture2D,
         stuff: Vec<(Texture2D, (f32, f32))>,
         asset_coord: (f32, f32),
@@ -39,6 +42,7 @@ impl GraphicEntity {
     ) -> GraphicEntity {
         GraphicEntity {
             name: name.clone(),
+            id: id.clone(),
             asset,
             stuff,
             asset_coord,
@@ -55,6 +59,7 @@ impl GraphicEntity {
                 player_name: name.clone(),
                 quests: vec![],
             },
+            fight_pos: (0.0, 0.0),
         }
     }
     pub fn rev_chatting(&mut self) {

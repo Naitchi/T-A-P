@@ -1,14 +1,15 @@
 use std::collections::HashMap;
 
 use crate::game::{struct_world_config::Quest, trait_view::View};
-use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
+use shared::{characters_enum::Characters, entity_state::EntityState};
 
 use super::struct_world_config::{Inventory, Item};
 
 #[derive(Debug, Clone)]
 pub struct Entity {
     name: String,
+    id: String,
     inventory: Inventory,
     location: String,
     location_id: String,
@@ -25,19 +26,38 @@ pub struct Entity {
     active_quests: HashMap<String, Quest>,
     finished_quests: HashMap<String, Quest>,
     group: Option<String>,
+    character: Characters,
 }
 
 impl Entity {
     pub fn nouvelle(
         name: String,
+        id: String,
         coord: (f32, f32),
         playable: bool,
         hp: i32,
         spawn_name: String,
         location_id: String,
     ) -> Entity {
+        let asset = match id.as_str() {
+            "old_man" => Characters::PnjOldMan,
+            "merchant" => Characters::PnjHoodCharacter,
+            "priest" => Characters::PnjPriest,
+            "skull" => Characters::PnjBlueSkull,
+            "death" => Characters::PnjSquelettonSickle,
+            "zombie" => Characters::PnjZombie,
+            "cat" => Characters::PnjCat,
+            "knight" => Characters::PnjKnightStick,
+            "orc" => Characters::PnjOrc,
+            "prisoner" => Characters::PnjPrisoner,
+            "rock" => Characters::PnjRockHitter,
+            "vampire" => Characters::PnjVampire,
+            "nacked_man" => Characters::PnjNackedGuy,
+            _ => Characters::PnjHoodCharacter,
+        };
         Entity {
             name,
+            id,
             inventory: Inventory::new(10),
             location: spawn_name,
             location_id,
@@ -51,6 +71,7 @@ impl Entity {
             active_quests: HashMap::new(),
             finished_quests: HashMap::new(),
             group: None,
+            character: asset,
         }
     }
 
@@ -212,12 +233,14 @@ impl Entity {
     pub fn get_state(&self) -> EntityState {
         EntityState {
             name: self.name.clone(),
+            id: self.id.clone(),
             coord: self.coord,
             hp: self.hp,
             hp_max: self.hp_max,
             location: self.location.clone(),
             inventory: self.get_inventory().get_view(),
             is_fighting: self.is_fighting(),
+            character: self.character.clone(),
         }
     }
 

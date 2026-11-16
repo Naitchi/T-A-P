@@ -39,7 +39,7 @@ impl WorldData {
             ServerEvent::UpdateFight(event) => {
                 let players = self.get_player_in_fight(&event.id)?;
                 Ok(players)
-            },
+            }
         }?;
         Ok((format!("{}\n", message), recipients))
     }

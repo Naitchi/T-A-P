@@ -1,18 +1,17 @@
-use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use super::struct_player::Entity;
 use super::struct_world_config::{Item, Quest, WorldConfig};
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
+use rand::Rng;
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
-use rand::Rng;
 
-type FnCmdResult =
-    fn(
-        &mut WorldData,
-        &mut Command,
-    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError>;
+type FnCmdResult = fn(
+    &mut WorldData,
+    &mut Command,
+) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError>;
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>, // k: player name
@@ -20,7 +19,7 @@ pub struct WorldData {
     pub map_location_name_id: HashMap<String, String>, // k: loc.name, v: loc.id
     pub groups_state: HashMap<String, Group>,          // k: group.name
     pub dict_cmd_result: HashMap<CommandType, FnCmdResult>, // k:cmdtype, v: func
-    pub items: HashMap<String, Item>, // k: item.name, v: item
+    pub items: HashMap<String, Item>,                  // k: item.name, v: item
     pub dict_items_by_id: HashMap<String, Item>, // k: item.id, v: item TODO check if item is unique
     pub fights_state: HashMap<String, FightPrivate>, //k: fight.id
 }
@@ -48,15 +47,13 @@ impl WorldData {
             generated_coord.insert((x, y));
         }
         let coords_f32: Vec<(f32, f32)> = generated_coord
-        .iter()
-        .map(|&(x, y)| {
-            (x as f32 / 100.0, y as f32 / 100.0)
-        })
-        .collect();
+            .iter()
+            .map(|&(x, y)| (x as f32 / 100.0, y as f32 / 100.0))
+            .collect();
         for ((pnj_type, pnj_infos), coord) in world_config.npcs.iter().zip(coords_f32) {
-
             let mut pnj_entity = Entity::nouvelle(
                 pnj_infos.name.clone(),
+                pnj_type.clone(),
                 coord,
                 false,
                 pnj_infos.stats.hp,
@@ -103,7 +100,11 @@ impl WorldData {
             (CommandType::Group, WorldData::cmd_group as FnCmdResult),
             (CommandType::Quit, WorldData::cmd_quit as FnCmdResult),
             (CommandType::Attack, WorldData::cmd_attack as FnCmdResult),
-            (CommandType::InfoDisplay, WorldData::cmd_info_display as FnCmdResult),
+            (
+                CommandType::InfoDisplay,
+                WorldData::cmd_info_display as FnCmdResult,
+            ),
+            (CommandType::TryMove, WorldData::cmd_try_move as FnCmdResult),
         ]);
         dict
     }
@@ -111,18 +112,18 @@ impl WorldData {
     pub fn get_players_fight(&self, room_name: &str) -> Result<Vec<String>, ProtocolError> {
         let mut players_in_fight: Vec<String> = Vec::new();
         let lst_fight: Vec<&FightPrivate> = self
-        .fights_state
-        .values()
-        .filter(|f| f.room() == room_name)
-        .collect();
+            .fights_state
+            .values()
+            .filter(|f| f.room() == room_name)
+            .collect();
         for f in lst_fight {
             let players = self.get_player_in_fight(&f.id())?;
             players_in_fight = players_in_fight
-            .into_iter()
-            .chain(players)
-            .collect::<HashSet<_>>()
-            .into_iter()
-            .collect();
+                .into_iter()
+                .chain(players)
+                .collect::<HashSet<_>>()
+                .into_iter()
+                .collect();
         }
         Ok(players_in_fight)
     }
@@ -199,10 +200,7 @@ impl WorldData {
         )))
     }
 
-    pub fn get_entity_mut(
-        &mut self,
-        name: &str,
-    ) -> Result<&mut Entity, ProtocolError> {
+    pub fn get_entity_mut(&mut self, name: &str) -> Result<&mut Entity, ProtocolError> {
         if let Some(player) = self.players_state.get_mut(name) {
             return Ok(player);
         }
@@ -222,21 +220,14 @@ impl WorldData {
             .map(|fight| fight.id())
     }
 
-    pub fn get_player_in_fight(
-        &self,
-        fight_id: &str
-    ) -> Result<Vec<String>, ProtocolError> {
+    pub fn get_player_in_fight(&self, fight_id: &str) -> Result<Vec<String>, ProtocolError> {
         let fight = self
-        .fights_state
-        .get(fight_id)
-        .ok_or(ProtocolError::internal("Err fight unknown\n"))?;
+            .fights_state
+            .get(fight_id)
+            .ok_or(ProtocolError::internal("Err fight unknown\n"))?;
         let members = fight.members();
         println!("print debug mumbers() {:#?}", members);
-        let players_name: Vec<String> = self
-        .players_state
-        .keys()
-        .cloned()
-        .collect();
+        let players_name: Vec<String> = self.players_state.keys().cloned().collect();
         let mut players_in_fight: Vec<String> = Vec::new();
         for m in members {
             if players_name.contains(&m) {
@@ -246,10 +237,7 @@ impl WorldData {
         Ok(players_in_fight)
     }
 
-    pub fn get_pnj_quest(
-        &self,
-        pnj_id: String,
-    ) -> Result<(Quest, String), ProtocolError> {
+    pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(Quest, String), ProtocolError> {
         let npc = self
             .world_config
             .npcs
@@ -259,12 +247,14 @@ impl WorldData {
         if quest_id.is_empty() {
             return Err(ProtocolError::NoQuestAvailable);
         }
-        let quest_infos = self.world_config.quests.get(quest_id).ok_or(
-            ProtocolError::internal(&format!(
+        let quest_infos = self
+            .world_config
+            .quests
+            .get(quest_id)
+            .ok_or(ProtocolError::internal(&format!(
                 "Error quest {} not found for pnj {}",
                 quest_id, pnj_id
-            )),
-        )?;
+            )))?;
         let mut test = quest_infos.clone();
         test.giver = Some(npc.name.clone());
         Ok((test, quest_id.clone()))
