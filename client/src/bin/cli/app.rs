@@ -118,6 +118,9 @@ impl App {
             terminal.draw(|frame| self.draw(frame))?;
             if let Err(e) = &self.handle_all_server_lines() {
                 self.log(e);
+                self.connection.connected = false;
+                self.connection.event_box = None;
+                self.connection.writer = None;
             }
             self.handle_events()?;
         }
