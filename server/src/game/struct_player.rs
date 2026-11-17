@@ -1,9 +1,7 @@
 use std::collections::HashMap;
-use std::hash::Hash;
-use std::os::linux::raw::stat;
-use std::time::Instant;
 
-use crate::game::struct_item::{BodyPart, ConsumableItem, EquipementItem, ItemType, reverse_stats_mod};
+
+use crate::game::struct_item::{BodyPart, EquipementItem, ItemType, reverse_stats_mod};
 use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
@@ -49,6 +47,7 @@ impl Entity {
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), hp);
         stats.insert("hp_max".to_string(), hp);
+        // stats.insert("hp_max".to_string(), 150);
         stats.insert("speed".to_string(), 10);
         stats.insert("attack".to_string(), 10);
         stats.insert("defense".to_string(), 10);
@@ -141,13 +140,8 @@ impl Entity {
             if let ItemType::Equipement(equipement) = item.item_type.clone() {
                 let mod_stats = &equipement.clone().get_mod_stats();
                 let new_stats = reverse_stats_mod(mod_stats);
-                self.apply_mod_stats(&new_stats);
-                let mut_item = self.inventory.get_mut_item(equipement_id)?;
-                // if let ItemType::Equipement(equip) = &mut mut_item.item_type {
-                //     equip.equiped = false;
-                // }
+                let _ = self.apply_mod_stats(&new_stats)?;
             }
-            // self.add_inventory(equipement);
         }
         Ok(())
     }
@@ -165,9 +159,7 @@ impl Entity {
                 BodyPart::Arms => "Arms",
         };
         self.equipement.insert(part.to_string(), id.clone());
-        self.apply_mod_stats(&equipement.stat_mod);
-        // equipement.equiped = true;
-        // self.remove_inventory(item.id.clone());
+        let _ = self.apply_mod_stats(&equipement.stat_mod)?;
 
         Ok(())
 }
@@ -193,14 +185,6 @@ impl Entity {
     pub fn get_active_quests(&self) -> HashMap<String, Quest> {
         self.active_quests.clone()
     }
-
-    // pub fn modif_hp(&mut self, amount: i32) -> bool {
-    //     if self.hp + amount <= self.hp_max {
-    //         self.hp += amount;
-    //         return self.hp <= 0;
-    //     }
-    //     return false;
-    // }
 
     pub fn rev_combat(&mut self) {
         self.in_fight = !self.in_fight

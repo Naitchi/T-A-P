@@ -428,14 +428,14 @@ impl WorldData {
             .clone();
         let mod_hp = HashMap::from([("hp".to_string(), damage)]);
         let target = self.get_entity_mut(target)?;
-        target.apply_mod_stats(&mod_hp);
+        let _ = target.apply_mod_stats(&mod_hp);
         let new_stats = target.get_stats();
         // TODO logger le resultat et le diffuser aux joueurs concernes
         let hp = new_stats.get("hp")
         .ok_or(ProtocolError::internal("Error entity without hp stat"))?;
         if hp.clone() < 1 {
             fight.leave_fight(&target.clone().get_id());
-            target.respawn(&spawn_name, "start");
+            let _ = target.respawn(&spawn_name, "start")?;
             // self.on_death(&target.get_id())?;
         }
         Ok(damage)
@@ -456,7 +456,7 @@ impl WorldData {
                 .ok_or(ProtocolError::internal("Err no start location"))?
                 .name
                 .clone();
-            self.get_entity_mut(name)?.respawn(&spawn_name, "start");
+            let _ = self.get_entity_mut(name)?.respawn(&spawn_name, "start");
         } else {
             self.get_entity_mut(name)?.set_fighting(false);
         }

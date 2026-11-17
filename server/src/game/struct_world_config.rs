@@ -1,8 +1,7 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize};
 use shared::protocol::ProtocolError;
 use std::collections::HashMap;
 use uuid::Uuid;
-use crate::game::struct_item::ItemType;
 
 use super::struct_item::Item;
 

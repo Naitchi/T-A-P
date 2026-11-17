@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
-use crate::game::struct_item::{ConsumableItem, EquipementItem, ItemType, Item};
+use crate::game::struct_item::{ItemType};
 use crate::game::struct_player::Entity;
 use crate::protocol::struct_commands::Command;
 use crate::game::struct_world_data::WorldData;

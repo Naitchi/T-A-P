@@ -196,6 +196,15 @@ pub fn handle_connection(
         }
     }
 
+    let usr_name = username.lock().unwrap().clone(); 
+    let command_quit = Command {
+        command_type:CommandType::Quit,
+        parameters:vec![],
+        username: usr_name
+    };
+    let _ = server_box_tx.send(command_quit);
+
+
     println!("Client disconnected");
     stream.shutdown(Shutdown::Both)?;
 

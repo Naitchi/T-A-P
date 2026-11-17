@@ -1,4 +1,3 @@
-use serde::Serialize;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use super::struct_player::Entity;
 use super::struct_world_config::{Quest, WorldConfig};
@@ -317,5 +316,10 @@ impl WorldData {
         let mut test = quest_infos.clone();
         test.giver = Some(npc.name.clone());
         Ok((test, quest_id.clone()))
+    }
+
+    pub fn update_data_item(&mut self, item: Item, key_item: String) {
+        self.items.insert(key_item.clone(), item.clone());
+        self.dict_items_by_id.insert(item.id.clone(), item.clone());
     }
 }

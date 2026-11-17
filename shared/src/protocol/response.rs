@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::fmt::format;
 
 use super::{InventoryView, Room};
 use crate::struct_fight::Fight;

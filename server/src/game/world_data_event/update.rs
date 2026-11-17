@@ -51,6 +51,7 @@ impl WorldData {
             .id.clone();
             let item = self.items
             .get(&item_id).ok_or(ProtocolError::internal(&format!("Err item not found by id {}", item_id)))?;
+            println!("DEBUG UPDATE AMONT ITEM {:#?}", item);
             items_view.push(item.get_view());
         }
         let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
