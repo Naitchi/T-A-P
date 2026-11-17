@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::game::struct_world_data::WorldData;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct FightPrivate {
     id: Uuid,
     room: String, // room dans laquel se passe le fight
@@ -32,7 +32,7 @@ impl FightPrivate {
     pub fn new_fight(room: String) -> FightPrivate {
         FightPrivate {
             id: Uuid::new_v4(),
-            room:room,
+            room: room,
             turn_nb: 1,
             status: Status::WAITING4START,
             red: Vec::new(),
@@ -123,7 +123,8 @@ impl FightPrivate {
     // Les pnj sont ranges par id dans WorldData::pnj_state, les joueurs dans players_state.
     // Aurait plus sa place dans World data aussi.
     pub fn is_a_npc(name: &String, world: &WorldData) -> bool {
-        Uuid::parse_str(name).is_ok_and(|npc_id| world.pnj_state.contains_key(&npc_id))
+        Uuid::parse_str(name)
+            .is_ok_and(|npc_id| world.pnj_state.contains_key(&npc_id))
     }
 
     pub fn is_ready(&self, name: &String) -> bool {

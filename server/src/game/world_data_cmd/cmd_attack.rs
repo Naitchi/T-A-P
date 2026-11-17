@@ -7,7 +7,7 @@ use shared::protocol::{
     AttackResult, CommandValue, PlayerInitFight, PlayerJoinFight, ServerEvent,
     StatusResult,
 };
-use shared::struct_fight::{Status, Team, Fight};
+use shared::struct_fight::{Fight, Status, Team};
 use uuid::Uuid;
 
 // TODO formule de degats a definir (stats d'attaque/defense, critiques etc etc)
@@ -22,36 +22,37 @@ impl WorldData {
         if command.parameters.is_empty() || command.parameters.len() > 2 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let mut result: (CommandValue, Option<Vec<ServerEvent>>) = match command.parameters[0].as_str() {
-            "JOIN" => self.cmd_attack_join(command),
-            "READY" => self.cmd_attack_ready(command, true),
-            "UNREADY" => self.cmd_attack_ready(command, false),
-            "FLEE" => self.cmd_attack_flee(command),
-            "TARGET" => self.cmd_attack_npc(command),
-            // _ => self.cmd_attack_npc(command),
-            _ => self.cmd_attack_init(command)
-        }?;
+        let mut result: (CommandValue, Option<Vec<ServerEvent>>) =
+            match command.parameters[0].as_str() {
+                "JOIN" => self.cmd_attack_join(command),
+                "READY" => self.cmd_attack_ready(command, true),
+                "UNREADY" => self.cmd_attack_ready(command, false),
+                "FLEE" => self.cmd_attack_flee(command),
+                "TARGET" => self.cmd_attack_npc(command),
+                _ => self.cmd_attack_init(command),
+            }?;
         if let Some(events) = result.1.as_mut() {
             let f_id = self
-            .fight_id_of(&command.username)
-            .ok_or(ProtocolError::internal("Err ffight unknown"))?;
+                .fight_id_of(&command.username)
+                .ok_or(ProtocolError::internal("Err ffight unknown"))?;
             let event = self.update_fight(&f_id)?;
             events.push(event);
-        }
-        else {
+        } else {
             let mut events = Vec::new();
             let f_id = self
-            .fight_id_of(&command.username)
-            .ok_or(ProtocolError::internal("Err ffight unknown"))?;
+                .fight_id_of(&command.username)
+                .ok_or(ProtocolError::internal("Err ffight unknown"))?;
             let event = self.update_fight(&f_id)?;
             events.push(event);
             result.1 = Some(events);
         };
         Ok(result)
-        
     }
 
-    pub fn get_info_for_client(&self, fight_id: &str) -> Result<Fight, ProtocolError> {
+    pub fn get_info_for_client(
+        &self,
+        fight_id: &str,
+    ) -> Result<Fight, ProtocolError> {
         let states_of = |team: &Vec<String>| {
             team.iter()
                 .filter_map(|name| self.get_entity(name).ok())
@@ -59,9 +60,9 @@ impl WorldData {
                 .collect()
         };
         let fight = self
-        .fights_state
-        .get(fight_id)
-        .ok_or(ProtocolError::internal("Err fight not found"))?;
+            .fights_state
+            .get(fight_id)
+            .ok_or(ProtocolError::internal("Err fight not found"))?;
         let result = Fight {
             id: fight.id(),
             status: fight.status().clone(),
@@ -75,7 +76,7 @@ impl WorldData {
 
     fn cmd_attack_init(
         &mut self,
-        command: &Command
+        command: &Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if command.parameters.len() != 1 {
             return Err(ProtocolError::InvalidArguments);
@@ -93,9 +94,7 @@ impl WorldData {
         let idx = players_in_room
             .iter()
             .position(|p| *p == player_name)
-            .ok_or(ProtocolError::internal(
-            "Err player not in room",
-        ))?;
+            .ok_or(ProtocolError::internal("Err player not in room"))?;
         players_in_room.remove(idx);
         let player_init_fight = PlayerInitFight {
             player_name: player_name.clone(),
@@ -105,17 +104,16 @@ impl WorldData {
         let mut events: Vec<ServerEvent> = Vec::new();
         let event = ServerEvent::InitFight(player_init_fight);
         events.push(event);
+        self.store_or_finish(fight.clone());
         let info_client = self.get_info_for_client(&fight.id())?;
-        self.store_or_finish(fight);
-        return Ok((CommandValue::FightValue(info_client), Some(events)))
-
+        return Ok((CommandValue::FightValue(info_client), Some(events)));
     }
 
     fn cmd_attack_npc(
         &mut self,
         command: &Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 1 {
+        if command.parameters.len() != 2 {
             return Err(ProtocolError::InvalidArguments);
         }
         let player_name = command.username.clone();
@@ -370,7 +368,7 @@ impl WorldData {
         // counts_as_ready: bool,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if *fight.status() != Status::RUNNING {
-            return Err(ProtocolError::FightNotStarted)
+            return Err(ProtocolError::FightNotStarted);
         }
         // self.try_start(fight)?;
         // if *fight.status() == Status::WAITING4START {
