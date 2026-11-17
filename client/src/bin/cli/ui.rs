@@ -1,5 +1,5 @@
 use crate::actions::Actions;
-use crate::app::{App, Logs, Step};
+use crate::app::{to_options, App, Logs, SelectOption, Step};
 use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::Style,
@@ -63,7 +63,7 @@ impl App {
         render_choice_list(
             frame,
             area,
-            &self.select.options,
+            &labels_of(&self.select.options),
             self.select.selected,
             format!(" Select {}", self.select.title),
             " <Esc> to cancel, <Up> & <Down> to navigate, <Enter> to select your choice ",
@@ -171,9 +171,9 @@ impl App {
         let text = match self.fight.step {
             Step::WaitingForStart => {
                 if self.fight.ready {
-                    self.fight.select.options = vec!["UNREADY".to_string()]
+                    self.fight.select.options = to_options(&["UNREADY"])
                 } else {
-                    self.fight.select.options = vec!["READY".to_string()]
+                    self.fight.select.options = to_options(&["READY"])
                 }
                 String::new()
             }
@@ -206,7 +206,7 @@ impl App {
             render_choice_list(
                 frame,
                 area,
-                &self.fight.select.options,
+                &labels_of(&self.fight.select.options),
                 self.fight.select.selected,
                 title.to_string(),
                 help,
@@ -227,6 +227,10 @@ fn render_logs(frame: &mut Frame, area: Rect, logs: &Logs, title: &str) {
         .scroll((first_line, 0));
 
     frame.render_widget(paragraph, area);
+}
+
+fn labels_of(options: &[SelectOption]) -> Vec<String> {
+    options.iter().map(|option| option.label.clone()).collect()
 }
 
 fn team_lines(team: &[EntityState]) -> Vec<String> {

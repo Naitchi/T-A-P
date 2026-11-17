@@ -1,4 +1,6 @@
-use crate::app::{App, FightAction, Select, ShowFight, Step};
+use crate::app::{
+    to_options, App, FightAction, Select, SelectOption, ShowFight, Step,
+};
 use crate::input::move_cursor;
 use client::net::send_command_to_serv;
 use crossterm::event::KeyCode;
@@ -50,7 +52,7 @@ impl App {
                 } else {
                     "Ready up"
                 };
-                vec![label.to_string()]
+                to_options(&[label])
             }
             Step::SelectAction => to_options(&ACTIONS),
             Step::SelectAttack => to_options(&ATTACKS),
@@ -58,7 +60,7 @@ impl App {
                 Some(inventory) => inventory
                     .items
                     .iter()
-                    .map(|item| item.name.clone())
+                    .map(|item| SelectOption::new(&item.name, &item.name))
                     .collect(),
                 None => vec![],
             },
@@ -92,7 +94,7 @@ impl App {
             .select
             .options
             .get(self.fight.select.selected)
-            .cloned();
+            .map(|option| option.value.clone());
 
         match self.fight.step {
             Step::WaitingForStart => self.fight_ready(),
@@ -238,8 +240,4 @@ impl App {
         };
         self.fight_log(&format!("You use {used} on {target}."));
     }
-}
-
-fn to_options(labels: &[&str]) -> Vec<String> {
-    labels.iter().map(|label| label.to_string()).collect()
 }

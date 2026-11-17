@@ -78,9 +78,31 @@ pub struct Logs {
 pub struct Select {
     pub show: bool,
     pub title: String,
-    pub options: Vec<String>,
+    pub options: Vec<SelectOption>,
     pub selected: usize,
     pub callback: Option<fn(&mut App, Vec<String>)>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SelectOption {
+    pub label: String, 
+    pub value: String,
+}
+
+impl SelectOption {
+    pub fn new(label: &str, value: &str) -> SelectOption {
+        SelectOption {
+            label: label.to_string(),
+            value: value.to_string(),
+        }
+    }
+}
+
+pub fn to_options(texts: &[&str]) -> Vec<SelectOption> {
+    texts
+        .iter()
+        .map(|text| SelectOption::new(text, text))
+        .collect()
 }
 
 #[derive(Debug, Default)]
