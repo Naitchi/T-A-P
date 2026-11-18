@@ -106,7 +106,7 @@ impl Game {
         let text = "Open";
         let text_width = measure_text(text, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
         if draw_button(
-            x as f32 * PIX_PER_CELL * self.zoom + 10.0 * self.zoom,
+            x as f32 * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom,
             y as f32 * PIX_PER_CELL * self.zoom,
             text_width,
             FONT_SIZE * self.zoom,
@@ -132,7 +132,7 @@ impl Game {
             let text_width =
                 measure_text(interaction, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
             if draw_button(
-                entity.pos.0 * PIX_PER_CELL * self.zoom + 10.0 * self.zoom,
+                entity.pos.0 * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom,
                 index as f32 * FONT_SIZE * self.zoom + entity.pos.1 * PIX_PER_CELL * self.zoom,
                 text_width,
                 FONT_SIZE * self.zoom,

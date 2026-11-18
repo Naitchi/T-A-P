@@ -11,7 +11,6 @@ mod interaction_menu;
 use crate::connect_interface::*;
 use crate::game::Game;
 use chrono::Local;
-use client::net::{init, send_command_to_serv, ServerListener};
 use macroquad::prelude::*;
 use shared::characters_enum::*;
 use shared::entity_state::*;
@@ -80,7 +79,6 @@ impl App {
         let mut game: Game = Game::init(
             player_state,
             asset_path,
-            asset_player,
             map_objects,
             self.writer,
             self.event_box,

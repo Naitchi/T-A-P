@@ -70,7 +70,9 @@ impl Game {
     }
 
     pub fn interpret_room(&mut self, room: Room) {
+        self.send_command("WHO");
         let players: Vec<(String, (f32, f32))> = room.players_coord;
+        self.players_in_room = players.len() as u32;
         let items: Vec<ItemView> = room.items;
         self.player.location = room.name;
         self.items = items;
@@ -80,6 +82,19 @@ impl Game {
                 self.player.pos = *coord
             }
         }
+    }
+
+    pub fn interpret_leave(&mut self, player: PlayerMoveRoom) {
+        let mut index_player = None;
+        for (index, in_room_player) in self.players.iter().enumerate() {
+            if in_room_player.name == player.player_name {
+                index_player = Some(index)
+            }
+        }
+        if let Some(index) = index_player {
+            self.players.remove(index);
+        }
+        self.players_in_room -= 1;
     }
 
     pub fn interpret_fight(&mut self, fight: Fight) {
@@ -163,7 +178,6 @@ impl Game {
     }
 
     pub fn send_command(&self, command: &str) {
-        println!("Command: {}", command);
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,

@@ -1,7 +1,6 @@
 use crate::assets::*;
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
-use crate::interaction_menu::*;
 use client::net::ServerListener;
 use macroquad::prelude::*;
 use shared::characters_enum::Characters;
@@ -9,9 +8,7 @@ use shared::const_def::*;
 use shared::entity_state::EntityState;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
-use shared::struct_fight::Status::WAITING4START;
 use shared::tiles_enum::Tile;
-use std::any::Any;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
@@ -24,7 +21,6 @@ pub struct Game {
     pub texture_tile: Texture2D,
     pub current_message: String,
     pub tile_width: f32,
-    pub move_cooldown: f32,
     pub move_timer: f32,
     pub tile_height: f32,
     pub writer: TcpStream,
@@ -37,6 +33,8 @@ pub struct Game {
     pub fight_scene: Option<Fight>,
     pub inventory_scroll: f32,
     pub target: Option<String>,
+    pub players_connected: u32,
+    pub players_in_room: u32,
 }
 
 impl ServerListener for Game {
@@ -46,6 +44,10 @@ impl ServerListener for Game {
 
     fn handle_server_line(&mut self, line: String) {
         if let Some(rest) = line.strip_prefix("OK Quest") {
+            return;
+        }
+        if let Some(rest) = line.strip_prefix("OK players=") {
+            self.players_connected = rest.parse::<u32>().unwrap();
             return;
         }
         if let Some(rest) = line.strip_prefix("try_move=") {
@@ -60,6 +62,10 @@ impl ServerListener for Game {
         match ServerMessage::from_response(&line) {
             Some(ServerMessage::Event(ServerEvent::UpdateFight(fight))) => {
                 self.interpret_fight(fight);
+            }
+            Some(ServerMessage::Event(ServerEvent::RoomLeave(player))) => {
+                println!("player: {:#?}", player);
+                self.interpret_leave(player);
             }
             Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
                 self.interpret_room(room);
@@ -112,16 +118,8 @@ impl Game {
             character: entity.character.clone(),
         };
 
-        let pnj = Game::create_entity(
-            player_state,
-            vec![],
-            "data/assets/pnj_assets.png",
-            entity.character,
-            false,
-            100,
-            100,
-        )
-        .await;
+        let pnj =
+            Game::create_entity(player_state, vec![], "data/assets/pnj_assets.png", 100, 100).await;
 
         self.entities.push(pnj);
     }
@@ -129,21 +127,12 @@ impl Game {
     pub async fn init(
         player_state: EntityState,
         asset_path: &str,
-        asset_player: Characters,
         map_objects: Vec<Vec<Vec<Tile>>>,
         writer: TcpStream,
         event_box: Option<Receiver<String>>,
     ) -> Game {
-        let player: GraphicEntity = Game::create_entity(
-            player_state,
-            vec![],
-            asset_path,
-            asset_player,
-            true,
-            100,
-            100,
-        )
-        .await;
+        let player: GraphicEntity =
+            Game::create_entity(player_state, vec![], asset_path, 100, 100).await;
         let texture_tile: Texture2D = load_texture("data/assets/tiles_assets.png").await.unwrap();
         texture_tile.set_filter(FilterMode::Nearest);
         let current_message: String = "".to_string();
@@ -157,7 +146,6 @@ impl Game {
             texture_tile,
             current_message,
             tile_width,
-            move_cooldown: 0.15,
             move_timer: 0.0,
             tile_height,
             writer,
@@ -170,6 +158,8 @@ impl Game {
             fight_scene: None,
             inventory_scroll: 0.0,
             target: None,
+            players_connected: 0,
+            players_in_room: 0,
         }
     }
 
@@ -177,8 +167,6 @@ impl Game {
         player_state: EntityState,
         stuff: Vec<(Texture2D, (f32, f32))>,
         asset_path: &str,
-        asset_player: Characters,
-        playable: bool,
         hp: i32,
         hp_max: i32,
     ) -> GraphicEntity {
@@ -253,12 +241,16 @@ impl Game {
                 let (_, running_dungeon) = self.key_player_dungeon();
                 running = running_dungeon;
                 self.draw_interaction_menu_dungon();
-                draw_hud(&mut self.player);
+                draw_hud(
+                    &mut self.player,
+                    self.players_connected,
+                    self.players_in_room,
+                );
+                draw_chat(&mut self.chats, self.current_message.clone(), self.zoom);
             }
             let scale_x = screen_width() / base_width;
             let scale_y = screen_height() / base_height;
             self.zoom = scale_x.min(scale_y) * 2.5;
-            draw_chat(&mut self.chats, self.current_message.clone(), self.zoom);
             match running {
                 QUIT => return (QUIT, self.player.pos),
                 _ => {}

@@ -55,12 +55,12 @@ pub fn draw_dungeon(
     let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
     let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
     let mut all_entities: Vec<&GraphicEntity> = Vec::new();
-
-    all_entities.push(player);
-
     for entity in entities.iter() {
         all_entities.push(entity);
     }
+    all_entities.push(player);
+    all_entities.sort_by(|a, b| a.pos.1.total_cmp(&b.pos.1));
+
     for (row, line) in layer.iter().enumerate() {
         for (col, cell) in line.iter().enumerate() {
             for tile in cell {
@@ -364,14 +364,18 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
     );
 }
 
-pub fn draw_hud(player: &GraphicEntity) {
+pub fn draw_hud(player: &GraphicEntity, players_connected: u32, players_in_room: u32) {
     let name: String = player.name.clone();
     let hp: i32 = player.hp;
     let hp_max: i32 = player.hp_max;
     let (x, y) = player.pos;
     let max_height: f32 = screen_height();
     let max_width: f32 = screen_width();
-    let mut text: String = format!("player: {}", name);
+    let mut text: String = format!("players connected: {}", players_connected);
+    draw_text(&text, max_width - 400.0, max_height - 150.0, 30.0, GRAY);
+    text = format!("players in room: {}", players_in_room);
+    draw_text(&text, max_width - 400.0, max_height - 120.0, 30.0, GRAY);
+    text = format!("player: {}", name);
     draw_text(&text, max_width - 400.0, max_height - 90.0, 30.0, GRAY);
     text = format!("hp: {}/{}", hp, hp_max);
     draw_text(&text, max_width - 400.0, max_height - 60.0, 30.0, GRAY);
@@ -384,16 +388,18 @@ pub fn draw_hud(player: &GraphicEntity) {
     draw_text(&text, max_width - 400.0, max_height - 30.0, 30.0, GRAY);
 }
 
-fn get_entity_asset(
-    entity_name: &String,
-    entities: &Vec<GraphicEntity>,
-) -> Option<(Texture2D, (f32, f32))> {
-    for entity in entities.iter() {
-        if entity.name == *entity_name {
-            return Some((entity.asset.clone(), entity.asset_coord));
-        }
-    }
-    None
+fn draw_health_bar(x: f32, y: f32, width: f32, height: f32, hp: f32, max_hp: f32, zoom: f32) {
+    let ratio = (hp / max_hp).clamp(0.0, 1.0);
+    draw_rectangle(x, y, width * zoom, height * zoom, DARKGRAY);
+    let color = if ratio > 0.6 {
+        GREEN
+    } else if ratio > 0.3 {
+        ORANGE
+    } else {
+        RED
+    };
+    draw_rectangle(x, y, width * zoom * ratio, height * zoom, color);
+    draw_rectangle_lines(x, y, width * zoom, height * zoom, 1.0 * zoom, WHITE);
 }
 
 pub fn draw_fight_scene(
@@ -418,12 +424,30 @@ pub fn draw_fight_scene(
         let y = 5.0 + i as f32 * 2.0;
 
         if fighter.name == player.name {
+            draw_health_bar(
+                x * PIX_PER_CELL * zoom,
+                (y * PIX_PER_CELL - 10.0) * zoom,
+                tw,
+                2.0 * zoom,
+                player.hp as f32,
+                player.hp_max as f32,
+                zoom,
+            );
             player.draw_entity(tw, th, (y, x), zoom);
             player.fight_pos = (x, y);
         } else if let Some(entity) = entities
             .iter_mut()
             .find(|entity| entity.name == fighter.name)
         {
+            draw_health_bar(
+                x * PIX_PER_CELL * zoom,
+                (y * PIX_PER_CELL - 10.0) * zoom,
+                tw,
+                2.0 * zoom,
+                entity.hp as f32,
+                entity.hp_max as f32,
+                zoom,
+            );
             entity.draw_entity(tw, th, (y, x), zoom);
             entity.fight_pos = (x, y);
         }
@@ -433,12 +457,30 @@ pub fn draw_fight_scene(
         let y = 5.0 + i as f32 * 2.0;
 
         if fighter.name == player.name {
+            draw_health_bar(
+                x * PIX_PER_CELL * zoom,
+                (y * PIX_PER_CELL - 10.0) * zoom,
+                tw,
+                2.0 * zoom,
+                player.hp as f32,
+                player.hp_max as f32,
+                zoom,
+            );
             player.draw_entity(tw, th, (y, x), zoom);
             player.fight_pos = (x, y);
         } else if let Some(entity) = entities
             .iter_mut()
             .find(|entity| entity.name == fighter.name)
         {
+            draw_health_bar(
+                x * PIX_PER_CELL * zoom,
+                (y * PIX_PER_CELL - 10.0) * zoom,
+                tw,
+                2.0 * zoom,
+                entity.hp as f32,
+                entity.hp_max as f32,
+                zoom,
+            );
             entity.draw_entity(tw, th, (y, x), zoom);
             entity.fight_pos = (x, y);
         }
