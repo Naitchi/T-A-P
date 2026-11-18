@@ -1,10 +1,14 @@
 use crate::game::struct_world_data::WorldData;
 use shared::protocol::{
-    GroupJoin, GroupLeave, GroupUpdateLeader, PlayerMoveRoom, ProtocolError, ServerEvent,
+    GroupJoin, GroupLeave, GroupUpdateLeader, PlayerMoveRoom, ProtocolError,
+    ServerEvent,
 };
 
 impl WorldData {
-    pub fn encode_event(&self, event: ServerEvent) -> Result<(String, Vec<String>), ProtocolError> {
+    pub fn encode_event(
+        &self,
+        event: ServerEvent,
+    ) -> Result<(String, Vec<String>), ProtocolError> {
         let message = event
             .to_response()
             .map_err(|e| ProtocolError::internal(&e.to_string()))?;
@@ -20,9 +24,13 @@ impl WorldData {
             }
             ServerEvent::GroupJoin(event) => self.evt_group_join(event),
             ServerEvent::GroupLeave(event) => self.evt_group_leave(event),
-            ServerEvent::GroupNewLeader(event) => self.evt_group_update_leader(event),
+            ServerEvent::GroupNewLeader(event) => {
+                self.evt_group_update_leader(event)
+            }
             ServerEvent::RoomEnter(event) => self.evt_move_to_room(event),
-            ServerEvent::RoomLeave(event) => Ok(self.get_room_players(&event.from_room)),
+            ServerEvent::RoomLeave(event) => {
+                Ok(self.get_room_players(&event.from_room))
+            }
             ServerEvent::UpdateRoom(event) => {
                 let lst_player = event
                     .players_coord
@@ -39,17 +47,25 @@ impl WorldData {
             ServerEvent::UpdateFight(event) => {
                 let players = self.get_player_in_fight(&event.id)?;
                 Ok(players)
-            },
+            }
+            ServerEvent::EndFight(winner_map) => {
+                Ok(vec![winner_map.keys().clone()])
+            }
         }?;
         Ok((format!("{}\n", message), recipients))
     }
 
-    fn evt_move_to_room(&self, event: PlayerMoveRoom) -> Result<Vec<String>, ProtocolError> {
+    fn evt_move_to_room(
+        &self,
+        event: PlayerMoveRoom,
+    ) -> Result<Vec<String>, ProtocolError> {
         let mut to_lst_player = self.get_room_players(&event.to_room);
         let idx_player = to_lst_player
             .iter()
             .position(|p| p.to_string() == event.player_name)
-            .ok_or(ProtocolError::internal("Err player are not in next room"))?;
+            .ok_or(ProtocolError::internal(
+                "Err player are not in next room",
+            ))?;
         to_lst_player.remove(idx_player);
         Ok(to_lst_player)
     }
@@ -70,7 +86,10 @@ impl WorldData {
         Ok(lst_players)
     }
 
-    fn evt_group_join(&self, event: GroupJoin) -> Result<Vec<String>, ProtocolError> {
+    fn evt_group_join(
+        &self,
+        event: GroupJoin,
+    ) -> Result<Vec<String>, ProtocolError> {
         let lst_players = &self
             .groups_state
             .get(&event.group_name)
@@ -86,7 +105,10 @@ impl WorldData {
         Ok(recipients)
     }
 
-    fn evt_group_leave(&self, event: GroupLeave) -> Result<Vec<String>, ProtocolError> {
+    fn evt_group_leave(
+        &self,
+        event: GroupLeave,
+    ) -> Result<Vec<String>, ProtocolError> {
         let lst_players = &self
             .groups_state
             .get(&event.group_name)

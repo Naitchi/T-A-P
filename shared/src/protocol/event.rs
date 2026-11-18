@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use super::super::struct_fight::Fight;
 use super::{InventoryView, QuestsView, Room};
 use serde::Serialize;
@@ -81,6 +83,7 @@ pub enum ServerEvent {
     InitFight(PlayerInitFight),
     JoinFight(PlayerJoinFight),
     UpdateFight(Fight),
+    EndFight(HashMap<String, Vec<String>>),
     UpdateQuests(QuestsView),
     // Disconnected(PlayerQuit)
 }
@@ -117,6 +120,10 @@ impl ServerEvent {
             ServerEvent::JoinFight(event) => {
                 Some(format!("{} joined the fight.", event.player_name))
             }
+            // ServerEvent::EndFight(winner_map) => {
+            //     // TODO faire un truc en mode "lui lui et lui a gagner la partie, vous avez tous gagne 30gold"
+            //     // Some()
+            // }
             _ => None,
         }
     }
@@ -141,6 +148,11 @@ impl ServerEvent {
                 }
                 _ => None,
             };
+        }
+        if let Some(rest) = line.strip_prefix("EVT FIGHT END ") {
+            return Some(ServerEvent::EndFight(
+                serde_json::from_str(rest).ok()?,
+            ));
         }
         let words: Vec<&str> = line.splitn(5, ' ').collect();
         match words.as_slice() {
@@ -254,9 +266,14 @@ impl ServerEvent {
             ServerEvent::UpdateFight(event) => Ok(format!(
                 "EVT UPDATE fight={}",
                 serde_json::to_string(event)?
-            )), // ServerEvent::Disconnected(event) => {
-                //     let players_name = self.
-                // }
+            )),
+            ServerEvent::EndFight(winner_map) => Ok(format!(
+                "EVT FIGHT END {}",
+                serde_json::to_string(winner_map)?
+            )),
+            // ServerEvent::Disconnected(event) => {
+            //     let players_name = self.
+            // }
         }
     }
 }

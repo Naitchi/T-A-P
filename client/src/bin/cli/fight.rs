@@ -7,7 +7,7 @@ use crossterm::event::KeyCode;
 use shared::struct_fight::{Fight, Status, Team};
 
 const ACTIONS: [&str; 3] = ["Attack", "Items", "Flee"];
-// TODO en dur le serveur a pas encore d'attaques
+// TODO en dur le serveur a pas encore d'attaques mais le but des attacks serait de check les items equiper et faire des competences en consequences
 const ATTACKS: [&str; 4] =
     ["Spike Slash", "Shield", "Death glare", "Spike Strike"];
 
@@ -188,16 +188,28 @@ impl App {
     }
 
     fn fight_confirm_target(&mut self) {
-        let names = self.team_names(&self.fight.selected_team);
-        let target = self
-            .fight
-            .selected_option
-            .and_then(|index| names.get(index).cloned());
-
-        if let (Some(action), Some(target)) =
-            (self.fight.action.clone(), target)
-        {
-            self.fight_use_action(action, target);
+        let Some(fight) = &self.data.fight else {
+            self.fight_log("Error while accessing data.fight.");
+            return;
+        };
+        let Some(fight_action) = &self.fight.action else {
+            self.fight_log("Error while accessing fight_action.");
+            return;
+        };
+        let Some(option) = self.fight.selected_option else {
+            self.fight_log("Error while accessing selected_option.");
+            return;
+        };
+        if let Some(target) = match self.fight.selected_team {
+            Team::Blue => fight.blue.get(option).cloned(),
+            Team::Red => fight.red.get(option).cloned(),
+        } {
+            let id = if target.npc_id.is_some() {
+                target.npc_id.unwrap().to_string()
+            } else {
+                target.name.to_string()
+            };
+            self.fight_use_action(fight_action.clone(), id);
             self.go_to_step(Step::WaitTurn);
         }
     }
@@ -232,12 +244,14 @@ impl App {
         }
     }
 
-    // TODO envoyer l'action au serveur, pour l'instant il ne connait que ATTACK <cible>
     fn fight_use_action(&mut self, action: FightAction, target: String) {
-        let used = match action {
-            FightAction::Attack(attack) => attack,
-            FightAction::Item(item) => item,
-        };
-        self.fight_log(&format!("You use {used} on {target}."));
+        // TODO une fois le merge de jsam en place avec les items go faire des trucs avec action en plus. bref un truc plus pousse
+        match send_command_to_serv(
+            &mut self.connection.writer,
+            &format!("ATTACK TARGET {}", target),
+        ) {
+            Ok(_) => return,
+            Err(e) => self.fight_log(&e),
+        }
     }
 }

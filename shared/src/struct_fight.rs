@@ -1,4 +1,6 @@
-use crate::entity_state::EntityState;
+use std::collections::HashMap;
+
+use crate::{entity_state::EntityState, protocol::ItemView};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
