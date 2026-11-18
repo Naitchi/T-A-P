@@ -22,7 +22,6 @@ pub struct WorldData {
     pub groups_state: HashMap<String, Group>,          // k: group.name
     pub dict_cmd_result: HashMap<CommandType, FnCmdResult>, // k:cmdtype, v: func
     pub items: HashMap<String, Item>, // k: item.name, v: item
-    pub dict_items_by_id: HashMap<String, Item>, // k: item.id, v: item TODO check if item is unique
     pub dict_items_id_key: HashMap<String, String>, // k: item.id, v: item key
     pub fights_state: HashMap<String, FightPrivate>, //k: fight.id
 }
@@ -35,10 +34,6 @@ impl WorldData {
         let mut map_location_name_id = HashMap::new();
         for (k, v) in world_config.world.locations.iter() {
             map_location_name_id.insert(v.name.clone(), k.clone());
-        }
-        let mut dict_items_by_id = HashMap::new();
-        for (_, v) in world_config.items.iter() {
-            dict_items_by_id.insert(v.id.clone(), v.clone());
         }
         let mut dict_items_id_key = HashMap::new();
         for (k, v) in world_config.items.iter() {
@@ -75,7 +70,6 @@ impl WorldData {
             }
             pnj_state.insert(pnj_type.clone(), pnj_entity);
         }
-        // let items = world_config.items.clone();
         let mut items = HashMap::new();
         for (_, v) in world_config.items.iter() {
             items.insert(v.id.clone(), v.clone());
@@ -89,7 +83,6 @@ impl WorldData {
             groups_state: groups_state,
             dict_cmd_result: dict_cmd_result,
             items: items,
-            dict_items_by_id: dict_items_by_id,
             dict_items_id_key: dict_items_id_key,
             fights_state: HashMap::new(),
         }
@@ -149,16 +142,6 @@ impl WorldData {
             .collect();
         return lst_players;
     }
-
-    // pub fn get_room_pnj(&self, room_name: &str) -> Vec<String> {
-    //     let lst_pnj = self
-    //         .pnj_state
-    //         .iter()
-    //         .filter(|(_, v)| v.get_location() == room_name)
-    //         .map(|(key, _)| key.to_string())
-    //         .collect();
-    //     return lst_pnj;
-    // }
 
     pub fn add_player(&mut self, to_add: Entity) {
         if !self
@@ -318,8 +301,7 @@ impl WorldData {
         Ok((test, quest_id.clone()))
     }
 
-    pub fn update_data_item(&mut self, item: Item, key_item: String) {
-        self.items.insert(key_item.clone(), item.clone());
-        self.dict_items_by_id.insert(item.id.clone(), item.clone());
+    pub fn update_data_item(&mut self, item: Item) {
+        self.items.insert(item.id.clone(), item.clone());
     }
 }

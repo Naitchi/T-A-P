@@ -29,12 +29,10 @@ impl WorldData {
         .iter()
         .position(|i| i == item_key)
         .ok_or(ProtocolError::ItemNotFound)?;
-        let item = self.dict_items_by_id.get(&item_id).ok_or(
-            ProtocolError::internal(&format!(
-                "Err item not found with id: {}\n",
-                item_id
-            )),
-        )?;
+        let item = self
+        .items
+        .get(&item_id)
+        .ok_or(ProtocolError::internal("Error item not found "))?;
         let item_to_add = if let ItemType::Special(_) = item.item_type {
             &item.copy()
         } else {

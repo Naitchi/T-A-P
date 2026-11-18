@@ -1,7 +1,6 @@
-use super::super::struct_player::Entity;
 use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
-use crate::protocol::struct_commands::Command;
+use crate::{game::struct_item::ItemType, protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 impl WorldData {
@@ -13,19 +12,16 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let item_id = command.parameters[0].clone();
-
-        // let player: &mut Entity =
-        //     self.players_state.get_mut(&command.username).unwrap();
-        // if !player.get_inventory().check_in(item_id.clone()) {
-        //     return  Err(ProtocolError::ItemNotInInventory);
-        // }
-        // let player_name = player.get_name();
         let (item, location_id) = {
-            // let player = self.players_state.get_mut(&command.username)
-            // .unwrap();
             let player = self.get_entity_mut(&command.username.clone())?;
             if !player.get_inventory().check_in(item_id.clone()) {
                 return Err(ProtocolError::ItemNotInInventory);
+            }
+            let item = player.get_inventory().get_item(item_id.clone())?;
+            if let ItemType::Equipement(equipement) = item.item_type.clone() {
+                if equipement.equiped {
+                    return Err(ProtocolError::ItemInUse);
+                }
             }
             let item_removed = player.remove_inventory(item_id.clone())?;
 
@@ -38,8 +34,7 @@ impl WorldData {
             key.clone()
         };
 
-        self.update_data_item(item.clone(), key_item.clone());
-        // println!("DEBUG self.items {:#?}\n", self.items);
+        self.update_data_item(item.clone());
         let room: &mut LocationConfig = self
             .world_config
             .world
@@ -49,7 +44,6 @@ impl WorldData {
 
 
         room.items.push(key_item.clone());
-        // room.items.push(item.id.clone());
         let room_id = self
             .map_location_name_id
             .get(&room.name)

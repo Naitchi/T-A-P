@@ -23,9 +23,6 @@ pub fn game_loop_thread(
 
             match cmd_result {
                 Ok((cmd_result, event_result)) => {
-                    // let mut connections = client_connections
-                    // .lock()
-                    // .unwrap();
 
                     if let Ok(line_result) = cmd_result.to_response() {
                         let message = format!("{}\n", line_result);
