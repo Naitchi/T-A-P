@@ -41,7 +41,7 @@ impl Game {
     }
 
     pub fn key_player_dungeon(&mut self) -> (Vec<(String, Instant)>, u8) {
-        let mut running: u8 = CONTINUE;
+        let running: u8 = CONTINUE;
         if self.player.is_chatting {
             if is_key_pressed(KeyCode::Enter) {
                 if !self.current_message.is_empty() {
@@ -57,14 +57,14 @@ impl Game {
                 }
                 self.player.rev_chatting();
             } else if is_key_pressed(KeyCode::Backspace) {
-                if self.current_message.len() > 1 {
+                if self.current_message.chars().count() > 1 {
                     self.current_message.pop();
                 }
             } else if is_key_pressed(KeyCode::Escape) {
                 self.current_message.clear();
                 self.player.rev_chatting();
             } else {
-                if let Some(c) = get_char_pressed() {
+                while let Some(c) = get_char_pressed() {
                     if !c.is_control() {
                         self.current_message.push(c);
                     }
@@ -75,7 +75,7 @@ impl Game {
         if is_key_pressed(KeyCode::Enter) {
             self.player.rev_chatting();
             self.current_message.push_str(">");
-            while get_char_pressed().is_some() {}
+            while let Some(c) = get_char_pressed() {}
         }
         if is_key_down(KeyCode::W) {
             self.move_room("N");

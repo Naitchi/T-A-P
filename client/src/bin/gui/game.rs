@@ -47,7 +47,9 @@ impl ServerListener for Game {
             return;
         }
         if let Some(rest) = line.strip_prefix("OK players=") {
-            self.players_connected = rest.parse::<u32>().unwrap();
+            if let Ok(n) = rest.parse::<u32>() {
+                self.players_connected = n;
+            }
             return;
         }
         if let Some(rest) = line.strip_prefix("try_move=") {

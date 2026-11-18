@@ -94,7 +94,7 @@ impl Game {
         if let Some(index) = index_player {
             self.players.remove(index);
         }
-        self.players_in_room -= 1;
+        self.players_in_room = self.players_in_room.saturating_sub(1);
     }
 
     pub fn interpret_fight(&mut self, fight: Fight) {
@@ -149,6 +149,9 @@ impl Game {
                 move_x = -0.1
             }
             _ => (),
+        }
+        if self.map_objects.len() <= 0 {
+            return;
         }
         let (new_x, new_y) = (move_x + x, move_y + y);
         if new_x < 0.0 {
