@@ -26,9 +26,17 @@ impl WorldData {
 
         let result = match item.item_type.clone() {
             ItemType::Equipement(_) => {
+                if target_id != player_name {
+                    return Err(ProtocolError::InvalidTarget)
+                }
                 Self::cmd_use_equipement(item_id, player)
             }
             ItemType::Consumable(_) => {
+                if let Some(ref targ) = target {
+                    if targ.get_location_id() != player.get_location_id() {
+                        return Err(ProtocolError::TargetNotFound);
+                    }
+                }
                 Self::cmd_use_consumable(item.id.clone(),player, target)
             },
             _ => return Err(ProtocolError::ItemNotUsable)
@@ -50,6 +58,9 @@ impl WorldData {
         let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
         if let ItemType::Consumable(consum) = &mut mut_item.item_type {
             consum.amont -=1;
+            if consum.amont == 0 {
+                let _ = player.get_mut_inventory().remove_item(item_id.clone());
+            }
         }
         let player_state = player.get_state();
         let mut events = Vec::new();

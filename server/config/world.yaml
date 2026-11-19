@@ -118,7 +118,7 @@ items:
     item_type: !Consumable
       stat_mod:
         hp: 50
-      amont: 100
+      amont: 2
   
   underware:
     name: "underware"

@@ -39,7 +39,6 @@ impl WorldData {
                 .map(|(key, _)| key.clone())
                 .ok_or(ProtocolError::internal("Room not found"))?;
 
-            // let location = self.world_config.world.locations.get(&room_name).ok_or("Location not found")?;
             let location = self
                 .world_config
                 .world
