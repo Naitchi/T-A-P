@@ -31,15 +31,11 @@ pub enum BodyPart {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct QuestItem {
-    // #[serde(default = "generate_uuid")]
-    // pub id: String,
     pub quest_id: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct EquipementItem {
-    // #[serde(default = "generate_uuid")]
-    // pub id: String,
     pub equiped: bool,
     pub body_part: BodyPart,
     pub stat_mod: HashMap<String, i32>,
@@ -47,15 +43,11 @@ pub struct EquipementItem {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct CurrencyItem {
-    // #[serde(default = "generate_uuid")]
-    // pub id: String,
     pub amont: u32,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ConsumableItem {
-    // #[serde(default = "generate_uuid")]
-    // pub id: String,
     pub amont: u32,
     pub stat_mod: HashMap<String, i32>
 }

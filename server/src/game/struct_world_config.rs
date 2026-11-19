@@ -136,12 +136,6 @@ impl Inventory {
             .iter()
             .position(|i| i.id == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
             .ok_or(ProtocolError::ItemNotInInventory)?;
-        // let tmp = self.items.get(item_idx)
-        // .ok_or(ProtocolError::ItemNotInInventory)?;
-        // if let ItemType::Equipement(equipement) = &tmp.item_type {
-
-        //     }
-        // }
         let item = self.items.remove(item_idx);
         Ok(item)
     }

@@ -24,10 +24,7 @@ pub struct Entity {
 
     dialogues: Vec<String>,
     stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
-    // hp: i32,
-    // hp_max: i32,
     dialogue_following: HashMap<String, usize>,
-    // active_quests: HashMap<String, (String, String)>,
     active_quests: HashMap<String, Quest>,
     finished_quests: HashMap<String, Quest>,
     group: Option<String>,
@@ -47,7 +44,6 @@ impl Entity {
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), hp);
         stats.insert("hp_max".to_string(), hp);
-        // stats.insert("hp_max".to_string(), 150);
         stats.insert("speed".to_string(), 10);
         stats.insert("attack".to_string(), 10);
         stats.insert("defense".to_string(), 10);
@@ -64,8 +60,6 @@ impl Entity {
             in_fight: false,
             dialogues: vec![],
             stats,
-            // hp,
-            // hp_max: hp,
             dialogue_following: HashMap::new(),
             active_quests: HashMap::new(),
             finished_quests: HashMap::new(),

@@ -29,21 +29,17 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
 
     // TODO mettre l'adress dans un .env pour la modifier
     let listener = TcpListener::bind("0.0.0.0:4242")?;
-    // let file = File::create("logs.json");
-    // let logs = Vect::new();
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));
     let thread_connections = client_connections.clone();
     thread::spawn(move || game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx));
     for result in listener.incoming() {
         match result {
             Ok(stream) => {
-                // let world = Arc::clone(&world_data);
                 let connections = client_connections.clone();
 
                 let clone_tx_box = srv_box_tx.clone();
                 thread::spawn(move || {
                     if let Err(error) = handle_connection(stream, connections.clone(), clone_tx_box) {
-                    // if let Err(error) = handle_connection(stream, world, connections, srv_box_tx) {
                         eprintln!("Client handler error: {error}");
                     }
                 });
@@ -63,7 +59,6 @@ pub fn send_error(tx: &mpsc::Sender<String>, error: &ProtocolError) {
 
 pub fn handle_connection(
     stream: TcpStream,
-    // world_data: Arc<Mutex<WorldData>>,
     client_connections: Arc<Mutex<ClientConnections>>,
     server_box_tx: mpsc::Sender<Command>
 ) -> std::io::Result<()> {
@@ -78,11 +73,9 @@ pub fn handle_connection(
     .unwrap();
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
-    // writer stream
     let writer_stream: TcpStream = stream.try_clone()?;
 
     // receive msg from rx and send it to TcpStream
-    // let mut quit = false;
     let quit = Arc::new(AtomicBool::new(false));
     let thread_quit = Arc::clone(&quit);
     let is_connect = Arc::new(AtomicBool::new(false));
