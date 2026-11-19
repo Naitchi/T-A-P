@@ -23,7 +23,7 @@ impl WorldData {
                     return Err(ProtocolError::ItemInUse);
                 }
             }
-            let item_removed = player.remove_inventory(item_id.clone())?;
+            let item_removed = player.get_mut_inventory().remove_item(item_id.clone())?;
 
             (item_removed, player.get_location_id())
 

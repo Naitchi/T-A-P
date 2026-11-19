@@ -239,10 +239,6 @@ impl Entity {
         self.inventory.add_item(item);
     }
 
-    pub fn remove_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
-        self.inventory.remove_item(item_id)
-    }
-
     pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
         let item = self.inventory.get_item(item_id.clone())?;
         if let ItemType::Equipement(equipement) = item.item_type.clone() {
