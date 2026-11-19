@@ -445,7 +445,7 @@ impl WorldData {
         Ok(())
     }
 
-    fn store_or_finish(&mut self, fight: FightPrivate) {
+    fn store_or_finish(&mut self, fight: FightPrivate) -> Vec<ServerEvent> {
         let players_left = fight
             .members()
             .iter()
@@ -456,11 +456,28 @@ impl WorldData {
                     entity.set_fighting(false);
                 }
             }
+            return vec![];
         } else if fight.is_over() {
+            let winner = match fight.status() {
+                Status::BLUEWIN=> Team::Blue,
+                _ => Team::Red,
+            }
+            let (players, npcs): (Vec<String>, Vec<String>) = fight
+                .members()
+                .into_iter()
+                .partition(|name| self.players_state.contains_key(name));
+            let mut loot: Vec<Item> = Vec::new();
+            let won = fight.team_of(name) == Some(winner.clone());
+            if won {
+                if let Ok(player) = self.get_entity_mut(name);
+                player.add_inventory(item.clone());
+                if let Ok(event) = self.update_inventory(name) { events.push(event) }
+            }
             // TODO envoye un recap de fin pour tout les joueurs
             // TODO respawn avec on_death ici.
         } else {
             self.fights_state.insert(fight.id(), fight);
+            return vec![];
         }
     }
 

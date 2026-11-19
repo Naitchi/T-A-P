@@ -1,8 +1,6 @@
-use std::collections::HashMap;
-
 use super::super::struct_fight::Fight;
 use super::{InventoryView, QuestsView, Room};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
@@ -22,6 +20,20 @@ pub struct PlayerInitFight {
 pub struct PlayerJoinFight {
     pub player_name: String,  // player who join the fight
     pub players: Vec<String>, // other player already in fight
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub enum FightResultEnum {
+    Win,
+    Lose,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct FightResult {
+    pub player_name: String,
+    pub result: FightResultEnum,
+    pub reward: Vec<String>,
+    pub quests_advancement: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -83,7 +95,7 @@ pub enum ServerEvent {
     InitFight(PlayerInitFight),
     JoinFight(PlayerJoinFight),
     UpdateFight(Fight),
-    EndFight(HashMap<String, Vec<String>>),
+    EndFight(FightResult),
     UpdateQuests(QuestsView),
     // Disconnected(PlayerQuit)
 }
@@ -120,8 +132,8 @@ impl ServerEvent {
             ServerEvent::JoinFight(event) => {
                 Some(format!("{} joined the fight.", event.player_name))
             }
-            // ServerEvent::EndFight(winner_map) => {
-            //     // TODO faire un truc en mode "lui lui et lui a gagner la partie, vous avez tous gagne 30gold"
+            // ServerEvent::EndFight(event) => {
+            //     // TODO faire un truc en mode "Vous avez gagner la partie, vous avez gagne 30gold et avez avance sur la quete de Tuer 10 zombies"
             //     // Some()
             // }
             _ => None,
@@ -267,13 +279,11 @@ impl ServerEvent {
                 "EVT UPDATE fight={}",
                 serde_json::to_string(event)?
             )),
-            ServerEvent::EndFight(winner_map) => Ok(format!(
-                "EVT FIGHT END {}",
-                serde_json::to_string(winner_map)?
-            )),
-            // ServerEvent::Disconnected(event) => {
-            //     let players_name = self.
-            // }
+            ServerEvent::EndFight(event) => {
+                Ok(format!("EVT FIGHT END {}", serde_json::to_string(event)?))
+            } // ServerEvent::Disconnected(event) => {
+              //     let players_name = self.
+              // }
         }
     }
 }
