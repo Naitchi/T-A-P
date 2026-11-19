@@ -16,3 +16,4 @@ mod cmd_take;
 mod cmd_talk;
 mod cmd_try_move;
 mod cmd_who;
+mod cmd_use;

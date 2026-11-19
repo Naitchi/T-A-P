@@ -17,6 +17,8 @@ pub enum CommandType {
     Quit,
     InfoDisplay,
     TryMove,
+    CheckCoord,
+    Use,
 }
 
 #[derive(Clone)]
