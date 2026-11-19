@@ -16,6 +16,7 @@ use shared::characters_enum::*;
 use shared::entity_state::*;
 use shared::protocol::*;
 use shared::tiles_enum::*;
+use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
@@ -44,22 +45,16 @@ impl App {
     }
     pub async fn run(self) {
         let asset_player: Characters = self.player_char;
+        // TODO GET ENTITY_STATE DEPUIS LE SERV
         let player_state = EntityState {
             name: self.player_name.clone(),
             id: self.player_name.clone(),
             coord: (0.0, 0.0),
-            hp: 100,
-            hp_max: 100,
+            stats: HashMap::new(),
             location: "start".to_string(),
             inventory: InventoryView {
                 size: 1,
-                items: vec![ItemView {
-                    id: "underware".to_string(),
-                    name: "underware".to_string(),
-                    description: "underware".to_string(),
-                    cost: 50,
-                    details: serde_json::Value::Null,
-                }],
+                items: vec![],
             },
             is_fighting: false,
             character: asset_player.clone(),

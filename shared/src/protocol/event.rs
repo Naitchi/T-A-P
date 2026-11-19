@@ -2,7 +2,6 @@ use crate::entity_state::EntityState;
 
 use super::super::struct_fight::Fight;
 use super::{InventoryView, QuestsView, Room};
-use super::{InventoryView, QuestsView, Room};
 use serde::Serialize;
 
 // Événement qui peut être envoyé par le server
@@ -118,6 +117,9 @@ impl ServerEvent {
     pub fn from_response(line: &str) -> Option<ServerEvent> {
         if let Some(rest) = line.strip_prefix("EVT UPDATE ") {
             return match rest.split_once("=")? {
+                ("state", json) => Some(ServerEvent::UpdatePlayerState(
+                    serde_json::from_str(json).ok()?,
+                )),
                 ("room", json) => Some(ServerEvent::UpdateRoom(serde_json::from_str(json).ok()?)),
                 ("quests", json) => {
                     Some(ServerEvent::UpdateQuests(serde_json::from_str(json).ok()?))

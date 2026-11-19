@@ -44,6 +44,7 @@ impl ServerListener for Game {
     }
 
     fn handle_server_line(&mut self, line: String) {
+        println!("{}", line);
         if line.starts_with("OK Quest") {
             return;
         }
@@ -63,6 +64,9 @@ impl ServerListener for Game {
             return;
         }
         match ServerMessage::from_response(&line) {
+            Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
+                self.player.update_from_server(&state);
+            }
             Some(ServerMessage::Event(ServerEvent::UpdateFight(fight))) => {
                 self.interpret_fight(fight);
             }
@@ -79,12 +83,12 @@ impl ServerListener for Game {
             Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
                 self.interpret_quests(event);
             }
-            Some(ServerMessage::Event(ServerEvent::InitFight(event))) => {
-                println!("ICI INIT FIGHT {:#?} FIN", event)
-            }
-            Some(ServerMessage::Event(ServerEvent::JoinFight(event))) => {
-                println!("ICI JOIN FIGHT {:#?} FIN", event)
-            }
+            // Some(ServerMessage::Event(ServerEvent::InitFight(event))) => {
+            //     println!("ICI INIT FIGHT {:#?} FIN", event)
+            // }
+            // Some(ServerMessage::Event(ServerEvent::JoinFight(event))) => {
+            //     println!("ICI JOIN FIGHT {:#?} FIN", event)
+            // }
             Some(message) => {
                 self.interpret_message(message);
             }
@@ -94,35 +98,6 @@ impl ServerListener for Game {
 }
 
 impl Game {
-    pub async fn add_entity(&mut self, entity: &EntityState) {
-        if self
-            .entities
-            .iter()
-            .any(|some_entity| some_entity.name == entity.name)
-        {
-            return;
-        }
-
-        // let player_state = EntityState {
-        //     name: entity.name.clone(),
-        //     id: entity.id.clone(),
-        //     coord: entity.coord,
-        //     hp: entity.hp,
-        //     hp_max: entity.hp_max,
-        //     location: entity.location.clone(),
-        //     inventory: InventoryView {
-        //         size: 0,
-        //         items: vec![],
-        //     },
-        //     is_fighting: false,
-        //     character: entity.character.clone(),
-        // };
-
-        let pnj = Game::create_entity(entity, vec![], self.pnj_texture.clone());
-
-        self.entities.push(pnj);
-    }
-
     pub async fn init(
         player_state: EntityState,
         map_objects: Vec<Vec<Vec<Tile>>>,
@@ -180,8 +155,7 @@ impl Game {
             character_coord(&player_state.character),
             player_state.coord,
             false,
-            player_state.hp,
-            player_state.hp_max,
+            player_state.stats.clone(),
             player_state.location.clone(),
             player_state.inventory.clone(),
             player_state.is_fighting,
@@ -191,10 +165,6 @@ impl Game {
 
     pub fn update_map(&mut self, map_objects: Vec<Vec<Vec<Tile>>>) {
         self.map_objects = map_objects
-    }
-
-    pub fn update_entities(&mut self, entities: Vec<GraphicEntity>) {
-        self.entities = entities;
     }
 
     fn update_zoom(&mut self) {

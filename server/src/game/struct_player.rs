@@ -236,10 +236,6 @@ impl Entity {
         self.dialogues.push(new_dialogue)
     }
 
-    pub fn is_playable(&self) -> bool {
-        self.playable
-    }
-
     pub fn set_coord(&mut self, coord: (f32, f32)) {
         self.coord = coord;
     }

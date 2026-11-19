@@ -13,8 +13,7 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let item_id = command.parameters[0].clone();
-        let player: &mut Entity =
-            self.players_state.get_mut(&command.username).unwrap();
+        let player: &mut Entity = self.players_state.get_mut(&command.username).unwrap();
         let room: &mut LocationConfig = self
             .world_config
             .world
@@ -22,17 +21,21 @@ impl WorldData {
             .get_mut(&player.get_location_id())
             .unwrap();
 
-        let item_key = self.dict_items_id_key.get(&item_id)
-        .ok_or(ProtocolError::internal("Error item not found in dict_item_id_key"))?;
+        let item_key = self
+            .dict_items_id_key
+            .get(&item_id)
+            .ok_or(ProtocolError::internal(
+                "Error item not found in dict_item_id_key",
+            ))?;
         let item_idx_room = room
-        .items
-        .iter()
-        .position(|i| i == item_key)
-        .ok_or(ProtocolError::ItemNotFound)?;
+            .items
+            .iter()
+            .position(|i| i == item_key)
+            .ok_or(ProtocolError::ItemNotFound)?;
         let item = self
-        .items
-        .get(&item_id)
-        .ok_or(ProtocolError::internal("Error item not found "))?;
+            .items
+            .get(&item_id)
+            .ok_or(ProtocolError::internal("Error item not found "))?;
         let item_to_add = if let ItemType::Special(_) = item.item_type {
             &item.copy()
         } else {
@@ -40,6 +43,7 @@ impl WorldData {
             item
         };
         player.add_inventory(item_to_add.clone());
+        self.items.insert(item_to_add.id.clone(), item.clone());
         let mut events = Vec::new();
         let room_id = player.get_location_id().to_owned();
         let player_name = player.get_name();
@@ -47,9 +51,6 @@ impl WorldData {
         events.push(event_update_room);
         let event_update_inventory = self.update_inventory(&player_name)?;
         events.push(event_update_inventory);
-        Ok((
-            CommandValue::TakeValue(item_id.to_string()),
-            Some(events),
-        ))
+        Ok((CommandValue::TakeValue(item_id.to_string()), Some(events)))
     }
 }

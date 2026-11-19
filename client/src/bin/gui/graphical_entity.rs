@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
 use shared::protocol::QuestsView;
@@ -12,8 +14,7 @@ pub struct GraphicEntity {
     // from server
     pub pos: (f32, f32),
     pub flip: bool,
-    pub hp: i32,
-    pub hp_max: i32,
+    pub stats: HashMap<String, i32>,
     pub location: String,
     pub inventory: InventoryView,
     pub active_quests: QuestsView,
@@ -34,8 +35,7 @@ impl GraphicEntity {
         asset_coord: (f32, f32),
         pos: (f32, f32),
         flip: bool,
-        hp: i32,
-        hp_max: i32,
+        stats: HashMap<String, i32>,
         location: String,
         inventory: InventoryView,
         is_fighting: bool,
@@ -48,8 +48,7 @@ impl GraphicEntity {
             asset_coord,
             pos,
             flip,
-            hp,
-            hp_max,
+            stats,
             location,
             inventory,
             is_fighting,
@@ -74,8 +73,7 @@ impl GraphicEntity {
         // takes an entityState from server and update the garphical visu
         self.name = entity.name.clone();
         self.pos = entity.coord;
-        self.hp = entity.hp;
-        self.hp_max = entity.hp_max;
+        self.stats = entity.stats.clone();
         self.location = entity.location.clone();
         self.inventory = entity.inventory.clone();
         self.is_fighting = entity.is_fighting;
