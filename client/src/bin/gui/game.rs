@@ -44,7 +44,6 @@ impl ServerListener for Game {
     }
 
     fn handle_server_line(&mut self, line: String) {
-        println!("{}", line);
         if line.starts_with("OK Quest") {
             return;
         }
@@ -71,7 +70,6 @@ impl ServerListener for Game {
                 self.interpret_fight(fight);
             }
             Some(ServerMessage::Event(ServerEvent::RoomLeave(player))) => {
-                println!("player: {:#?}", player);
                 self.interpret_leave(player);
             }
             Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {

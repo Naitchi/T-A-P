@@ -35,12 +35,10 @@ impl Game {
     }
 
     pub fn interpret_inventory(&mut self, inventory_updt: UpdateInventory) {
-        println!("{:#?}", inventory_updt);
         self.player.inventory = inventory_updt.inventory_view;
     }
 
     pub fn interpret_message(&mut self, message: ServerMessage) {
-        println!("MESSAGE :{:#?}", message);
         let Some(interaction) = message.to_message() else {
             return;
         };
@@ -173,7 +171,6 @@ impl Game {
     }
 
     pub fn send_command(&self, command: &str) {
-        println!("command sent: {}", command);
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,
