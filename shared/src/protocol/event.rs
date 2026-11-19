@@ -1,3 +1,5 @@
+use crate::entity_state::EntityState;
+
 use super::{InventoryView, QuestsView, Room};
 use super::super::struct_fight::Fight;
 use serde::Serialize;
@@ -60,12 +62,6 @@ pub struct UpdateInventory {
     pub inventory_view: InventoryView,
 }
 
-// #[derive(Debug, Serialize)]
-// pub struct PlayerQuit {
-//     pub players: Vec<String>,
-//     pub
-// }
-
 #[derive(Debug, Serialize)]
 pub enum ServerEvent {
     RoomEnter(PlayerMoveRoom),
@@ -82,7 +78,7 @@ pub enum ServerEvent {
     JoinFight(PlayerJoinFight),
     UpdateFight(Fight),
     UpdateQuests(QuestsView),
-    // Disconnected(PlayerQuit)
+    UpdatePlayerState(EntityState)
 }
 
 impl ServerEvent {
@@ -219,10 +215,11 @@ impl ServerEvent {
             ServerEvent::UpdateFight(event) => Ok(format!(
                 "EVT UPDATE fight={}",
                 serde_json::to_string(event)?
+            )),
+            ServerEvent::UpdatePlayerState(event) => Ok(format!(
+                "EVT UPDATE state={}",
+                serde_json::to_string(event)?
             ))
-            // ServerEvent::Disconnected(event) => {
-            //     let players_name = self.
-            // }
         }
     }
 }

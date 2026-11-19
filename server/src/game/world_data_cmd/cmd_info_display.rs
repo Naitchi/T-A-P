@@ -28,7 +28,6 @@ impl WorldData {
         let players_in = self.get_room_players(&room_name);
         let mut lst_npcs: Vec<String> = Vec::new();
         for spawn_config in room.spawns.iter() {
-            // let npc: String = spawn_config.npc_type.clone();
             for _ in 0..spawn_config.count {
                 lst_npcs.push(spawn_config.npc_type.clone());
             }

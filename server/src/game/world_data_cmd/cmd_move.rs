@@ -54,19 +54,10 @@ impl WorldData {
                 )))?
                 .name;
 
-            // let actual_room_name = self.map_location_name_id
-            // .get(&actual_room_id)
-            // .ok_or("Err actual room name unknown".to_string())?;
-            // let next_room_name = self.map_location_name_id
-            // .get(&next_room_id)
-            // .ok_or("Next room unknown".to_string())?;
             self.players_state
                 .get_mut(&command.username)
                 .unwrap()
                 .set_location(&next_room_name, &next_room_id);
-            // let Some(o_next_room) = self.world_config.world.locations.get(&next_room_id) else {
-            //     return Err("Next room unknown".to_string());
-            // };
             let result = CommandValue::MoveValue(next_room_id.clone());
             let mut events = Vec::new();
             events.push(ServerEvent::RoomEnter(PlayerMoveRoom {

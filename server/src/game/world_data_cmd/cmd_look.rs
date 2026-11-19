@@ -39,7 +39,6 @@ impl WorldData {
                 .map(|(key, _)| key.clone())
                 .ok_or(ProtocolError::internal("Room not found"))?;
 
-            // let location = self.world_config.world.locations.get(&room_name).ok_or("Location not found")?;
             let location = self
                 .world_config
                 .world
@@ -49,15 +48,8 @@ impl WorldData {
                 .clone()
                 .unwrap();
 
-            // let lst_players = self
-            //     .players_state
-            //     .iter()
-            //     .filter(|(_, player)| player.get_location() == room_name)
-            //     .map(|(name, _)| name.clone())
-            //     .collect();
             let mut lst_npcs: Vec<String> = Vec::new();
             for spawn_config in location.spawns.iter() {
-                // let npc: String = spawn_config.npc_type.clone();
                 for _ in 0..spawn_config.count {
                     lst_npcs.push(spawn_config.npc_type.clone());
                 }
@@ -79,9 +71,16 @@ impl WorldData {
                 .collect();
             let mut items_view = Vec::new();
             for i in location.items.clone() {
+                let item_id = self
+                .world_config
+                .items.get(&i)
+                .ok_or(ProtocolError::internal(
+                    &format!("Error item not found by key {}\n", i),
+                ))?
+                .id.clone();
                 let item =
-                    self.items.get(&i).ok_or(ProtocolError::internal(
-                        &format!("Err item not found by key {}\n", i),
+                    self.items.get(&item_id).ok_or(ProtocolError::internal(
+                        &format!("Err item not found by id {}\n", item_id),
                     ))?;
                 items_view.push(item.get_view());
             }

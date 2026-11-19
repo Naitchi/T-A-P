@@ -1,6 +1,7 @@
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use super::struct_player::Entity;
-use super::struct_world_config::{Item, Quest, WorldConfig};
+use super::struct_world_config::{Quest, WorldConfig};
+use super::struct_item::Item;
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
 use crate::protocol::struct_commands::{Command, CommandType};
@@ -21,7 +22,7 @@ pub struct WorldData {
     pub groups_state: HashMap<String, Group>,          // k: group.name
     pub dict_cmd_result: HashMap<CommandType, FnCmdResult>, // k:cmdtype, v: func
     pub items: HashMap<String, Item>, // k: item.name, v: item
-    pub dict_items_by_id: HashMap<String, Item>, // k: item.id, v: item TODO check if item is unique
+    pub dict_items_id_key: HashMap<String, String>, // k: item.id, v: item key
     pub fights_state: HashMap<String, FightPrivate>, //k: fight.id
 }
 
@@ -34,11 +35,11 @@ impl WorldData {
         for (k, v) in world_config.world.locations.iter() {
             map_location_name_id.insert(v.name.clone(), k.clone());
         }
-        let mut dict_items_by_id = HashMap::new();
-        for (_, v) in world_config.items.iter() {
-            dict_items_by_id.insert(v.id.clone(), v.clone());
+        let mut dict_items_id_key = HashMap::new();
+        for (k, v) in world_config.items.iter() {
+            dict_items_id_key.insert(v.id.clone(), k.clone());
         }
-        let items = world_config.items.clone();
+
         let groups_state = HashMap::new();
         let mut rng = rand::thread_rng();
         let mut generated_coord: HashSet<(i32, i32)> = HashSet::new();
@@ -62,11 +63,16 @@ impl WorldData {
                 pnj_infos.stats.hp,
                 "pnj".to_string(),
                 "pnj".to_string(),
+                true,
             );
             for dialogues in pnj_infos.dialogue.iter() {
                 pnj_entity.add_dialogue(dialogues.to_string())
             }
             pnj_state.insert(pnj_type.clone(), pnj_entity);
+        }
+        let mut items = HashMap::new();
+        for (_, v) in world_config.items.iter() {
+            items.insert(v.id.clone(), v.clone());
         }
 
         WorldData {
@@ -77,11 +83,10 @@ impl WorldData {
             groups_state: groups_state,
             dict_cmd_result: dict_cmd_result,
             items: items,
-            dict_items_by_id: dict_items_by_id,
+            dict_items_id_key: dict_items_id_key,
             fights_state: HashMap::new(),
         }
     }
-    // TODO impl le trait T: Mod
     fn init_dict_cmd_result() -> HashMap<CommandType, FnCmdResult> {
         let dict: HashMap<CommandType, FnCmdResult> = HashMap::from([
             (CommandType::Connect, WorldData::cmd_connect as FnCmdResult),
@@ -104,6 +109,7 @@ impl WorldData {
             (CommandType::Quit, WorldData::cmd_quit as FnCmdResult),
             (CommandType::Attack, WorldData::cmd_attack as FnCmdResult),
             (CommandType::InfoDisplay, WorldData::cmd_info_display as FnCmdResult),
+            (CommandType::Use, WorldData::cmd_use as FnCmdResult),
         ]);
         dict
     }
@@ -136,16 +142,6 @@ impl WorldData {
             .collect();
         return lst_players;
     }
-
-    // pub fn get_room_pnj(&self, room_name: &str) -> Vec<String> {
-    //     let lst_pnj = self
-    //         .pnj_state
-    //         .iter()
-    //         .filter(|(_, v)| v.get_location() == room_name)
-    //         .map(|(key, _)| key.to_string())
-    //         .collect();
-    //     return lst_pnj;
-    // }
 
     pub fn add_player(&mut self, to_add: Entity) {
         if !self
@@ -215,6 +211,42 @@ impl WorldData {
         )))
     }
 
+    pub fn get_two_entities_mut(
+        &mut self,
+        player_name: &str,
+        target_name: &str,
+    ) -> Result<(&mut Entity, Option<&mut Entity>), ProtocolError> {
+
+        let WorldData {
+            players_state,
+            pnj_state,
+            ..
+        } = self;
+        if player_name == target_name {
+            let player = players_state.get_mut(player_name).ok_or(ProtocolError::PlayerNotFound)?;
+            return Ok((player, None));
+        }
+        if pnj_state.contains_key(target_name) {
+            let player = players_state
+                .get_mut(player_name)
+                .ok_or(ProtocolError::internal("Player not found"))?;
+
+            let target = pnj_state
+                .get_mut(target_name)
+                .ok_or(ProtocolError::TargetNotFound)?;
+
+            return Ok((player, Some(target)));
+        }
+
+        let [Some(player), Some(target)] =
+            players_state.get_disjoint_mut([player_name, target_name])
+        else {
+            return Err(ProtocolError::TargetNotFound);
+        };
+
+        Ok((player, Some(target)))
+    }
+
     pub fn fight_id_of(&self, name: &str) -> Option<String> {
         self.fights_state
             .values()
@@ -231,7 +263,6 @@ impl WorldData {
         .get(fight_id)
         .ok_or(ProtocolError::internal("Err fight unknown\n"))?;
         let members = fight.members();
-        println!("print debug mumbers() {:#?}", members);
         let players_name: Vec<String> = self
         .players_state
         .keys()
@@ -268,5 +299,9 @@ impl WorldData {
         let mut test = quest_infos.clone();
         test.giver = Some(npc.name.clone());
         Ok((test, quest_id.clone()))
+    }
+
+    pub fn update_data_item(&mut self, item: Item) {
+        self.items.insert(item.id.clone(), item.clone());
     }
 }

@@ -18,6 +18,8 @@ pub enum CommandType {
     Group,
     Quit,
     InfoDisplay,
+    CheckCoord,
+    Use,
 }
 
 #[derive(Clone)]

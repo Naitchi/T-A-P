@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use super::{InventoryView, Room};
 use crate::struct_fight::Fight;
 use crate::struct_info_display::InfoDisplay;
@@ -27,7 +29,8 @@ pub enum CommandValue {
     AttackValue(AttackResult),
     StatusValue(StatusResult),
     FightValue(Fight),
-    InfoDisplayValue(InfoDisplay)
+    InfoDisplayValue(InfoDisplay),
+    UseValue(String),
 }
 
 impl CommandValue {
@@ -68,7 +71,8 @@ impl CommandValue {
             CommandValue::TalkValue(value1, value2) => {
                 Self::ok_json(&(value1, value2))
             }
-            CommandValue::InfoDisplayValue(value) => Self::ok_json(value)
+            CommandValue::InfoDisplayValue(value) => Self::ok_json(value), 
+            CommandValue::UseValue(value) => Ok(format!("OK USE {}",value))
         }
     }
 }
@@ -83,7 +87,6 @@ pub struct AttackResult {
 
 #[derive(Debug, Serialize)]
 pub struct StatusResult {
-    pub hp: i32,
-    pub max_hp: i32,
+    pub stats: HashMap<String, i32>,
     pub status: String,
 }
