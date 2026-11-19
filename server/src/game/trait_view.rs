@@ -10,15 +10,15 @@ pub trait View {
 impl View for Quest {
     type StructView = QuestView;
     fn get_view(&self) -> QuestView {
-        let view = QuestView {
+        
+        QuestView {
             id: self.id.clone(),
             name: self.name.clone(),
             giver: self.giver.clone().unwrap(),
             description: self.description.clone(),
             needs: self.needs.clone(),
             succes: self.success.clone(),
-        };
-        view
+        }
     }
 }
 
@@ -33,8 +33,8 @@ impl View for Item {
             id: self.id.clone(),
             name: self.name.clone(),
             description: self.description.clone(),
-            cost: self.cost.clone(),
-            details: details,
+            cost: self.cost,
+            details,
         }
     }
 }
@@ -48,7 +48,7 @@ impl View for Inventory {
             items_view.push(item_view);
         }
         InventoryView {
-            size: self.size.clone(),
+            size: self.size,
             items: items_view,
         }
     }

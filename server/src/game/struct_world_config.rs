@@ -118,16 +118,13 @@ pub struct Item {
 // On implémente Clone manuellement en utilisant notre sous-trait CloneBox
 impl Clone for Item {
     fn clone(&self) -> Self {
-        let behavior = match &self.behavior {
-            Some(b) => Some(b.clone_box()),
-            None => None,
-        };
+        let behavior = self.behavior.as_ref().map(|b| b.clone_box());
         Item {
             id: self.id.clone(),
             name: self.name.clone(),
             description: self.description.clone(),
             cost: self.cost,
-            behavior: behavior,
+            behavior,
         }
     }
 }

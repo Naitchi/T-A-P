@@ -11,7 +11,7 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() < 1 || command.parameters.len() > 3 {
+        if command.parameters.is_empty() || command.parameters.len() > 3 {
             return Err(ProtocolError::InvalidArguments);
         }
         println!("{}", format!("{:?}", command.parameters));
@@ -60,7 +60,7 @@ impl WorldData {
             player_name: player.get_name(),
         });
         events.push(event);
-        if group.members.len() == 0 {
+        if group.members.is_empty() {
             self.groups_state.remove(group_name);
             return Ok((CommandValue::GroupLeaveValue, None));
         } else if !group.members.contains(group_name) {
@@ -90,7 +90,7 @@ impl WorldData {
             self.groups_state.insert(group.group_name.clone(), group);
             events.push(event);
         }
-        return Ok((CommandValue::GroupLeaveValue, Some(events)));
+        Ok((CommandValue::GroupLeaveValue, Some(events)))
     }
 
     pub fn cmd_group_join(
@@ -126,7 +126,7 @@ impl WorldData {
             player_name: player.get_name(),
         });
         events.push(event);
-        return Ok((CommandValue::GroupJoinValue(group_name), Some(events)));
+        Ok((CommandValue::GroupJoinValue(group_name), Some(events)))
     }
 
     pub fn cmd_group_invite(
@@ -163,9 +163,9 @@ impl WorldData {
             events.push(event);
             let event_invited = ServerEvent::GroupInvited(grp_invit.clone());
             events.push(event_invited);
-            return Ok((CommandValue::GroupInviteValue, Some(events)));
+            Ok((CommandValue::GroupInviteValue, Some(events)))
         } else {
-            return Err(ProtocolError::AlreadyInGroup);
+            Err(ProtocolError::AlreadyInGroup)
         }
     }
 
@@ -196,6 +196,6 @@ impl WorldData {
                 self.groups_state.insert(group_name.clone(), group);
             }
         }
-        return Ok((CommandValue::GroupCreateValue(group_name), None));
+        Ok((CommandValue::GroupCreateValue(group_name), None))
     }
 }

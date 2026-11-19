@@ -2,7 +2,7 @@ use crate::assets::*;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
-use shared::protocol::{InventoryView, ItemView, QuestsView};
+use shared::protocol::QuestsView;
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
 use std::time::Instant;
@@ -103,7 +103,7 @@ pub fn draw_dungeon(
                 let text_x = px * tw * zoom + (tw * zoom - text_width) / 2.0;
                 let text_y = py * th * zoom - 5.0;
 
-                draw_text(&text, text_x, text_y, FONT_SIZE * zoom as f32, WHITE);
+                draw_text(&text, text_x, text_y, FONT_SIZE * zoom, WHITE);
                 joueur.draw_entity(tw, th, (py, px), zoom);
             }
         }
@@ -189,7 +189,7 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
             break;
         }
         draw_text(
-            &format!("{}. {}", index + 1, quest.name),
+            format!("{}. {}", index + 1, quest.name),
             panel_x + margin,
             y,
             (FONT_SIZE + 5.0) * zoom,
@@ -197,7 +197,7 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
         );
         y += line_height;
         draw_text(
-            &format!("From : {}", quest.giver),
+            format!("From : {}", quest.giver),
             panel_x + margin + 10.0 * zoom,
             y,
             FONT_SIZE * zoom,
@@ -205,7 +205,7 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
         );
         y += line_height;
         draw_text(
-            &format!("Description : {}", quest.description),
+            format!("Description : {}", quest.description),
             panel_x + margin + 10.0 * zoom,
             y,
             FONT_SIZE * zoom,
@@ -323,14 +323,14 @@ pub fn draw_inventory(
 
         // Description
         draw_text(
-            &format!("Description: {}", item.description),
+            format!("Description: {}", item.description),
             panel_x + margin + 10.0 * zoom,
             name_y + line_height,
             FONT_SIZE * zoom,
             DARKGRAY,
         );
         draw_text(
-            &format!("Cost: {}", item.cost),
+            format!("Cost: {}", item.cost),
             panel_x + margin + 10.0 * zoom,
             name_y + line_height * 2.0,
             FONT_SIZE * zoom,
@@ -364,28 +364,49 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
     );
 }
 
-pub fn draw_hud(player: &GraphicEntity, players_connected: u32, players_in_room: u32) {
-    let name: String = player.name.clone();
-    let hp: i32 = player.hp;
-    let hp_max: i32 = player.hp_max;
-    let (x, y) = player.pos;
-    let max_height: f32 = screen_height();
-    let max_width: f32 = screen_width();
-    let mut text: String = format!("players connected: {}", players_connected);
-    draw_text(&text, max_width - 400.0, max_height - 150.0, 30.0, GRAY);
-    text = format!("players in room: {}", players_in_room);
-    draw_text(&text, max_width - 400.0, max_height - 120.0, 30.0, GRAY);
-    text = format!("player: {}", name);
-    draw_text(&text, max_width - 400.0, max_height - 90.0, 30.0, GRAY);
-    text = format!("hp: {}/{}", hp, hp_max);
-    draw_text(&text, max_width - 400.0, max_height - 60.0, 30.0, GRAY);
-    text = format!(
-        "room: {} (x: {}, y: {})",
-        player.location,
-        x.round(),
-        y.round()
+pub fn draw_hud(
+    player: &GraphicEntity,
+    players_connected: u32,
+    players_in_room: u32,
+    zoom: f32,
+    map_width: f32,
+    map_height: f32,
+) {
+    let lines = [
+        format!("players connected: {}", players_connected),
+        format!("players in room: {}", players_in_room),
+        format!("player: {}", player.name),
+        format!("hp: {}/{}", player.hp, player.hp_max),
+        format!("room: {}", player.location),
+    ];
+    let font_size = 7.0 * zoom;
+    let line_height = font_size * 1.3;
+    let margin = 5.0 * zoom;
+    let padding = 3.0 * zoom;
+    let text_width = lines
+        .iter()
+        .map(|line| measure_text(line, None, font_size as u16, 1.0).width)
+        .fold(0.0_f32, f32::max);
+    let panel_width = text_width + padding * 2.0;
+    let panel_height = lines.len() as f32 * line_height + padding * 2.0;
+    let panel_x = map_width + margin;
+    let panel_y = (map_height - margin - panel_height)
+        .min(screen_height() - margin - panel_height)
+        .max(0.0);
+
+    draw_rectangle(
+        panel_x,
+        panel_y,
+        panel_width,
+        panel_height,
+        Color::new(0.0, 0.0, 0.0, 0.4),
     );
-    draw_text(&text, max_width - 400.0, max_height - 30.0, 30.0, GRAY);
+
+    for (i, line) in lines.iter().enumerate() {
+        let baseline =
+            panel_y + padding + (i as f32 + 1.0) * line_height - (line_height - font_size);
+        draw_text(line, panel_x + padding, baseline, font_size, GRAY);
+    }
 }
 
 fn draw_health_bar(x: f32, y: f32, width: f32, height: f32, hp: f32, max_hp: f32, zoom: f32) {
@@ -495,7 +516,7 @@ pub fn draw_command_buttons(
     text: &str,
     command: &str,
 ) -> Option<String> {
-    let mut command = format!("{}", command);
+    let mut command = command.to_string();
     if let Some(target) = target_opt {
         command = format!("{} {}", command, target);
     }

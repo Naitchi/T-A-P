@@ -53,9 +53,9 @@ impl WorldData {
         events.push(event_update_room);
         let event_update_inventory = self.update_inventory(&player_name)?;
         events.push(event_update_inventory);
-        return Ok((
+        Ok((
             CommandValue::TakeValue(item_id.to_string()),
             Some(events),
-        ));
+        ))
     }
 }

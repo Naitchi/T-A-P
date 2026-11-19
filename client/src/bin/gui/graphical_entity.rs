@@ -52,7 +52,7 @@ impl GraphicEntity {
             hp_max,
             location,
             inventory,
-            is_fighting: is_fighting,
+            is_fighting,
             is_chatting: false,
             print_inventory: false,
             active_quests: QuestsView {

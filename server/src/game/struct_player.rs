@@ -103,7 +103,7 @@ impl Entity {
             self.hp += amount;
             return self.hp <= 0;
         }
-        return false;
+        false
     }
 
     pub fn rev_combat(&mut self) {
@@ -249,7 +249,7 @@ impl Entity {
     }
 
     pub fn set_group(&mut self, group_name: &str) {
-        if group_name == "" {
+        if group_name.is_empty() {
             self.group = None
         } else {
             self.group = Some(group_name.to_string())

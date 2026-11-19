@@ -146,7 +146,7 @@ impl App {
             self.select.title = "an equipement piece:".to_string();
             self.select.options = vec!["Daguer".to_string(), "Shield".to_string()];
         } else if !item.is_empty() {
-            self.popup.title = format!("{}", item[0]);
+            self.popup.title = item[0].to_string();
             // TODO faire une condition si c'est equiper ou non, faudrait que je vois la struct des objets etc. (pour l'instant je garde comme ca.)
             self.popup.options = vec![
                 ("Equip".to_string(), App::fn_equip),
@@ -160,7 +160,7 @@ impl App {
     pub fn fn_drop(&mut self, items: Vec<String>) {
         if !items.is_empty() {
             match send_command_to_serv(&mut self.connection.writer, &format!("DROP {}", items[0])) {
-                Ok(_) => return,
+                Ok(_) => (),
                 Err(e) => self.log(&e),
             }
         }
@@ -291,7 +291,7 @@ impl App {
 
     pub fn fn_look(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "LOOK") {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.log(&e),
         }
     }
@@ -316,14 +316,14 @@ impl App {
 
     pub fn fn_who(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "WHO") {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.log(&e),
         }
     }
 
     pub fn fn_status(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "STATUS") {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.log(&e),
         }
     }
@@ -335,7 +335,7 @@ impl App {
                 self.input.title = " Enter your Username: ".to_string()
             } else {
                 // TODO lie ca a un .env pour facilite la modification par un utilisateur
-                match init("0.0.0.0:4242") {
+                match init("192.168.122.1:4242") {
                     Ok((writer, event_box)) => {
                         self.connection.writer = Some(writer);
                         self.connection.event_box = Some(event_box);

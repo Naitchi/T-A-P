@@ -34,7 +34,7 @@ impl WorldData {
             map_location_name_id.insert(v.name.clone(), k.clone());
         }
         let mut dict_items_by_id = HashMap::new();
-        for (_, v) in world_config.items.iter() {
+        for v in world_config.items.values() {
             dict_items_by_id.insert(v.id.clone(), v.clone());
         }
         let items = world_config.items.clone();
@@ -67,14 +67,14 @@ impl WorldData {
         }
 
         WorldData {
-            world_config: world_config,
-            players_state: players_state,
-            pnj_state: pnj_state,
-            map_location_name_id: map_location_name_id,
-            groups_state: groups_state,
-            dict_cmd_result: dict_cmd_result,
-            items: items,
-            dict_items_by_id: dict_items_by_id,
+            world_config,
+            players_state,
+            pnj_state,
+            map_location_name_id,
+            groups_state,
+            dict_cmd_result,
+            items,
+            dict_items_by_id,
             fights_state: HashMap::new(),
         }
     }
@@ -135,7 +135,7 @@ impl WorldData {
             .filter(|(_, v)| v.get_location() == room_name)
             .map(|(key, _)| key.to_string())
             .collect();
-        return lst_players;
+        lst_players
     }
 
     // pub fn get_room_pnj(&self, room_name: &str) -> Vec<String> {

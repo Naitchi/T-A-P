@@ -11,10 +11,10 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 0 {
+        if !command.parameters.is_empty() {
             return Err(ProtocolError::InvalidArguments);
         }
-        if command.username == "" {
+        if command.username.is_empty() {
             return Err(ProtocolError::internal("Error username unknown.\n"));
         }
         let entity_player = self.players_state.get(&command.username).unwrap();
@@ -46,7 +46,6 @@ impl WorldData {
                 .locations
                 .values()
                 .find(|location| location.name == room_name)
-                .clone()
                 .unwrap();
 
             // let lst_players = self
@@ -103,16 +102,16 @@ impl WorldData {
                 name: room_name,
                 description: location.description.clone(),
                 exits,
-                players_coord: players_coord,
-                pnj_coord: pnj_coord,
+                players_coord,
+                pnj_coord,
                 items: items_view,
                 npcs: lst_npcs,
-                walls: walls,
+                walls,
                 players_in_fight: players_fight
             };
-            return Ok((CommandValue::LookValue(room), None));
+            Ok((CommandValue::LookValue(room), None))
         } else {
-            return Err(ProtocolError::internal("Error location not found"));
+            Err(ProtocolError::internal("Error location not found"))
         }
     }
 }

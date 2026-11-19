@@ -1,8 +1,7 @@
 use crate::drawing_utils::{draw_asset, draw_button};
 use client::net::{init, send_command_to_serv};
-use macroquad::{prelude::*, text};
+use macroquad::prelude::*;
 use shared::characters_enum::Characters;
-use shared::const_def::FONT_SIZE;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
@@ -121,7 +120,7 @@ async fn ask_for_name() -> Option<String> {
 async fn ask_for_character() -> Option<Characters> {
     let character_path = "data/assets/player_assets.png";
 
-    let char_enums = vec![
+    let char_enums = [
         Characters::CharPriest,
         Characters::CharGreenKnight,
         Characters::CharRedKnight,
@@ -231,7 +230,7 @@ async fn show_connection_error(error: &str) -> bool {
 
 pub async fn connect() -> Option<(String, Characters, TcpStream, Receiver<String>)> {
     loop {
-        match init("0.0.0.0:4242") {
+        match init("192.168.122.1:4242") {
             Ok((writer, event_box)) => {
                 let player_name = ask_for_name().await?;
                 let player_character = ask_for_character().await?;
@@ -261,7 +260,7 @@ pub async fn connect() -> Option<(String, Characters, TcpStream, Receiver<String
                         };
                         return Some((player_name, player_character, writer, event_box));
                     }
-                    Err(error) => {
+                    Err(_error) => {
                         if !show_connection_error("Server doesn't respond").await {
                             return None;
                         }

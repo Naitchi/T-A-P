@@ -1,19 +1,11 @@
-use crate::{game::Game, graphical_entity::GraphicEntity};
-use client::net::ServerListener;
-use client::net::{init, send_command_to_serv};
+use crate::game::Game;
+use client::net::send_command_to_serv;
 use macroquad::prelude::*;
-use serde_json::ser::CharEscape::ReverseSolidus;
 use shared::protocol::*;
+use shared::protocol::{ItemView, QuestsView};
 use shared::struct_fight::Fight;
 use shared::struct_info_display::InfoDisplay;
-use shared::{
-    characters_enum::Characters,
-    entity_state::EntityState,
-    protocol::{InventoryView, ItemView, QuestsView, ServerEvent},
-    tiles_enum::Tile,
-};
 
-use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 impl Game {
@@ -71,29 +63,27 @@ impl Game {
 
     pub fn interpret_room(&mut self, room: Room) {
         self.send_command("WHO");
-        let players: Vec<(String, (f32, f32))> = room.players_coord;
-        self.players_in_room = players.len() as u32;
-        let items: Vec<ItemView> = room.items;
-        self.player.location = room.name;
-        self.items = items;
-        self.update_map(room.walls);
-        for (name, coord) in players.iter() {
-            if *name == self.player.name {
-                self.player.pos = *coord
-            }
+        if self.player.location != room.name {
+            self.entities.clear();
+            self.players.clear();
+            self.npcs.clear();
         }
+        self.players_in_room = room.players_coord.len() as u32;
+        if let Some((_, coord)) = room
+            .players_coord
+            .iter()
+            .find(|(name, _)| *name == self.player.name)
+        {
+            self.player.pos = *coord;
+        }
+        self.player.location = room.name;
+        self.items = room.items;
+        self.update_map(room.walls);
     }
 
     pub fn interpret_leave(&mut self, player: PlayerMoveRoom) {
-        let mut index_player = None;
-        for (index, in_room_player) in self.players.iter().enumerate() {
-            if in_room_player.name == player.player_name {
-                index_player = Some(index)
-            }
-        }
-        if let Some(index) = index_player {
-            self.players.remove(index);
-        }
+        self.players.retain(|p| p.name != player.player_name);
+        self.entities.retain(|e| e.name != player.player_name);
         self.players_in_room = self.players_in_room.saturating_sub(1);
     }
 

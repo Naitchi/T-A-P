@@ -43,8 +43,8 @@ impl WorldData {
         }
         let info_display = InfoDisplay {
             room: room_display,
-            players: players,
-            pnj: pnj,
+            players,
+            pnj,
         };
         let result = CommandValue::InfoDisplayValue(info_display);
         Ok((result, None))

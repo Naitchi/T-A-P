@@ -1,7 +1,6 @@
 use crate::{drawing_utils::*, game::Game};
 use macroquad::prelude::*;
 use shared::const_def::*;
-use shared::struct_fight::Fight;
 use shared::struct_fight::Status::{RUNNING, WAITING4START};
 
 impl Game {
@@ -11,7 +10,7 @@ impl Game {
         };
         let select_color = Color::new(2.0, 0.5, 0.5, 0.5);
         let transparancy = Color::new(0.78, 0.78, 0.78, 0.00);
-        for (i, fighter) in fight.blue.iter().enumerate() {
+        for (_i, fighter) in fight.blue.iter().enumerate() {
             if fighter.name == self.player.name {
                 let (x, y) = self.player.fight_pos;
                 if draw_button(
@@ -48,7 +47,7 @@ impl Game {
                 }
             }
         }
-        for (i, fighter) in fight.red.iter().enumerate() {
+        for (_i, fighter) in fight.red.iter().enumerate() {
             if fighter.name == self.player.name {
                 let (x, y) = self.player.fight_pos;
                 if draw_button(
@@ -92,7 +91,7 @@ impl Game {
         min_width: f32,
         min_height: f32,
         rect_width: f32,
-        rect_height: f32,
+        _rect_height: f32,
         target_opt: Option<String>,
     ) {
         let Some(fight) = &self.fight_scene.clone() else {

@@ -33,6 +33,6 @@ impl WorldData {
         if self.players_state.contains_key(&command.username) {
             self.remove_player(command.username.clone());
         }
-        return Ok((CommandValue::QuitValue, Some(events)));
+        Ok((CommandValue::QuitValue, Some(events)))
     }
 }

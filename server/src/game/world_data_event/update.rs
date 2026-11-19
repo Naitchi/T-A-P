@@ -20,8 +20,8 @@ impl WorldData {
         let fight = Fight {
             id: fight_private.id(),
             status: fight_private.status().clone(),
-            turn_nb: fight_private.turn_nb().clone(),
-            player_turn: fight_private.current_player().clone().cloned(),
+            turn_nb: *fight_private.turn_nb(),
+            player_turn: fight_private.current_player().cloned(),
             red: states_of(&fight_private.red()),
             blue: states_of(&fight_private.blue()),
         };
@@ -70,15 +70,15 @@ impl WorldData {
             name: room_name,
             description: location.description.clone(),
             exits: location.exits.clone(),
-            players_coord: players_coord,
-            pnj_coord: pnj_coord,
+            players_coord,
+            pnj_coord,
             items: items_view,
             npcs: lst_npcs,
-            walls: walls,
-            players_in_fight: players_in_fight
+            walls,
+            players_in_fight
         };
         let event = ServerEvent::UpdateRoom(room);
-        return Ok(event)
+        Ok(event)
     }
 
     pub fn update_inventory(&self, player_name: &str) -> Result<ServerEvent, ProtocolError>{
@@ -86,7 +86,7 @@ impl WorldData {
         let inventory_view = entity_player.get_inventory().get_view();
         let update_inv = UpdateInventory {
             player_name: entity_player.get_name(),
-            inventory_view: inventory_view
+            inventory_view
         };
         let event = ServerEvent::UpdateInventory(update_inv);
         Ok(event)

@@ -47,6 +47,6 @@ impl WorldData {
         if event_update_inventory.is_ok() {
             events.push(event_update_inventory.unwrap());
         }
-        return Ok((CommandValue::DropValue(item_id), Some(events)));
+        Ok((CommandValue::DropValue(item_id), Some(events)))
     }
 }

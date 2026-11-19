@@ -29,8 +29,6 @@ struct App {
     event_box: Option<Receiver<String>>,
     player_name: String,
     player_char: Characters,
-    logs: Vec<String>,
-    chats: Vec<(String, Instant)>,
 }
 
 impl App {
@@ -42,12 +40,7 @@ impl App {
             event_box: Some(event_box),
             player_name,
             player_char,
-            logs: Vec::new(),
-            chats: Vec::new(),
         })
-    }
-    pub fn log(&mut self, message: &str) {
-        self.logs.push(format!("[{}] {}", timestamp(), message));
     }
     pub async fn run(self) {
         let asset_player: Characters = self.player_char;
@@ -71,19 +64,12 @@ impl App {
             is_fighting: false,
             character: asset_player.clone(),
         };
-        let asset_path: &str = "data/assets/player_assets.png";
         let map_objects: Vec<Vec<Vec<Tile>>> = vec![
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
         ];
-        let mut game: Game = Game::init(
-            player_state,
-            asset_path,
-            map_objects,
-            self.writer,
-            self.event_box,
-        )
-        .await;
+        let mut game: Game =
+            Game::init(player_state, map_objects, self.writer, self.event_box).await;
         game.run_game().await;
     }
 }

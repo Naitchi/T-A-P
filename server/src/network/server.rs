@@ -22,7 +22,7 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     println!("Server started");
 
     // TODO mettre l'adress dans un .env pour la modifier
-    let listener = TcpListener::bind("0.0.0.0:4242")?;
+    let listener = TcpListener::bind("192.168.122.1:4242")?;
     // let file = File::create("logs.json");
     // let logs = Vect::new();
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));
@@ -117,7 +117,7 @@ pub fn handle_connection(
                 continue;
             }
         };
-        if username != "" {
+        if !username.is_empty() {
             command.username = username.clone();
         }
         if !(command.command_type == CommandType::Connect) && !is_connect {

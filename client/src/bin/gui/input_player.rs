@@ -40,8 +40,8 @@ impl Game {
         self.send_command(&text);
     }
 
-    pub fn key_player_dungeon(&mut self) -> (Vec<(String, Instant)>, u8) {
-        let running: u8 = CONTINUE;
+    pub fn key_player_dungeon(&mut self) -> u8 {
+        let mut running: u8 = CONTINUE;
         if self.player.is_chatting {
             if is_key_pressed(KeyCode::Enter) {
                 if !self.current_message.is_empty() {
@@ -70,12 +70,12 @@ impl Game {
                     }
                 }
             }
-            return (self.chats.clone(), running);
+            return running;
         }
         if is_key_pressed(KeyCode::Enter) {
             self.player.rev_chatting();
-            self.current_message.push_str(">");
-            while let Some(c) = get_char_pressed() {}
+            self.current_message.push('>');
+            while let Some(_) = get_char_pressed() {}
         }
         if is_key_down(KeyCode::W) {
             self.move_room("N");
@@ -134,6 +134,9 @@ impl Game {
                 self.send_command(&format!("TAKE {}", te.trim()));
             }
         }
+        if is_key_pressed(KeyCode::Escape) {
+            running = QUIT;
+        }
         if self.display_quests {
             draw_quests(self.player.active_quests.clone(), self.zoom);
         }
@@ -145,6 +148,6 @@ impl Game {
                 self.send_command(command);
             }
         }
-        (self.chats.clone(), running)
+        running
     }
 }

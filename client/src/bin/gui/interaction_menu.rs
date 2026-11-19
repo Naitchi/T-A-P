@@ -1,11 +1,8 @@
 use crate::assets::is_a_door;
 use crate::drawing_utils::draw_button;
-use crate::fight_gui::*;
 use crate::{game::Game, graphical_entity::GraphicEntity};
 use macroquad::prelude::*;
 use shared::const_def::*;
-use shared::tiles_enum::*;
-use std::any::Any;
 
 impl Game {
     pub fn draw_interaction_menu_fight(&mut self) {
@@ -94,7 +91,7 @@ impl Game {
                     continue;
                 }
                 for tile in self.map_objects[y][x].iter() {
-                    if is_a_door(&tile) {
+                    if is_a_door(tile) {
                         self.draw_door_menu(x, y);
                     }
                 }

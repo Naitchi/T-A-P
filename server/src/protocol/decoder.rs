@@ -3,9 +3,9 @@ use shared::protocol::ProtocolError;
 use std::result::Result;
 
 pub fn decode(input: &str) -> Result<Command, ProtocolError> {
-    let vec_line: Vec<&str>;
+    
 
-    vec_line = input.split_whitespace().collect();
+    let vec_line: Vec<&str> = input.split_whitespace().collect();
 
     if vec_line.is_empty() {
         return Err(ProtocolError::InvalidCommand);

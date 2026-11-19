@@ -3,7 +3,6 @@ use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
 use client::net::ServerListener;
 use macroquad::prelude::*;
-use shared::characters_enum::Characters;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
 use shared::protocol::*;
@@ -35,6 +34,8 @@ pub struct Game {
     pub target: Option<String>,
     pub players_connected: u32,
     pub players_in_room: u32,
+    pub pnj_texture: Texture2D,
+    pub player_texture: Texture2D,
 }
 
 impl ServerListener for Game {
@@ -43,7 +44,7 @@ impl ServerListener for Game {
     }
 
     fn handle_server_line(&mut self, line: String) {
-        if let Some(rest) = line.strip_prefix("OK Quest") {
+        if line.starts_with("OK Quest") {
             return;
         }
         if let Some(rest) = line.strip_prefix("OK players=") {
@@ -84,9 +85,6 @@ impl ServerListener for Game {
             Some(ServerMessage::Event(ServerEvent::JoinFight(event))) => {
                 println!("ICI JOIN FIGHT {:#?} FIN", event)
             }
-            Some(ServerMessage::Event(ServerEvent::UpdateFight(event))) => {
-                println!("ICI UPDATE FIGHT {:#?} FIN", event);
-            }
             Some(message) => {
                 self.interpret_message(message);
             }
@@ -96,7 +94,7 @@ impl ServerListener for Game {
 }
 
 impl Game {
-    pub async fn add_entity(&mut self, entity: EntityState) {
+    pub async fn add_entity(&mut self, entity: &EntityState) {
         if self
             .entities
             .iter()
@@ -105,38 +103,40 @@ impl Game {
             return;
         }
 
-        let player_state = EntityState {
-            name: entity.name,
-            id: entity.id,
-            coord: entity.coord.clone(),
-            hp: entity.hp,
-            hp_max: entity.hp_max,
-            location: entity.location.clone(),
-            inventory: InventoryView {
-                size: 0,
-                items: vec![],
-            },
-            is_fighting: false,
-            character: entity.character.clone(),
-        };
+        // let player_state = EntityState {
+        //     name: entity.name.clone(),
+        //     id: entity.id.clone(),
+        //     coord: entity.coord,
+        //     hp: entity.hp,
+        //     hp_max: entity.hp_max,
+        //     location: entity.location.clone(),
+        //     inventory: InventoryView {
+        //         size: 0,
+        //         items: vec![],
+        //     },
+        //     is_fighting: false,
+        //     character: entity.character.clone(),
+        // };
 
-        let pnj =
-            Game::create_entity(player_state, vec![], "data/assets/pnj_assets.png", 100, 100).await;
+        let pnj = Game::create_entity(entity, vec![], self.pnj_texture.clone());
 
         self.entities.push(pnj);
     }
 
     pub async fn init(
         player_state: EntityState,
-        asset_path: &str,
         map_objects: Vec<Vec<Vec<Tile>>>,
         writer: TcpStream,
         event_box: Option<Receiver<String>>,
     ) -> Game {
-        let player: GraphicEntity =
-            Game::create_entity(player_state, vec![], asset_path, 100, 100).await;
         let texture_tile: Texture2D = load_texture("data/assets/tiles_assets.png").await.unwrap();
         texture_tile.set_filter(FilterMode::Nearest);
+        let pnj_texture = load_texture("data/assets/pnj_assets.png").await.unwrap();
+        pnj_texture.set_filter(FilterMode::Nearest);
+        let player_texture = load_texture("data/assets/player_assets.png").await.unwrap();
+        player_texture.set_filter(FilterMode::Nearest);
+        let player: GraphicEntity =
+            Game::create_entity(&player_state, vec![], player_texture.clone());
         let current_message: String = "".to_string();
         let tile_width: f32 = texture_tile.width() / NB_OF_CELL;
         let tile_height: f32 = texture_tile.height() / NB_OF_CELL;
@@ -162,31 +162,28 @@ impl Game {
             target: None,
             players_connected: 0,
             players_in_room: 0,
+            pnj_texture,
+            player_texture,
         }
     }
 
-    pub async fn create_entity(
-        player_state: EntityState,
+    pub fn create_entity(
+        player_state: &EntityState,
         stuff: Vec<(Texture2D, (f32, f32))>,
-        asset_path: &str,
-        hp: i32,
-        hp_max: i32,
+        texture: Texture2D,
     ) -> GraphicEntity {
-        let asset_coord: (f32, f32) = character_coord(&player_state.character);
-        let player_asset: Texture2D = load_texture(asset_path).await.unwrap();
-        player_asset.set_filter(FilterMode::Nearest);
         let player: GraphicEntity = GraphicEntity::new(
-            player_state.name,
+            player_state.name.clone(),
             player_state.id.clone(),
-            player_asset,
+            texture,
             stuff,
-            asset_coord,
+            character_coord(&player_state.character),
             player_state.coord,
             false,
-            hp,
-            hp_max,
-            player_state.location,
-            player_state.inventory,
+            player_state.hp,
+            player_state.hp_max,
+            player_state.location.clone(),
+            player_state.inventory.clone(),
             player_state.is_fighting,
         );
         player
@@ -200,64 +197,103 @@ impl Game {
         self.entities = entities;
     }
 
-    pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
-        let base_width = 1280.0;
-        let base_height = 720.0;
-        self.send_command("INFO_DISPLAY");
-        loop {
-            let mut running = CONTINUE;
-            clear_background(BLACK);
+    fn update_zoom(&mut self) {
+        let side_w: f32 = 200.0;
+        let chat_h: f32 = 180.0;
+        let cols = self.map_objects.first().map_or(1, |r| r.len()) as f32;
+        let rows = self.map_objects.len().max(1) as f32;
+        self.zoom = ((screen_width() - side_w) / (cols * self.tile_width))
+            .min((screen_height() - chat_h) / (rows * self.tile_height))
+            .max(1.0);
+    }
 
-            for entity in self.npcs.clone() {
-                self.add_entity(entity).await;
+    fn add_new_entities(&mut self) {
+        let player_name = &self.player.name;
+        let candidates = self
+            .npcs
+            .iter()
+            .chain(self.players.iter().filter(|p| &p.name != player_name));
+
+        for state in candidates {
+            if self.entities.iter().any(|e| e.name == state.name) {
+                continue;
             }
-            for player in self.players.clone() {
-                if player.name == self.player.name {
-                    continue;
-                }
-                self.add_entity(player).await;
-            }
-            self.handle_all_server_lines();
-            if self.player.is_fighting {
-                if let Some(fight) = &self.fight_scene {
-                    draw_fight_scene(
-                        fight,
-                        self.tile_width,
-                        self.tile_height,
-                        &mut self.entities,
-                        &mut self.player,
-                        self.zoom,
-                    );
-                    self.draw_interaction_menu_fight();
-                }
-            } else {
-                draw_dungeon(
-                    &self.map_objects,
-                    &self.texture_tile,
+            let entity = Game::create_entity(state, vec![], self.pnj_texture.clone());
+            self.entities.push(entity);
+        }
+    }
+
+    fn display_game(&mut self) -> u8 {
+        if self.player.is_fighting {
+            if let Some(fight) = &self.fight_scene {
+                draw_fight_scene(
+                    fight,
                     self.tile_width,
                     self.tile_height,
                     &mut self.entities,
                     &mut self.player,
                     self.zoom,
                 );
-                let (_, running_dungeon) = self.key_player_dungeon();
-                running = running_dungeon;
-                self.draw_interaction_menu_dungon();
-                draw_hud(
-                    &mut self.player,
-                    self.players_connected,
-                    self.players_in_room,
-                );
-                draw_chat(&mut self.chats, self.current_message.clone(), self.zoom);
+                self.draw_interaction_menu_fight();
             }
-            let scale_x = screen_width() / base_width;
-            let scale_y = screen_height() / base_height;
-            self.zoom = scale_x.min(scale_y) * 2.5;
-            match running {
-                QUIT => return (QUIT, self.player.pos),
-                _ => {}
+        } else {
+            draw_dungeon(
+                &self.map_objects,
+                &self.texture_tile,
+                self.tile_width,
+                self.tile_height,
+                &mut self.entities,
+                &mut self.player,
+                self.zoom,
+            );
+            let running_dungeon = self.key_player_dungeon();
+            if running_dungeon == QUIT {
+                return running_dungeon;
+            }
+            self.draw_interaction_menu_dungon();
+            let map_width = self.map_objects.first().map_or(0.0, |row| row.len() as f32)
+                * self.tile_width
+                * self.zoom;
+            let map_height = self.map_objects.len() as f32 * self.tile_height * self.zoom;
+
+            draw_hud(
+                &self.player,
+                self.players_connected,
+                self.players_in_room,
+                self.zoom,
+                map_width,
+                map_height,
+            );
+            draw_chat(&mut self.chats, self.current_message.clone(), self.zoom);
+        }
+        CONTINUE
+    }
+
+    pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
+        let base_width = 1280.0;
+        let base_height = 720.0;
+        self.send_command("INFO_DISPLAY");
+        loop {
+            self.update_zoom();
+            // let map_width = cols * self.tile_width * self.zoom;
+            // let map_height = rows * self.tile_height * self.zoom;
+            let mut running = CONTINUE;
+            clear_background(BLACK);
+
+            if self.handle_all_server_lines().is_err() {
+                running = QUIT;
             }
 
+            self.add_new_entities();
+
+            let running_display = self.display_game();
+            if running_display == QUIT {
+                running = QUIT;
+            }
+
+            if running == QUIT {
+                return (QUIT, self.player.pos);
+            }
             next_frame().await;
         }
     }
