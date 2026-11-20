@@ -1,6 +1,11 @@
+use crate::game::struct_item::{
+    BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem,
+};
 use crate::game::struct_world_config::{Inventory, Quest};
-use crate::game::struct_item::{BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem};
-use shared::protocol::{BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, InventoryView, ItemTypeView, ItemView, QuestItemView, QuestView};
+use shared::protocol::{
+    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, InventoryView,
+    ItemTypeView, ItemView, QuestItemView, QuestView,
+};
 
 pub trait View {
     type StructView;
@@ -10,21 +15,20 @@ pub trait View {
 impl View for Quest {
     type StructView = QuestView;
     fn get_view(&self) -> QuestView {
-        let view = QuestView {
+        QuestView {
             id: self.id.clone(),
             name: self.name.clone(),
             giver: self.giver.clone().unwrap(),
             description: self.description.clone(),
             needs: self.needs.clone(),
             succes: self.success.clone(),
-        };
-        view
+        }
     }
 }
 
 impl View for BodyPart {
-    type StructView = BodyPartView; 
-    fn get_view(&self) -> BodyPartView{
+    type StructView = BodyPartView;
+    fn get_view(&self) -> BodyPartView {
         let view = match self {
             BodyPart::Arms => BodyPartView::Arms("Arms".to_string()),
             BodyPart::Chest => BodyPartView::Arms("Chest".to_string()),
@@ -36,25 +40,24 @@ impl View for BodyPart {
     }
 }
 
-
 impl View for ConsumableItem {
     type StructView = ConsumableItemView;
     fn get_view(&self) -> ConsumableItemView {
         ConsumableItemView {
             amont: self.amont.clone(),
-            stat_mod: self.stat_mod.clone()
-        } 
+            stat_mod: self.stat_mod.clone(),
+        }
     }
 }
 
 impl View for EquipementItem {
-    type StructView = EquipementItemView; 
-    fn get_view(&self) -> EquipementItemView{
+    type StructView = EquipementItemView;
+    fn get_view(&self) -> EquipementItemView {
         EquipementItemView {
             equiped: self.equiped.clone(),
             body_part: self.body_part.get_view(),
-            stat_mod: self.stat_mod.clone()
-        } 
+            stat_mod: self.stat_mod.clone(),
+        }
     }
 }
 
@@ -63,15 +66,15 @@ impl View for CurrencyItem {
     fn get_view(&self) -> CurrencyItemView {
         CurrencyItemView {
             amont: self.amont.clone(),
-        } 
+        }
     }
 }
 
-impl View for QuestItem{
+impl View for QuestItem {
     type StructView = QuestItemView;
-    fn get_view(&self) -> QuestItemView{
+    fn get_view(&self) -> QuestItemView {
         QuestItemView {
-            quest_id: self.quest_id.clone()
+            quest_id: self.quest_id.clone(),
         }
     }
 }
@@ -96,7 +99,7 @@ impl View for Item {
             name: self.name.clone(),
             description: self.description.clone(),
             cost: self.cost.clone(),
-            item_type: self.item_type.get_view()
+            item_type: self.item_type.get_view(),
         }
     }
 }
@@ -110,7 +113,7 @@ impl View for Inventory {
             items_view.push(item_view);
         }
         InventoryView {
-            size: self.size.clone(),
+            size: self.size,
             items: items_view,
         }
     }

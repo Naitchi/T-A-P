@@ -30,6 +30,7 @@ pub enum CommandValue {
     StatusValue(StatusResult),
     FightValue(Fight),
     InfoDisplayValue(InfoDisplay),
+    TryMoveValue((f32, f32)),
     UseValue(String),
 }
 
@@ -48,17 +49,10 @@ impl CommandValue {
             CommandValue::ConnectValue => Ok("OK connected".to_string()),
             CommandValue::QuitValue => Ok("OK bye".to_string()),
             CommandValue::MoveValue(value) => Ok(format!("OK room={}", value)),
-            CommandValue::TakeValue(value) => {
-                Ok(format!("OK taken={}", value))
-            }
-            CommandValue::DropValue(value) => {
-                Ok(format!("OK dropped={}", value))
-            }
-            CommandValue::WhoValue(value) => {
-                Ok(format!("OK players={}", value))
-            }
-            CommandValue::GroupCreateValue(value)
-            | CommandValue::GroupJoinValue(value) => {
+            CommandValue::TakeValue(value) => Ok(format!("OK taken={}", value)),
+            CommandValue::DropValue(value) => Ok(format!("OK dropped={}", value)),
+            CommandValue::WhoValue(value) => Ok(format!("OK players={}", value)),
+            CommandValue::GroupCreateValue(value) | CommandValue::GroupJoinValue(value) => {
                 Ok(format!("OK group={}", value))
             }
             CommandValue::QuestValue(value) => Ok(format!("OK {}", value)),
@@ -68,11 +62,10 @@ impl CommandValue {
             CommandValue::AttackValue(value) => Self::ok_json(value),
             CommandValue::StatusValue(value) => Self::ok_json(value),
             CommandValue::FightValue(value) => Self::ok_json(value),
-            CommandValue::TalkValue(value1, value2) => {
-                Self::ok_json(&(value1, value2))
-            }
-            CommandValue::InfoDisplayValue(value) => Self::ok_json(value), 
-            CommandValue::UseValue(value) => Ok(format!("OK USE {}",value))
+            CommandValue::TryMoveValue((x, y)) => Ok(format!("try_move={},{}", x, y)),
+            CommandValue::TalkValue(value1, value2) => Self::ok_json(&(value1, value2)),
+            CommandValue::InfoDisplayValue(value) => Self::ok_json(value),
+            CommandValue::UseValue(value) => Ok(format!("OK USE {}", value)),
         }
     }
 }

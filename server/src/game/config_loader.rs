@@ -8,5 +8,5 @@ pub fn load_world_config() -> Result <WorldConfig, Box<dyn std::error::Error>> {
 
     let config: WorldConfig = yaml_serde::from_reader(reader)?;
 
-    return Ok(config)
+    Ok(config)
 }

@@ -1,5 +1,3 @@
-
-
 #[derive(Debug, PartialEq, Clone, Eq, Hash)]
 pub enum CommandType {
     Connect,
@@ -18,6 +16,7 @@ pub enum CommandType {
     Group,
     Quit,
     InfoDisplay,
+    TryMove,
     CheckCoord,
     Use,
 }
@@ -28,5 +27,3 @@ pub struct Command {
     pub parameters: Vec<String>,
     pub username: String,
 }
-
-

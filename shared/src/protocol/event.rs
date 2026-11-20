@@ -1,7 +1,8 @@
 use crate::entity_state::EntityState;
+use crate::protocol::ItemView;
 
-use super::{InventoryView, QuestsView, Room};
 use super::super::struct_fight::Fight;
+use super::{InventoryView, QuestsView, Room};
 use serde::Serialize;
 
 // Événement qui peut être envoyé par le server
@@ -78,7 +79,7 @@ pub enum ServerEvent {
     JoinFight(PlayerJoinFight),
     UpdateFight(Fight),
     UpdateQuests(QuestsView),
-    UpdatePlayerState(EntityState)
+    UpdatePlayerState(EntityState),
 }
 
 impl ServerEvent {
@@ -117,6 +118,9 @@ impl ServerEvent {
     pub fn from_response(line: &str) -> Option<ServerEvent> {
         if let Some(rest) = line.strip_prefix("EVT UPDATE ") {
             return match rest.split_once("=")? {
+                ("state", json) => Some(ServerEvent::UpdatePlayerState(
+                    serde_json::from_str(json).ok()?,
+                )),
                 ("room", json) => Some(ServerEvent::UpdateRoom(serde_json::from_str(json).ok()?)),
                 ("quests", json) => {
                     Some(ServerEvent::UpdateQuests(serde_json::from_str(json).ok()?))
@@ -125,6 +129,7 @@ impl ServerEvent {
                     player_name: String::new(),
                     inventory_view: serde_json::from_str(json).ok()?,
                 })),
+                ("fight", json) => Some(ServerEvent::UpdateFight(serde_json::from_str(json).ok()?)),
                 _ => None,
             };
         }
@@ -219,7 +224,7 @@ impl ServerEvent {
             ServerEvent::UpdatePlayerState(event) => Ok(format!(
                 "EVT UPDATE state={}",
                 serde_json::to_string(event)?
-            ))
+            )),
         }
     }
 }

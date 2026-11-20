@@ -104,7 +104,7 @@ impl App {
         );
     }
 
-    fn draw_attack(&self, frame: &mut Frame) {
+    fn draw_attack(&self, _frame: &mut Frame) {
         // TODO faire les frames et tout selon les etapes. 
     }
 }

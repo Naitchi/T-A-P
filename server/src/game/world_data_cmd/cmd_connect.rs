@@ -26,6 +26,7 @@ impl WorldData {
             .clone();
         let player_name: String = command.parameters[0].clone();
         let to_add: Entity = Entity::nouvelle(
+            player_name.clone(),
             player_name,
             spawn_coord,
             true,
@@ -38,6 +39,6 @@ impl WorldData {
         let evt_update_room = self.update_room("start")?;
         let mut events = Vec::new();
         events.push(evt_update_room);
-        return Ok((CommandValue::ConnectValue, Some(events)));
+        Ok((CommandValue::ConnectValue, Some(events)))
     }
 }

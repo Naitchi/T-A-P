@@ -34,12 +34,12 @@ impl WorldData {
         if !in_room {
             return Err(ProtocolError::NpcNotFound);
         }
-        return Ok((
+        Ok((
             CommandValue::TalkValue(
                 pnj_entity.get_name(),
                 pnj_behaviour(pnj_entity, entity_player),
             ),
             None,
-        ));
+        ))
     }
 }

@@ -1,4 +1,4 @@
-use serde::{Deserialize};
+use serde::Deserialize;
 use shared::protocol::ProtocolError;
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -92,18 +92,12 @@ impl Inventory {
         }
     }
 
-    pub fn check_in(
-        &self,
-        item_id: String
-    ) -> bool {
-        let items_id: Vec<String> = self
-        .items
-        .iter().map(|i| i.id.clone())
-        .collect();
+    pub fn check_in(&self, item_id: String) -> bool {
+        let items_id: Vec<String> = self.items.iter().map(|i| i.id.clone()).collect();
         if items_id.contains(&item_id) {
-            return true
+            return true;
         }
-        return false
+        return false;
     }
 
     pub fn add_item(&mut self, item: Item) {
@@ -111,21 +105,17 @@ impl Inventory {
     }
 
     pub fn get_item(&self, item_id: String) -> Result<&Item, ProtocolError> {
-        let item = self.items
-        .iter()
-        .find(|i| i.id == item_id);
+        let item = self.items.iter().find(|i| i.id == item_id);
         if item.is_none() {
-            return Err(ProtocolError::ItemNotInInventory)
+            return Err(ProtocolError::ItemNotInInventory);
         }
         Ok(item.unwrap())
     }
 
-    pub fn get_mut_item(&mut self, item_id: String) -> Result<&mut Item, ProtocolError>{
-        let item = self.items
-        .iter_mut()
-        .find(|i| i.id == item_id);
-        if item.is_none(){
-            return Err(ProtocolError::ItemNotInInventory)
+    pub fn get_mut_item(&mut self, item_id: String) -> Result<&mut Item, ProtocolError> {
+        let item = self.items.iter_mut().find(|i| i.id == item_id);
+        if item.is_none() {
+            return Err(ProtocolError::ItemNotInInventory);
         }
         Ok(item.unwrap())
     }
