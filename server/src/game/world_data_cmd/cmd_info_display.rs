@@ -26,18 +26,21 @@ impl WorldData {
         let mut players: Vec<EntityState> = Vec::new();
         let mut pnj: Vec<EntityState> = Vec::new();
         let players_in = self.get_room_players(&room_name);
-        let mut lst_npcs: Vec<String> = Vec::new();
-        for spawn_config in room.spawns.iter() {
-            for _ in 0..spawn_config.count {
-                lst_npcs.push(spawn_config.npc_type.clone());
-            }
-        }
+        let npcs_id = self
+            .location_state
+            .get(room_key)
+            .ok_or(ProtocolError::internal("Err location unknown \n"))?
+            .npcs_id
+            .clone();
         for name in players_in {
             let p = self.get_entity(&name)?;
             players.push(p.get_state());
         }
-        for name in lst_npcs {
-            let p = self.get_entity(&name)?;
+        for npc_id in npcs_id {
+            let p = self
+                .pnj_state
+                .get(&npc_id)
+                .ok_or(ProtocolError::internal("Error npc not found"))?;
             pnj.push(p.get_state());
         }
         let info_display = InfoDisplay {

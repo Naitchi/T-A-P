@@ -15,7 +15,7 @@ impl WorldData {
             .players_state
             .get(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?
-            .get_location_key();
+            .get_location_id();
         let location = self
             .world_config
             .world

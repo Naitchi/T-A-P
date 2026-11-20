@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use uuid::Uuid;
 
 use crate::{entity_state::EntityState, tiles_enum::Tile};
 
@@ -18,7 +17,7 @@ pub struct Room {
 }
 
 impl Room {
-    pub fn get_id_by_name(&self, name: &str) -> Option<Uuid> {
+    pub fn get_id_by_name(&self, name: &str) -> Option<String> {
         let rslt: Vec<&EntityState> =
             self.npcs.iter().filter(|npc| npc.name == name).collect();
 
@@ -26,7 +25,7 @@ impl Room {
             return None;
         }
 
-        return rslt[0].npc_id;
+        Some(rslt[0].id.clone())
     }
 
     pub fn to_message(&self) -> String {
@@ -44,6 +43,8 @@ impl Room {
                 String::new()
             },
             if !self.npcs.is_empty() {
+                let lst_name_npcs: Vec<String> =
+                    self.npcs.iter().map(|e| e.name.clone()).collect();
                 format!(
                     "\nYou also see movements, it's a {}.",
                     lst_name_npcs.join(", a ") // TODO faire un join different en fonction de la premiere lettre du npc ? (an orc, a merchand)
@@ -125,9 +126,6 @@ pub struct ItemView {
     pub description: String,
     pub cost: i32,
     pub item_type: ItemTypeView,
-    // TODO des champs qui pourrait etre cool, a voir avec l'equipe: use_in_fight: bool can_be_equip: bool equiped: bool (surtout ces deux la) et can_be_use: bool. et pour moi un champ avec une fonction pour ce que fait l'item
-    // mais de ce que je vois y'a plein de trucs View Consumable ou pas et ca nous permettrai de juste avoir item et itemView
-    // rename cost par value ou gold_value par soucis de clarete (ouais je sais pas comment ca s'ecrit aller vous faire foutre 😈)?
 
     // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
     // #[serde(flatten)]

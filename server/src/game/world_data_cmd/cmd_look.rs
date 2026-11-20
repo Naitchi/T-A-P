@@ -48,11 +48,17 @@ impl WorldData {
                 .find(|location| location.name == room_name)
                 .unwrap();
 
-            let mut lst_npcs: Vec<String> = Vec::new();
-            for spawn_config in location.spawns.iter() {
-                for _ in 0..spawn_config.count {
-                    lst_npcs.push(spawn_config.npc_type.clone());
-                }
+            let npcs_id = self
+                .location_state
+                .get(&id_room)
+                .ok_or(ProtocolError::internal("Error location not found"))?
+                .npcs_id
+                .clone();
+            let mut lst_npcs: Vec<EntityState> = Vec::new();
+            for npc_id in npcs_id {
+                let npc_entity = self.pnj_state.get(&npc_id)
+                .ok_or(ProtocolError::internal("Error npc not found"))?;
+                lst_npcs.push(npc_entity.get_state());
             }
             let exits: HashMap<String, String> = location
                 .exits
@@ -98,7 +104,6 @@ impl WorldData {
                 description: location.description.clone(),
                 exits,
                 players_coord,
-                pnj_coord,
                 items: items_view,
                 npcs: lst_npcs,
                 walls,

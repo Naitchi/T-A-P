@@ -396,9 +396,6 @@ impl App {
 
 fn npc_options(npcs: &[EntityState]) -> Vec<SelectOption> {
     npcs.iter()
-        .filter_map(|npc| {
-            let npc_id = npc.npc_id?;
-            Some(SelectOption::new(&npc.name, &npc_id.to_string()))
-        })
+        .map(|npc| SelectOption::new(&npc.name, &npc.id))
         .collect()
 }

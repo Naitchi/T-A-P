@@ -204,12 +204,7 @@ impl App {
             Team::Blue => fight.blue.get(option).cloned(),
             Team::Red => fight.red.get(option).cloned(),
         } {
-            let id = if target.npc_id.is_some() {
-                target.npc_id.unwrap().to_string()
-            } else {
-                target.name.to_string()
-            };
-            self.fight_use_action(fight_action.clone(), id);
+            self.fight_use_action(fight_action.clone(), target.id);
             self.go_to_step(Step::WaitTurn);
         }
     }

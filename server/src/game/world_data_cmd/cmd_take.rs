@@ -18,7 +18,7 @@ impl WorldData {
             .world_config
             .world
             .locations
-            .get_mut(&player.get_location_key())
+            .get_mut(&player.get_location_id())
             .unwrap();
 
         let item_key = self
@@ -45,7 +45,7 @@ impl WorldData {
         player.add_inventory(item_to_add.clone());
         self.items.insert(item_to_add.id.clone(), item.clone());
         let mut events = Vec::new();
-        let room_id = player.get_location_key().to_owned();
+        let room_id = player.get_location_id().to_owned();
         let player_name = player.get_name();
         let event_update_room = self.update_room(&room_id)?;
         events.push(event_update_room);

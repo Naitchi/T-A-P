@@ -236,7 +236,9 @@ fn labels_of(options: &[SelectOption]) -> Vec<String> {
 fn team_lines(team: &[EntityState]) -> Vec<String> {
     team.iter()
         .map(|entity| {
-            format!("{}: hp: {}/{}", entity.name, entity.hp, entity.hp_max)
+            let hp = entity.stats.get("hp").copied().unwrap_or(0);
+            let hp_max = entity.stats.get("hp_max").copied().unwrap_or(0);
+            format!("{}: hp: {}/{}", entity.name, hp, hp_max)
         })
         .collect()
 }

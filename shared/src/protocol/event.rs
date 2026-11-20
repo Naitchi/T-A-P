@@ -1,9 +1,8 @@
 use crate::entity_state::EntityState;
-use crate::protocol::ItemView;
 
 use super::super::struct_fight::Fight;
 use super::{InventoryView, QuestsView, Room};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
@@ -143,15 +142,21 @@ impl ServerEvent {
                 ("state", json) => Some(ServerEvent::UpdatePlayerState(
                     serde_json::from_str(json).ok()?,
                 )),
-                ("room", json) => Some(ServerEvent::UpdateRoom(serde_json::from_str(json).ok()?)),
-                ("quests", json) => {
-                    Some(ServerEvent::UpdateQuests(serde_json::from_str(json).ok()?))
+                ("room", json) => Some(ServerEvent::UpdateRoom(
+                    serde_json::from_str(json).ok()?,
+                )),
+                ("fight", json) => Some(ServerEvent::UpdateFight(
+                    serde_json::from_str(json).ok()?,
+                )),
+                ("quests", json) => Some(ServerEvent::UpdateQuests(
+                    serde_json::from_str(json).ok()?,
+                )),
+                ("inventory", json) => {
+                    Some(ServerEvent::UpdateInventory(UpdateInventory {
+                        player_name: String::new(),
+                        inventory_view: serde_json::from_str(json).ok()?,
+                    }))
                 }
-                ("inventory", json) => Some(ServerEvent::UpdateInventory(UpdateInventory {
-                    player_name: String::new(),
-                    inventory_view: serde_json::from_str(json).ok()?,
-                })),
-                ("fight", json) => Some(ServerEvent::UpdateFight(serde_json::from_str(json).ok()?)),
                 _ => None,
             };
         }
@@ -277,6 +282,11 @@ impl ServerEvent {
                 "EVT UPDATE state={}",
                 serde_json::to_string(event)?
             )),
+            ServerEvent::EndFight(event) => {
+                Ok(format!("EVT FIGHT END {}", serde_json::to_string(event)?))
+            } // ServerEvent::Disconnected(event) => {
+              //     let players_name = self.
+              // }
         }
     }
 }

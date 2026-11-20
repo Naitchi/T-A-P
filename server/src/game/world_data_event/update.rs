@@ -39,12 +39,12 @@ impl WorldData {
         .ok_or(ProtocolError::internal("Error location not found"))?;
         let room_name = location.name.clone();
         let lst_player = self.get_room_players(&room_name);
-        let mut lst_npcs: Vec<String> = Vec::new();
-        for spawn_config in location.spawns.iter() {
-            for _ in 0..spawn_config.count {
-                lst_npcs.push(spawn_config.npc_type.clone());
-            }
-        }
+        let npcs_id = self
+        .location_state
+        .get(room_id)
+        .ok_or(ProtocolError::internal("Error location not found"))?
+        .npcs_id
+        .clone();
         let mut items_view = Vec::new();
         for i in location.items.clone() {
             let item_id = self
@@ -64,7 +64,7 @@ impl WorldData {
             players_coord.push((name.clone(), coord));
         }
         let mut pnj_states: Vec<EntityState> = Vec::new();
-        for id in location.npcs_id.clone() {
+        for id in npcs_id {
             let npc_entity = self.pnj_state.get(&id)
             .ok_or(ProtocolError::internal("Error npc not found"))?;
             let state = npc_entity.get_state();
@@ -79,9 +79,8 @@ impl WorldData {
             description: location.description.clone(),
             exits: location.exits.clone(),
             players_coord,
-            pnj_coord,
             items: items_view,
-            npcs: lst_npcs,
+            npcs: pnj_states,
             walls,
             players_in_fight
         };

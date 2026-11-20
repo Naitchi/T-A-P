@@ -48,6 +48,7 @@ impl WorldData {
                 let players = self.get_player_in_fight(&event.id)?;
                 Ok(players)
             }
+            ServerEvent::EndFight(event) => Ok(vec![event.player_name]),
             ServerEvent::UpdatePlayerState(event) => Ok(vec![event.name.clone()]),
         }?;
         Ok((format!("{}\n", message), recipients))

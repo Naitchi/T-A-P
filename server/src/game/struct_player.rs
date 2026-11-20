@@ -1,6 +1,8 @@
-use std::{collections::HashMap, time::Instant};
+use std::collections::HashMap;
 
-use crate::game::struct_item::{reverse_stats_mod, BodyPart, EquipementItem, ItemType};
+use crate::game::struct_item::{
+    reverse_stats_mod, BodyPart, EquipementItem, ItemType,
+};
 use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::protocol::ProtocolError;
 use shared::{characters_enum::Characters, entity_state::EntityState};
@@ -11,12 +13,12 @@ use super::struct_world_config::Inventory;
 
 #[derive(Debug, Clone)]
 pub struct Entity {
-    id: String,
+    id: Uuid,
     name: String,
     is_npc: bool,
     inventory: Inventory,
     location: String,
-    location_key: String,
+    location_id: String,
     coord: (f32, f32),
     in_fight: bool,
 
@@ -31,7 +33,7 @@ pub struct Entity {
 }
 
 impl Entity {
-    pub fn nouvelle(
+    pub fn create(
         name: String,
         id: String,
         coord: (f32, f32),
@@ -63,14 +65,13 @@ impl Entity {
         stats.insert("speed".to_string(), 10);
         stats.insert("attack".to_string(), 10);
         stats.insert("defense".to_string(), 10);
-        let id = Uuid::new_v4().to_string();
         Entity {
-            id: id,
+            id: Uuid::new_v4(),
             name,
             is_npc,
             inventory: Inventory::new(10),
             location: spawn_name,
-            location_key,
+            location_id,
             coord,
             in_fight: false,
             dialogues: vec![],
@@ -84,8 +85,8 @@ impl Entity {
         }
     }
 
-    pub fn get_id(self) -> String {
-        self.id.clone()
+    pub fn get_id(&self) -> Uuid {
+        self.id
     }
 
     pub fn is_npc(&self) -> bool {
@@ -98,7 +99,10 @@ impl Entity {
         }
     }
 
-    pub fn apply_mod_stats(&mut self, mods: &HashMap<String, i32>) -> Result<(), ProtocolError> {
+    pub fn apply_mod_stats(
+        &mut self,
+        mods: &HashMap<String, i32>,
+    ) -> Result<(), ProtocolError> {
         for (key_mod, val_mod) in mods.iter() {
             if let Some(value) = self.stats.get_mut(key_mod) {
                 *value += val_mod;
@@ -111,11 +115,9 @@ impl Entity {
     }
 
     pub fn check_hp(&mut self) -> Result<(), ProtocolError> {
-        let hp_max = self
-            .stats
-            .get("hp_max")
-            .cloned()
-            .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?;
+        let hp_max = self.stats.get("hp_max").cloned().ok_or(
+            ProtocolError::internal("Error entity without hp_max stat"),
+        )?;
         if let Some(value) = self.stats.get_mut("hp") {
             if *value < 0 {
                 *value = 1;
@@ -132,7 +134,10 @@ impl Entity {
         stats
     }
 
-    pub fn equipement_remove(&mut self, part: BodyPart) -> Result<(), ProtocolError> {
+    pub fn equipement_remove(
+        &mut self,
+        part: BodyPart,
+    ) -> Result<(), ProtocolError> {
         let part = match part {
             BodyPart::Weapon => "Weapon",
             BodyPart::Head => "Head",
@@ -168,7 +173,11 @@ impl Entity {
 
         Ok(())
     }
-    pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
+
+    pub fn add_quest(
+        &mut self,
+        quest: Quest,
+    ) -> Result<String, ProtocolError> {
         if self.active_quests.contains_key(&quest.id) {
             return Err(ProtocolError::NoQuestAvailable);
         }
@@ -203,7 +212,11 @@ impl Entity {
         self.in_fight = in_fight
     }
 
-    pub fn respawn(&mut self, location_name: &str, location_id: &str) -> Result<(), ProtocolError> {
+    pub fn respawn(
+        &mut self,
+        location_name: &str,
+        location_id: &str,
+    ) -> Result<(), ProtocolError> {
         let max_hp = self
             .stats
             .get("hp_max")
@@ -219,8 +232,8 @@ impl Entity {
         self.name.clone()
     }
 
-    pub fn get_location_key(&self) -> String {
-        self.location_key.clone()
+    pub fn get_location_id(&self) -> String {
+        self.location_id.clone()
     }
 
     pub fn get_location(&self) -> String {
@@ -229,7 +242,7 @@ impl Entity {
 
     pub fn set_location(&mut self, location_name: &str, location_id: &str) {
         self.location = location_name.to_string();
-        self.location_key = location_id.to_string()
+        self.location_id = location_id.to_string()
     }
 
     pub fn add_dialogue(&mut self, new_dialogue: String) {
@@ -248,7 +261,10 @@ impl Entity {
         self.inventory.add_item(item);
     }
 
-    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
+    pub fn drop_inventory(
+        &mut self,
+        item_id: String,
+    ) -> Result<Item, ProtocolError> {
         let item = self.inventory.get_item(item_id.clone())?;
         if let ItemType::Equipement(equipement) = item.item_type.clone() {
             if equipement.equiped {
@@ -278,6 +294,17 @@ impl Entity {
         dialogue
     }
 
+    pub fn modif_hp(&mut self, amount: i32) -> bool {
+        let hp_max = self.stats.get("hp_max").copied().unwrap_or(0);
+        if let Some(hp) = self.stats.get_mut("hp") {
+            if *hp + amount <= hp_max {
+                *hp += amount;
+                return *hp <= 0;
+            }
+        }
+        false
+    }
+
     pub fn get_hp(&self) -> Result<&i32, ProtocolError> {
         Ok(self
             .stats
@@ -286,10 +313,9 @@ impl Entity {
     }
 
     pub fn get_hp_max(&self) -> Result<&i32, ProtocolError> {
-        Ok(self
-            .stats
-            .get("hp_max")
-            .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?)
+        Ok(self.stats.get("hp_max").ok_or(ProtocolError::internal(
+            "Error entity without hp_max stat",
+        ))?)
     }
 
     pub fn get_inventory(&self) -> &Inventory {
@@ -320,7 +346,7 @@ impl Entity {
     pub fn get_state(&self) -> EntityState {
         EntityState {
             name: self.name.clone(),
-            id: self.id.clone(),
+            id: self.id.to_string(),
             coord: self.coord,
             stats: self.get_stats(),
             location: self.location.clone(),

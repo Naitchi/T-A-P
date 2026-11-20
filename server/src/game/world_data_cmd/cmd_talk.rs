@@ -18,7 +18,7 @@ impl WorldData {
         let Some(pnj_entity) = self.pnj_state.get_mut(&pnj_id) else {
             return Err(ProtocolError::NpcNotFound);
         };
-        if pnj_entity.get_location_key() != entity_player.get_location_key() {
+        if pnj_entity.get_location_id() != entity_player.get_location_id() {
             return Err(ProtocolError::NpcNotFound);
         }
         Ok((
