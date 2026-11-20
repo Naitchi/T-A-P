@@ -31,7 +31,7 @@ impl Spawn {
 }
 
 impl Location {
-    fn new(lc: LocationConfig, items_id: Vec<String>) -> Location {
+    pub fn new(lc: &LocationConfig, items_id: Vec<String>) -> Location {
         let mut spawns: Vec<Spawn> = Vec::new();
         for s in lc.spawns {
             spawns.push(Spawn::new(s));

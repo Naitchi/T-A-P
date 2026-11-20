@@ -16,14 +16,10 @@ impl WorldData {
             return Err(ProtocolError::NameInUse);
         }
         let spawn_coord: (f32, f32) = (1.0, 4.0);
-        let spawn_name: String = self
-            .world_config
-            .world
-            .locations
-            .get("start")
-            .unwrap()
-            .name
-            .clone();
+        let (id, loc) = self.locations_state
+        .iter()
+        .find(|(_, loc)| loc.name == "entrance")
+        .ok_or(ProtocolError::internal("Location start not found"))?;
         let player_name: String = command.parameters[0].clone();
         let to_add: Entity = Entity::nouvelle(
             player_name.clone(),
@@ -31,12 +27,12 @@ impl WorldData {
             spawn_coord,
             true,
             100,
-            spawn_name,
-            "start".to_string(),
+            loc.name.clone(),
+            id.clone(),
             true
         );
         self.add_player(to_add);
-        let evt_update_room = self.update_room("start")?;
+        let evt_update_room = self.update_room(id.as_ref())?;
         let mut events = Vec::new();
         events.push(evt_update_room);
         Ok((CommandValue::ConnectValue, Some(events)))

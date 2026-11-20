@@ -28,7 +28,7 @@ pub struct WorldData {
 }
 
 impl WorldData {
-    pub fn new(world_config: WorldConfig) -> WorldData {
+    pub fn new(world_config: WorldConfig) -> Result<WorldData, ProtocolError> {
         let players_state = HashMap::new();
         let mut pnj_state = HashMap::new();
         let dict_cmd_result = WorldData::init_dict_cmd_result();
@@ -73,8 +73,9 @@ impl WorldData {
         for (_, v) in world_config.items.iter() {
             items.insert(v.id.clone(), v.clone());
         }
+        let locations_state = WorldData::init_locations_state(&world_config)?;
 
-        WorldData {
+        let result = WorldData {
             world_config: world_config,
             players_state: players_state,
             pnj_state: pnj_state,
@@ -84,27 +85,33 @@ impl WorldData {
             items: items,
             dict_items_id_key: dict_items_id_key,
             fights_state: HashMap::new(),
-        }
+            locations_state: locations_state,
+        };
+        Ok(result)
     }
 
-    fn init_locations_state(w_config: WorldConfig) -> HashMap<String, Location> {
+    fn init_locations_state(w_config: &WorldConfig) -> Result<HashMap<String, Location>, ProtocolError> {
         let mut locations:HashMap<String, Location> = HashMap::new();
-        for (_, lc) in w_config.world.locations {
-
+        for (_, lc) in &w_config.world.locations {
+            let item_keys = lc.items.clone();
+            let ids = Self::get_items_id(&w_config, item_keys)?;
+            let loc = Location::new(&lc, ids);
+            locations.insert(lc.id.clone(), loc);
         }
+        Ok(locations)
     }
 
-    fn get_items_id(&self, item_keys: String) -> Vec<String> {
+    fn get_items_id(world_config: &WorldConfig, item_keys: Vec<String>) -> Result<Vec<String>, ProtocolError> {
         let mut ids: Vec<String> = Vec::new();
-        for k in item_keys {
-            let id: String = self
-            .world_config
+        for k in item_keys.clone() {
+            let (id, item) = world_config
             .items
             .iter()
             .find(|(key, item)| key == k)
-            .ok_or(err);
-            ids.push(value);
+            .ok_or(ProtocolError::internal("Error item not found"))?;
+            ids.push(id.clone());
         }
+        Ok(ids)
     }
 
     fn init_dict_cmd_result() -> HashMap<CommandType, FnCmdResult> {
