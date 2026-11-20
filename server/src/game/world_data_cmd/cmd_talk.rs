@@ -21,12 +21,12 @@ impl WorldData {
         if pnj_entity.get_location_key() != entity_player.get_location_key() {
             return Err(ProtocolError::NpcNotFound);
         }
-        return Ok((
+        Ok((
             CommandValue::TalkValue(
                 pnj_entity.get_name(),
                 pnj_behaviour(pnj_entity, entity_player),
             ),
             None,
-        ));
+        ))
     }
 }

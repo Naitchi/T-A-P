@@ -1,10 +1,18 @@
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 
+use shared::protocol::ProtocolError;
+
 use crate::protocol::struct_commands::{Command, CommandType};
 
 pub struct ClientConnections {
     connections: HashMap<String, Sender<String>>,
+}
+
+impl Default for ClientConnections {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ClientConnections {
@@ -18,8 +26,14 @@ impl ClientConnections {
         self.connections.insert(username, sender);
     }
 
-    pub fn remove(&mut self, username: String) {
-        self.connections.remove(&username);
+    pub fn remove(&mut self, username: String) -> Option<Sender<String>> {
+        let sender = self.connections.remove(&username);
+        sender
+    }
+
+    pub fn get_sender(&self, username: String) -> Result<Sender<String>, ProtocolError> {
+        let tx = self.connections.get(&username).ok_or(ProtocolError::internal("User unknown\n"))?;
+        Ok(tx.clone())
     }
 
     pub fn send_event_result(
@@ -38,43 +52,35 @@ impl ClientConnections {
     pub fn handle_connect_quit(
         &mut self,
         mut command: Command,
-        is_connect: &mut bool,
         tx: Sender<String>,
         username: &mut String,
-        quit: &mut bool,
     ) -> Result<(), String> {
-        let result = match command.command_type {
+        match command.command_type {
             CommandType::Connect => {
-                self.connect(is_connect, &mut command, tx);
+                self.connect(&mut command, tx);
                 *username = command.username.clone();
             }
-            CommandType::Quit => self.quit(is_connect, command, quit),
+            CommandType::Quit => self.quit(command),
             _ => {
                 return Err("Error command type for handle command connection"
                     .to_string())
             }
         };
-        return Ok(result);
+        Ok(())
     }
 
     pub fn connect(
         &mut self,
-        is_connect: &mut bool,
         command: &mut Command,
         tx: Sender<String>,
     ) {
         self.add(command.username.clone(), tx.clone());
-        *is_connect = true;
     }
 
     pub fn quit(
         &mut self,
-        is_connect: &mut bool,
         command: Command,
-        quit: &mut bool,
     ) {
         self.remove(command.username.clone());
-        *is_connect = false;
-        *quit = true;
     }
 }

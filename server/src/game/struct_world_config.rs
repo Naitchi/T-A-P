@@ -1,7 +1,13 @@
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use shared::protocol::ProtocolError;
 use std::collections::HashMap;
 use uuid::Uuid;
+
+use super::struct_item::Item;
+
+pub fn generate_uuid() -> String {
+    Uuid::new_v4().to_string()
+}
 
 #[derive(Debug, Deserialize)]
 pub struct WorldDefinition {
@@ -22,7 +28,7 @@ pub struct LocationConfig {
     pub description: String,
     pub exits: HashMap<String, String>,
     pub seed: Vec<String>,
-    pub items: Vec<String>, // item_key
+    pub items: Vec<String>, // item_id
     pub spawns: Vec<SpawnConfig>,
 }
 
@@ -72,133 +78,6 @@ pub struct WorldConfig {
     pub quests: HashMap<String, Quest>,
 }
 
-// =========================================================================
-// 1. LES TRAITS (Pour le polymorphisme)
-// =========================================================================
-
-pub trait CloneBox {
-    fn clone_box(&self) -> Box<dyn ItemBehavior + Send + Sync>;
-}
-
-// Implémentation automatique du clonage de la Box pour tout type éligible
-impl<T> CloneBox for T
-where
-    T: 'static + ItemBehavior + Clone + Send + Sync,
-{
-    fn clone_box(&self) -> Box<dyn ItemBehavior + Send + Sync> {
-        Box::new(self.clone())
-    }
-}
-
-// On ajoute "+ CloneBox" ici pour lier les deux traits
-#[typetag::serde(tag = "ItemBehavior")]
-pub trait ItemBehavior: std::fmt::Debug + CloneBox + Send + Sync {
-    fn appl_effect(&self);
-    fn get_details_view(&self) -> serde_json::Value;
-}
-
-// =========================================================================
-// 2. LA STRUCTURE PRINCIPALE ITEM (Sans génériques et sans Enum)
-// =========================================================================
-
-// On retire "Serialize" et "Clone" du derive automatique car le Box l'empêche
-fn generate_uuid() -> String {
-    Uuid::new_v4().to_string()
-}
-#[derive(Debug, Deserialize)]
-pub struct Item {
-    #[serde(default = "generate_uuid")]
-    pub id: String,
-    pub name: String,
-    pub description: String,
-    pub cost: i32,
-    pub behavior: Option<Box<dyn ItemBehavior + Send + Sync>>,
-}
-
-// On implémente Clone manuellement en utilisant notre sous-trait CloneBox
-impl Clone for Item {
-    fn clone(&self) -> Self {
-        let behavior = match &self.behavior {
-            Some(b) => Some(b.clone_box()),
-            None => None,
-        };
-        Item {
-            id: self.id.clone(),
-            name: self.name.clone(),
-            description: self.description.clone(),
-            cost: self.cost,
-            behavior: behavior,
-        }
-    }
-}
-
-// On implémente Serialize manuellement pour le serveur (si besoin)
-impl Serialize for Item {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        // Si le serveur a besoin de sérialiser un Item entier, on utilise sa structure de View
-        // ou on délègue. Si le serveur n'en a pas besoin, vous pouvez même supprimer cette implémentation.
-        // let view = self.behavior.get_details_view();
-        // let view = self.behavior
-        // .as_ref()
-        // .map(|b| b.get_details_view())
-        // .unwrap_or(serde_json::Value::Null);
-        let view = match &self.behavior {
-            Some(b) => b.get_details_view(),
-            None => serde_json::Value::Null, // Ou serde_json::json!({})
-        };
-        view.serialize(serializer)
-    }
-}
-
-// =========================================================================
-// 3. VOS DIFFERENTS TYPES D'ITEMS (Structures concrètes)
-// =========================================================================
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct EquipementItem {
-    pub stat_mod: HashMap<String, i32>,
-}
-
-#[typetag::serde(name = "equipement")]
-impl ItemBehavior for EquipementItem {
-    fn appl_effect(&self) {
-        // Logic d'équipement
-    }
-
-    fn get_details_view(&self) -> serde_json::Value {
-        serde_json::json!({
-            "stat_mod": self.stat_mod
-        })
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct ConsumableItem {
-    pub stat_mod: HashMap<String, i32>,
-}
-
-#[typetag::serde(name = "consumable")]
-impl ItemBehavior for ConsumableItem {
-    fn appl_effect(&self) {
-        // Logic d'utilisation de potion
-    }
-
-    fn get_details_view(&self) -> serde_json::Value {
-        serde_json::json!({
-            "stat_mod": self.stat_mod
-        })
-    }
-}
-
-// NOTE : L'enum ItemType a été supprimé car il est remplacé par Box<dyn ItemBehavior>
-
-// =========================================================================
-// 4. L'INVENTAIRE (Reste simple, propre, sans aucun <T>)
-// =========================================================================
-
 #[derive(Debug, Clone)] // On peut dériver Clone car Item implémente désormais Clone !
 pub struct Inventory {
     pub size: u32,
@@ -213,8 +92,32 @@ impl Inventory {
         }
     }
 
+    pub fn check_in(&self, item_id: String) -> bool {
+        let items_id: Vec<String> = self.items.iter().map(|i| i.id.clone()).collect();
+        if items_id.contains(&item_id) {
+            return true;
+        }
+        return false;
+    }
+
     pub fn add_item(&mut self, item: Item) {
         self.items.push(item);
+    }
+
+    pub fn get_item(&self, item_id: String) -> Result<&Item, ProtocolError> {
+        let item = self.items.iter().find(|i| i.id == item_id);
+        if item.is_none() {
+            return Err(ProtocolError::ItemNotInInventory);
+        }
+        Ok(item.unwrap())
+    }
+
+    pub fn get_mut_item(&mut self, item_id: String) -> Result<&mut Item, ProtocolError> {
+        let item = self.items.iter_mut().find(|i| i.id == item_id);
+        if item.is_none() {
+            return Err(ProtocolError::ItemNotInInventory);
+        }
+        Ok(item.unwrap())
     }
 
     pub fn remove_item(&mut self, item_id: String) -> Result<Item, ProtocolError> {

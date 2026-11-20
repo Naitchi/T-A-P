@@ -48,7 +48,7 @@ impl WorldData {
                 let players = self.get_player_in_fight(&event.id)?;
                 Ok(players)
             }
-            ServerEvent::EndFight(event) => Ok(vec![event.player_name]),
+            ServerEvent::UpdatePlayerState(event) => Ok(vec![event.name.clone()]),
         }?;
         Ok((format!("{}\n", message), recipients))
     }
@@ -60,10 +60,8 @@ impl WorldData {
         let mut to_lst_player = self.get_room_players(&event.to_room);
         let idx_player = to_lst_player
             .iter()
-            .position(|p| p.to_string() == event.player_name)
-            .ok_or(ProtocolError::internal(
-                "Err player are not in next room",
-            ))?;
+            .position(|p| *p == event.player_name)
+            .ok_or(ProtocolError::internal("Err player are not in next room"))?;
         to_lst_player.remove(idx_player);
         Ok(to_lst_player)
     }
@@ -95,7 +93,7 @@ impl WorldData {
             .members;
         let mut recipients = Vec::new();
         for player in lst_players {
-            if player.to_string() == event.player_name {
+            if *player == event.player_name {
                 continue;
             }
             recipients.push(player.to_string());
@@ -114,7 +112,7 @@ impl WorldData {
             .members;
         let mut recipients = Vec::new();
         for player in lst_players {
-            if player.to_string() == event.player_name {
+            if *player == event.player_name {
                 continue;
             }
             recipients.push(player.to_string());

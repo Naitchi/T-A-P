@@ -12,10 +12,10 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 0 {
+        if !command.parameters.is_empty() {
             return Err(ProtocolError::InvalidArguments);
         }
-        if command.username == "" {
+        if command.username.is_empty() {
             return Err(ProtocolError::internal("Error username unknown.\n"));
         }
         let entity_player = self.players_state.get(&command.username).unwrap();
@@ -39,17 +39,20 @@ impl WorldData {
                 .find(|(_, loc)| loc.name == room_name)
                 .map(|(key, _)| key.clone())
                 .ok_or(ProtocolError::internal("Room not found"))?;
-            let location = self
-            .location_state
-            .get(&id_room)
-            .ok_or(ProtocolError::internal("Error location not found"))?;
 
-            let mut lst_npcs: Vec<EntityState> = Vec::new();
-            for npc_id in location.npcs_id.clone() {
-                let npc_entity = self.pnj_state.get(&npc_id)
-                .ok_or(ProtocolError::internal("Error npc not found"))?;
-                let npc_state = npc_entity.get_state();
-                lst_npcs.push(npc_state);
+            let location = self
+                .world_config
+                .world
+                .locations
+                .values()
+                .find(|location| location.name == room_name)
+                .unwrap();
+
+            let mut lst_npcs: Vec<String> = Vec::new();
+            for spawn_config in location.spawns.iter() {
+                for _ in 0..spawn_config.count {
+                    lst_npcs.push(spawn_config.npc_type.clone());
+                }
             }
             let exits: HashMap<String, String> = location
                 .exits
@@ -68,9 +71,16 @@ impl WorldData {
                 .collect();
             let mut items_view = Vec::new();
             for i in location.items.clone() {
+                let item_id = self
+                .world_config
+                .items.get(&i)
+                .ok_or(ProtocolError::internal(
+                    &format!("Error item not found by key {}\n", i),
+                ))?
+                .id.clone();
                 let item =
-                    self.items.get(&i).ok_or(ProtocolError::internal(
-                        &format!("Err item not found by key {}\n", i),
+                    self.items.get(&item_id).ok_or(ProtocolError::internal(
+                        &format!("Err item not found by id {}\n", item_id),
                     ))?;
                 items_view.push(item.get_view());
             }
@@ -87,16 +97,16 @@ impl WorldData {
                 name: room_name,
                 description: location.description.clone(),
                 exits,
-                players_coord: players_coord,
+                players_coord,
+                pnj_coord,
                 items: items_view,
                 npcs: lst_npcs,
-                walls: walls,
+                walls,
                 players_in_fight: players_fight
             };
-            return Ok((CommandValue::LookValue(room), None));
-        }
-        else {
-            return Err(ProtocolError::internal("Error location not found"));
+            Ok((CommandValue::LookValue(room), None))
+        } else {
+            Err(ProtocolError::internal("Error location not found"))
         }
     }
 }

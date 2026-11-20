@@ -32,7 +32,7 @@ impl FightPrivate {
     pub fn new_fight(room: String) -> FightPrivate {
         FightPrivate {
             id: Uuid::new_v4(),
-            room: room,
+            room,
             turn_nb: 1,
             status: Status::WAITING4START,
             red: Vec::new(),
@@ -98,7 +98,7 @@ impl FightPrivate {
         team: Team,
     ) -> Result<(), ProtocolError> {
         println!("{:#?}", self);
-        if self.team_of(&player_name).is_none()
+        if self.team_of(player_name).is_none()
             && self.status == Status::WAITING4START
         {
             match team {
@@ -112,11 +112,11 @@ impl FightPrivate {
 
     pub fn team_of(&self, name: &String) -> Option<Team> {
         if self.blue.contains(name) {
-            return Some(Team::Blue);
+            Some(Team::Blue)
         } else if self.red.contains(name) {
-            return Some(Team::Red);
+            Some(Team::Red)
         } else {
-            return None;
+            None
         }
     }
 
@@ -132,7 +132,7 @@ impl FightPrivate {
     }
 
     pub fn switch_ready(&mut self, name: &String) {
-        if self.ready.contains(&name) {
+        if self.ready.contains(name) {
             self.ready.retain(|n| n != name);
         } else {
             self.ready.push(name.clone());
@@ -181,14 +181,14 @@ impl FightPrivate {
     }
 
     pub fn current_player(&self) -> Option<&String> {
-        if self.turn_order.len() > 0 {
+        if !self.turn_order.is_empty() {
             return Some(&self.turn_order[self.player_turn]);
         }
-        return None;
+        None
     }
 
     pub fn is_turn_of(&self, name: &String) -> bool {
-        return self.current_player() == Some(name);
+        self.current_player() == Some(name)
     }
 
     pub fn is_npc_turn(&self, world: &WorldData) -> bool {
@@ -206,7 +206,7 @@ impl FightPrivate {
     }
 
     pub fn set_next_player_turn(&mut self) {
-        if self.turn_order.len() != 0 {
+        if !self.turn_order.is_empty() {
             self.player_turn = (self.player_turn + 1) % self.turn_order.len()
         }
         if self.player_turn == 0 {
@@ -215,8 +215,8 @@ impl FightPrivate {
     }
 
     pub fn remove_from_turn_order(&mut self, player_name: &String) {
-        if self.turn_order.contains(&player_name) {
-            if self.current_player() == Some(&player_name)
+        if self.turn_order.contains(player_name) {
+            if self.current_player() == Some(player_name)
                 && self.turn_order.len() - 1 == self.player_turn
             {
                 self.set_next_player_turn();
@@ -233,7 +233,7 @@ impl FightPrivate {
     }
 
     pub fn leave_fight(&mut self, player_name: &String) {
-        self.remove_from_turn_order(&player_name);
+        self.remove_from_turn_order(player_name);
         self.ready.retain(|name| name != player_name);
         self.red.retain(|name| name != player_name);
         self.blue.retain(|name| name != player_name);

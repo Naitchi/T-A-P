@@ -1,6 +1,9 @@
+use crate::entity_state::EntityState;
+use crate::protocol::ItemView;
+
 use super::super::struct_fight::Fight;
 use super::{InventoryView, QuestsView, Room};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
@@ -74,12 +77,6 @@ pub struct UpdateInventory {
     pub inventory_view: InventoryView,
 }
 
-// #[derive(Debug, Serialize)]
-// pub struct PlayerQuit {
-//     pub players: Vec<String>,
-//     pub
-// }
-
 #[derive(Debug, Serialize)]
 pub enum ServerEvent {
     RoomEnter(PlayerMoveRoom),
@@ -97,7 +94,7 @@ pub enum ServerEvent {
     UpdateFight(Fight),
     EndFight(FightResult),
     UpdateQuests(QuestsView),
-    // Disconnected(PlayerQuit)
+    UpdatePlayerState(EntityState),
 }
 
 impl ServerEvent {
@@ -143,21 +140,18 @@ impl ServerEvent {
     pub fn from_response(line: &str) -> Option<ServerEvent> {
         if let Some(rest) = line.strip_prefix("EVT UPDATE ") {
             return match rest.split_once("=")? {
-                ("room", json) => Some(ServerEvent::UpdateRoom(
+                ("state", json) => Some(ServerEvent::UpdatePlayerState(
                     serde_json::from_str(json).ok()?,
                 )),
-                ("fight", json) => Some(ServerEvent::UpdateFight(
-                    serde_json::from_str(json).ok()?,
-                )),
-                ("quests", json) => Some(ServerEvent::UpdateQuests(
-                    serde_json::from_str(json).ok()?,
-                )),
-                ("inventory", json) => {
-                    Some(ServerEvent::UpdateInventory(UpdateInventory {
-                        player_name: String::new(),
-                        inventory_view: serde_json::from_str(json).ok()?,
-                    }))
+                ("room", json) => Some(ServerEvent::UpdateRoom(serde_json::from_str(json).ok()?)),
+                ("quests", json) => {
+                    Some(ServerEvent::UpdateQuests(serde_json::from_str(json).ok()?))
                 }
+                ("inventory", json) => Some(ServerEvent::UpdateInventory(UpdateInventory {
+                    player_name: String::new(),
+                    inventory_view: serde_json::from_str(json).ok()?,
+                })),
+                ("fight", json) => Some(ServerEvent::UpdateFight(serde_json::from_str(json).ok()?)),
                 _ => None,
             };
         }
@@ -279,11 +273,10 @@ impl ServerEvent {
                 "EVT UPDATE fight={}",
                 serde_json::to_string(event)?
             )),
-            ServerEvent::EndFight(event) => {
-                Ok(format!("EVT FIGHT END {}", serde_json::to_string(event)?))
-            } // ServerEvent::Disconnected(event) => {
-              //     let players_name = self.
-              // }
+            ServerEvent::UpdatePlayerState(event) => Ok(format!(
+                "EVT UPDATE state={}",
+                serde_json::to_string(event)?
+            )),
         }
     }
 }

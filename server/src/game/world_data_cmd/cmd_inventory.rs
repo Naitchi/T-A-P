@@ -7,7 +7,7 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 0 {
+        if !command.parameters.is_empty() {
             return Err(ProtocolError::InvalidArguments);
         }
         let Some(player) = self.players_state.get(&command.username.clone())
@@ -18,9 +18,9 @@ impl WorldData {
             );
             return Err(ProtocolError::InternalError(txt));
         };
-        return Ok((
+        Ok((
             CommandValue::InventoryValue(player.get_inventory().get_view()),
             None,
-        ));
+        ))
     }
 }

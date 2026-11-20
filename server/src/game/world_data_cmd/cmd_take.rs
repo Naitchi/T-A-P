@@ -1,11 +1,9 @@
 use super::super::struct_player::Entity;
 use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
-use crate::protocol::struct_commands::Command;
+use crate::{game::struct_item::ItemType, protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
-// TODO cmd => TAKE <item_id>
-// move struct item from room to inventory
 impl WorldData {
     pub fn cmd_take(
         &mut self,
@@ -23,29 +21,29 @@ impl WorldData {
             .get_mut(&player.get_location_key())
             .unwrap();
 
+        let item_key = self
+            .dict_items_id_key
+            .get(&item_id)
+            .ok_or(ProtocolError::internal(
+                "Error item not found in dict_item_id_key",
+            ))?;
         let item_idx_room = room
             .items
             .iter()
-            .position(|i| {
-                // 1. On va chercher l'objet complet dans le dictionnaire global grâce à sa clé 'i' (ex: "ale")
-                match self.items.get(i) {
-                    // 2. Si l'objet existe, on compare son UUID généré avec celui recherché
-                    Some(item) => item.id == item_id,
-                    // 3. Si la clé dans la pièce n'existe pas dans la base globale, ce n'est pas le bon objet
-                    None => false,
-                }
-            })
+            .position(|i| i == item_key)
             .ok_or(ProtocolError::ItemNotFound)?;
-        room.items.remove(item_idx_room);
-
         let item = self
-            .dict_items_by_id
+            .items
             .get(&item_id)
-            .ok_or(ProtocolError::internal(&format!(
-                "Err item not found with id: {}\n",
-                item_id
-            )))?;
-        player.add_inventory(item.clone());
+            .ok_or(ProtocolError::internal("Error item not found "))?;
+        let item_to_add = if let ItemType::Special(_) = item.item_type {
+            &item.copy()
+        } else {
+            room.items.remove(item_idx_room);
+            item
+        };
+        player.add_inventory(item_to_add.clone());
+        self.items.insert(item_to_add.id.clone(), item.clone());
         let mut events = Vec::new();
         let room_id = player.get_location_key().to_owned();
         let player_name = player.get_name();
@@ -53,6 +51,6 @@ impl WorldData {
         events.push(event_update_room);
         let event_update_inventory = self.update_inventory(&player_name)?;
         events.push(event_update_inventory);
-        return Ok((CommandValue::TakeValue(item_id.to_string()), Some(events)));
+        Ok((CommandValue::TakeValue(item_id.to_string()), Some(events)))
     }
 }

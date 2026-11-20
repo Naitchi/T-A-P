@@ -1,15 +1,13 @@
 // TODO bon a revoir elle est pas trop solide mais elle va faire le taff pour l'instant
 
 pub fn parse_res(res: &str) -> Result<String, (String, String)> {
-    if res.starts_with("OK ") {
-        let data = &res[3..];
+    if let Some(data) = res.strip_prefix("OK ") {
         Ok(data.to_string())
     } else if res.starts_with("ERR ") {
         let err_code = &res[4..7];
         let error = &res[8..];
         Err((err_code.to_string(), error.to_string()))
-    } else if res.starts_with("EVT ") {
-        let data = &res[4..];
+    } else if let Some(data) = res.strip_prefix("EVT ") {
         Ok(data.to_string())
     } else {
         Err((

@@ -1,7 +1,4 @@
 use std::{fs::File, io::BufReader};
-
-use shared::protocol::ProtocolError;
-
 use super::struct_world_config::WorldConfig;
 
 pub fn load_world_config() -> Result <WorldConfig, ProtocolError> {
@@ -29,4 +26,8 @@ pub fn load_world_config() -> Result <WorldConfig, ProtocolError> {
         }
     }
 
+
+    let config: WorldConfig = yaml_serde::from_reader(reader)?;
+
+    Ok(config)
 }

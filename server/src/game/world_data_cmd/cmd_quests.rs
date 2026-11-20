@@ -7,7 +7,7 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 0 {
+        if !command.parameters.is_empty() {
             return Err(ProtocolError::InvalidArguments);
         }
         let player_quests = self

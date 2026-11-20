@@ -24,13 +24,14 @@ impl WorldData {
         } else {
             "healthy"
         };
+        let p_state = player.get_state();
+        let events = vec![ServerEvent::UpdatePlayerState(p_state)];
         Ok((
             CommandValue::StatusValue(StatusResult {
-                hp: player.get_hp(),
-                max_hp: player.get_hp_max(),
+                stats: player.get_stats(),
                 status: status.to_string(),
             }),
-            None,
+            Some(events),
         ))
     }
 }
