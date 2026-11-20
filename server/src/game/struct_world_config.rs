@@ -28,7 +28,7 @@ pub struct LocationConfig {
     pub description: String,
     pub exits: HashMap<String, String>,
     pub seed: Vec<String>,
-    pub items: Vec<String>, // item_id
+    pub items: Vec<String>,
     pub spawns: Vec<SpawnConfig>,
 }
 

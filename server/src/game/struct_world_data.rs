@@ -4,6 +4,7 @@ use super::struct_world_config::{Quest, WorldConfig};
 use super::struct_item::Item;
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
+use crate::game::struct_location::Location;
 use crate::protocol::struct_commands::{Command, CommandType};
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
@@ -24,6 +25,7 @@ pub struct WorldData {
     pub items: HashMap<String, Item>, // k: item.name, v: item
     pub dict_items_id_key: HashMap<String, String>, // k: item.id, v: item key
     pub fights_state: HashMap<String, FightPrivate>, //k: fight.id
+    pub locations_state: HashMap<String, Location>, //k: location_id v: location
 }
 
 impl WorldData {
@@ -87,6 +89,27 @@ impl WorldData {
             fights_state: HashMap::new(),
         }
     }
+
+    fn init_locations_state(w_config: WorldConfig) -> HashMap<String, Location> {
+        let mut locations:HashMap<String, Location> = HashMap::new();
+        for (_, lc) in w_config.world.locations {
+
+        }
+    }
+
+    fn get_items_id(&self, item_keys: String) -> Vec<String> {
+        let mut ids: Vec<String> = Vec::new();
+        for k in item_keys {
+            let id: String = self
+            .world_config
+            .items
+            .iter()
+            .find(|(key, item)| key == k)
+            .ok_or(err);
+            ids.push(value);
+        }
+    }
+
     fn init_dict_cmd_result() -> HashMap<CommandType, FnCmdResult> {
         let dict: HashMap<CommandType, FnCmdResult> = HashMap::from([
             (CommandType::Connect, WorldData::cmd_connect as FnCmdResult),
