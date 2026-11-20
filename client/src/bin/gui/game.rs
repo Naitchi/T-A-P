@@ -1,6 +1,7 @@
 use crate::assets::*;
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
+use crate::inventory::InventoryCategory;
 use client::net::ServerListener;
 use macroquad::prelude::*;
 use shared::const_def::*;
@@ -17,13 +18,13 @@ pub struct Game {
     pub chats: Vec<(String, Instant)>,
     pub entities: Vec<GraphicEntity>,
     pub map_objects: Vec<Vec<Vec<Tile>>>,
-    pub texture_tile: Texture2D,
+    texture_tile: Texture2D,
     pub current_message: String,
-    pub tile_width: f32,
+    tile_width: f32,
     pub move_timer: f32,
-    pub tile_height: f32,
+    tile_height: f32,
     pub writer: TcpStream,
-    pub event_box: Option<Receiver<String>>,
+    event_box: Option<Receiver<String>>,
     pub npcs: Vec<EntityState>, // DEBUG PURPOSE
     pub players: Vec<EntityState>,
     pub items: Vec<ItemView>,
@@ -32,10 +33,11 @@ pub struct Game {
     pub fight_scene: Option<Fight>,
     pub inventory_scroll: f32,
     pub target: Option<String>,
-    pub players_connected: u32,
+    players_connected: u32,
     pub players_in_room: u32,
-    pub pnj_texture: Texture2D,
-    pub player_texture: Texture2D,
+    pnj_texture: Texture2D,
+    pub stuff_texture: Texture2D,
+    pub category: InventoryCategory,
 }
 
 impl ServerListener for Game {
@@ -67,6 +69,7 @@ impl ServerListener for Game {
                 self.player.update_from_server(&state);
             }
             Some(ServerMessage::Event(ServerEvent::UpdateFight(fight))) => {
+                self.player.flip = false;
                 self.interpret_fight(fight);
             }
             Some(ServerMessage::Event(ServerEvent::RoomLeave(player))) => {
@@ -81,12 +84,6 @@ impl ServerListener for Game {
             Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
                 self.interpret_quests(event);
             }
-            // Some(ServerMessage::Event(ServerEvent::InitFight(event))) => {
-            //     println!("ICI INIT FIGHT {:#?} FIN", event)
-            // }
-            // Some(ServerMessage::Event(ServerEvent::JoinFight(event))) => {
-            //     println!("ICI JOIN FIGHT {:#?} FIN", event)
-            // }
             Some(message) => {
                 self.interpret_message(message);
             }
@@ -108,6 +105,8 @@ impl Game {
         pnj_texture.set_filter(FilterMode::Nearest);
         let player_texture = load_texture("data/assets/player_assets.png").await.unwrap();
         player_texture.set_filter(FilterMode::Nearest);
+        let stuff_texture = load_texture("data/assets/stuff_assets.png").await.unwrap();
+        stuff_texture.set_filter(FilterMode::Nearest);
         let player: GraphicEntity =
             Game::create_entity(&player_state, vec![], player_texture.clone());
         let current_message: String = "".to_string();
@@ -129,20 +128,21 @@ impl Game {
             players: vec![],
             items: vec![],
             display_quests: false,
-            zoom: ZOOM,
+            zoom: 1.0,
             fight_scene: None,
             inventory_scroll: 0.0,
             target: None,
             players_connected: 0,
             players_in_room: 0,
             pnj_texture,
-            player_texture,
+            stuff_texture,
+            category: InventoryCategory::All,
         }
     }
 
-    pub fn create_entity(
+    fn create_entity(
         player_state: &EntityState,
-        stuff: Vec<(Texture2D, (f32, f32))>,
+        stuff: Vec<(String, (Texture2D, (f32, f32)))>,
         texture: Texture2D,
     ) -> GraphicEntity {
         let player: GraphicEntity = GraphicEntity::new(
@@ -214,16 +214,10 @@ impl Game {
                 &mut self.player,
                 self.zoom,
             );
-            let running_dungeon = self.key_player_dungeon();
-            if running_dungeon == QUIT {
-                return running_dungeon;
-            }
-            self.draw_interaction_menu_dungon();
             let map_width = self.map_objects.first().map_or(0.0, |row| row.len() as f32)
                 * self.tile_width
                 * self.zoom;
             let map_height = self.map_objects.len() as f32 * self.tile_height * self.zoom;
-
             draw_hud(
                 &self.player,
                 self.players_connected,
@@ -232,6 +226,11 @@ impl Game {
                 map_width,
                 map_height,
             );
+            let running_dungeon = self.key_player_dungeon();
+            if running_dungeon == QUIT {
+                return running_dungeon;
+            }
+            self.draw_interaction_menu_dungon();
             draw_chat(&mut self.chats, self.current_message.clone(), self.zoom);
         }
         CONTINUE

@@ -7,6 +7,7 @@ mod game;
 mod graphical_entity;
 mod input_player;
 mod interaction_menu;
+mod inventory;
 
 use crate::connect_interface::*;
 use crate::game::Game;
@@ -19,11 +20,6 @@ use shared::tiles_enum::*;
 use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
-use std::time::Instant;
-
-pub fn timestamp() -> String {
-    Local::now().format("%H:%M:%S").to_string()
-}
 
 struct App {
     writer: TcpStream,
@@ -33,7 +29,7 @@ struct App {
 }
 
 impl App {
-    pub async fn init() -> Option<App> {
+    async fn init() -> Option<App> {
         let (player_name, player_char, writer, event_box) = connect().await?;
 
         Some(App {
@@ -43,7 +39,7 @@ impl App {
             player_char,
         })
     }
-    pub async fn run(self) {
+    async fn run(self) {
         let asset_player: Characters = self.player_char;
         // TODO GET ENTITY_STATE DEPUIS LE SERV
         let player_state = EntityState {

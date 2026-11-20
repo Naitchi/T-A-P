@@ -1,5 +1,6 @@
 use crate::drawing_utils::*;
 use crate::game::Game;
+use crate::inventory::handle_inventory;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use std::time::Instant;
@@ -11,7 +12,7 @@ impl Game {
         ((x1 - x2).powi(2) + (y1 - y2).powi(2)).sqrt()
     }
 
-    pub fn send_message(&mut self, message: String) {
+    fn send_message(&mut self, message: String) {
         let (command, message_rest) = if let Some(rest) = message.strip_prefix("/JOIN") {
             ("GROUP JOIN", rest)
         } else if let Some(rest) = message.strip_prefix("/LEAVE") {
@@ -50,8 +51,6 @@ impl Game {
                     }
                     if !self.current_message.is_empty() {
                         self.send_message(self.current_message.clone());
-                        // let text: String = format!("{}: {}", self.player.get_name(), self.current_message);
-                        // self.chats.push((text, Instant::now()));
                     }
                     self.current_message.clear();
                 }
@@ -141,9 +140,14 @@ impl Game {
             draw_quests(self.player.active_quests.clone(), self.zoom);
         }
         if self.player.print_inventory {
-            let (commands, scroll_offset) =
-                draw_inventory(&mut self.player, self.zoom, &mut self.inventory_scroll);
+            let (commands, scroll_offset, category) = handle_inventory(
+                &mut self.player,
+                self.zoom,
+                &mut self.inventory_scroll,
+                &mut self.category,
+            );
             self.inventory_scroll = scroll_offset;
+            self.category = category;
             for command in commands.iter() {
                 self.send_command(command);
             }

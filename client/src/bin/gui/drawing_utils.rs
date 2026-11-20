@@ -2,7 +2,8 @@ use crate::assets::*;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
-use shared::protocol::QuestsView;
+use shared::protocol::ItemTypeView::{self, Consumable};
+use shared::protocol::{ItemView, QuestsView};
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
 use std::time::Instant;
@@ -213,131 +214,6 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
         );
         y += line_height + 3.0 * zoom;
     }
-}
-
-pub fn draw_inventory(
-    player: &mut GraphicEntity,
-    zoom: f32,
-    scroll_offset: &mut f32,
-) -> (Vec<String>, f32) {
-    let mut commands: Vec<String> = vec![];
-    let inventory_tab = player.inventory.items.clone();
-    let max_height = screen_height();
-    let max_width = screen_width();
-    let panel_x = 5.0;
-    let panel_y = 5.0;
-    let panel_width = max_width / 2.0;
-    let panel_height = max_height - 10.0;
-    let background = Color::new(233.0 / 255.0, 219.0 / 255.0, 194.0 / 255.0, 0.9);
-    draw_rectangle(panel_x, panel_y, panel_width, panel_height, background);
-
-    let margin = 2.0 * zoom;
-    let line_height = 10.0 * zoom;
-    let header_y = panel_y + margin + line_height;
-    draw_text(
-        "Inventory",
-        panel_x + margin,
-        header_y,
-        (FONT_SIZE + 10.0) * zoom,
-        BLACK,
-    );
-    let content_top = header_y + line_height + 10.0 * zoom;
-    let content_bottom = panel_y + panel_height - margin;
-    let content_height = content_bottom - content_top;
-    let item_height = line_height * 4.0;
-    let visible_count = (content_height / item_height).floor() as usize;
-    let max_scroll = inventory_tab.len().saturating_sub(visible_count) as f32 * item_height;
-    let (mouse_x, mouse_y) = mouse_position();
-    let mouse_inside = mouse_x >= panel_x
-        && mouse_x <= panel_x + panel_width
-        && mouse_y >= panel_y
-        && mouse_y <= panel_y + panel_height;
-    let (_, wheel_y) = mouse_wheel();
-    if mouse_inside {
-        *scroll_offset -= wheel_y * item_height;
-    }
-    *scroll_offset = (*scroll_offset).clamp(0.0, max_scroll);
-
-    for (index, item) in inventory_tab.iter().enumerate() {
-        let item_y = content_top + index as f32 * item_height - *scroll_offset;
-        if item_y < content_top || item_y + item_height > content_bottom {
-            continue;
-        }
-        let item_name = format!("Item: {}", item.name);
-        let name_y = item_y + line_height;
-        draw_text(
-            &item_name,
-            panel_x + margin,
-            name_y,
-            (FONT_SIZE + 5.0) * zoom,
-            BLACK,
-        );
-        let text_width =
-            measure_text(&item_name, None, ((FONT_SIZE + 5.0) * zoom) as u16, 1.0).width;
-        let button_width = 35.0 * zoom;
-        let button_height = 12.0 * zoom;
-        let button_spacing = 3.0 * zoom;
-        let buttons_x = panel_x + margin + text_width + 10.0 * zoom;
-        let button_y = name_y - button_height;
-        if draw_button(
-            buttons_x,
-            button_y,
-            button_width,
-            button_height,
-            "Drop",
-            zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
-        ) {
-            commands.push(format!("DROP {}", item.id));
-        }
-        if draw_button(
-            buttons_x + button_width + button_spacing,
-            button_y,
-            button_width,
-            button_height,
-            "Use",
-            zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
-        ) {
-            commands.push(format!("USE {} {}", item.id, player.id));
-        }
-
-        // Bouton EQUIP
-        if draw_button(
-            buttons_x + (button_width + button_spacing) * 2.0,
-            button_y,
-            button_width,
-            button_height,
-            "Equip",
-            zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
-        ) {
-            commands.push(format!("EQUIP {}", item.id));
-        }
-
-        // Description
-        draw_text(
-            format!("Description: {}", item.description),
-            panel_x + margin + 10.0 * zoom,
-            name_y + line_height,
-            FONT_SIZE * zoom,
-            DARKGRAY,
-        );
-        draw_text(
-            format!("Cost: {}", item.cost),
-            panel_x + margin + 10.0 * zoom,
-            name_y + line_height * 2.0,
-            FONT_SIZE * zoom,
-            BLACK,
-        );
-    }
-    (commands, *scroll_offset)
 }
 
 pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String, zoom: f32) {

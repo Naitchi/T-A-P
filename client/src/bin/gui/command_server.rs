@@ -56,6 +56,11 @@ impl Game {
             }
             return;
         }
+        if let Some(item_id) = interaction.strip_prefix("USE ") {
+            self.player
+                .handle_equipement(item_id, self.stuff_texture.clone());
+            return;
+        }
         if !interaction.is_empty() {
             self.chats.push((interaction, Instant::now()))
         }
@@ -166,7 +171,7 @@ impl Game {
         }
     }
 
-    pub fn change_room(&mut self, command: &str) {
+    fn change_room(&mut self, command: &str) {
         self.send_command(command);
     }
 
