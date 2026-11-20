@@ -67,6 +67,7 @@ impl Game {
     }
 
     pub fn interpret_room(&mut self, room: Room) {
+        println!("room_receied");
         self.send_command("WHO");
         if self.player.location != room.name {
             self.entities.clear();
@@ -84,6 +85,7 @@ impl Game {
         self.player.location = room.name;
         self.items = room.items;
         self.update_map(room.walls);
+        self.loading_screen = false;
     }
 
     pub fn interpret_leave(&mut self, player: PlayerMoveRoom) {
@@ -128,27 +130,32 @@ impl Game {
 
     pub fn move_room(&mut self, dir: &str) {
         self.move_timer += get_frame_time();
-
-        let (x, y) = self.player.pos;
         let mut move_x = 0.0;
         let mut move_y = 0.0;
-        match dir {
-            "N" => move_y = -0.1,
-            "S" => move_y = 0.1,
-            "E" => {
-                self.player.flip = false;
-                move_x = 0.1
+        let (x, y) = self.player.pos;
+        let mut dir_tab = vec![];
+        for key in dir.chars() {
+            match key {
+                'N' => move_y += -0.1,
+                'S' => move_y += 0.1,
+                'E' => {
+                    self.player.flip = false;
+                    move_x += 0.1
+                }
+                'W' => {
+                    self.player.flip = true;
+                    move_x += -0.1
+                }
+                _ => (),
             }
-            "W" => {
-                self.player.flip = true;
-                move_x = -0.1
-            }
-            _ => (),
+            dir_tab.push(key);
         }
+        let (new_x, new_y) = (move_x + x, move_y + y);
         if self.map_objects.len() <= 0 {
             return;
         }
-        let (new_x, new_y) = (move_x + x, move_y + y);
+
+        self.player.pos = (new_x, new_y);
         if new_x < 0.0 {
             self.change_room("MOVE west");
             self.send_command("INFO_DISPLAY");
@@ -162,20 +169,27 @@ impl Game {
             self.change_room("MOVE south");
             self.send_command("INFO_DISPLAY");
         } else {
-            self.send_command(&format!("TRY_MOVE {}", dir));
             // if self.move_timer >= self.move_cooldown {
             //     self.move_timer = 0.0;
-            //     // self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
-            // }
-            // self.player.pos = (new_x, new_y);
+            if let Some(dir_chosen) = self.move_dir.clone() {
+                if dir_chosen.as_str() != dir {
+                    self.move_dir = Some(dir.to_string());
+                    self.send_command(&format!("MOVE_START {} {:#?}", dir, self.player.pos));
+                }
+            } else {
+                self.move_dir = Some(dir.to_string());
+                self.send_command(&format!("MOVE_START {} {:#?}", dir, self.player.pos));
+            }
         }
     }
 
     fn change_room(&mut self, command: &str) {
+        self.loading_screen = true;
         self.send_command(command);
     }
 
     pub fn send_command(&self, command: &str) {
+        println!("command: {}", command);
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,

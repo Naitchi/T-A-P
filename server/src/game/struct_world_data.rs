@@ -13,6 +13,7 @@ type FnCmdResult = fn(
     &mut WorldData,
     &mut Command,
 ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError>;
+
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>, // k: player name

@@ -38,6 +38,8 @@ pub struct Game {
     pnj_texture: Texture2D,
     pub stuff_texture: Texture2D,
     pub category: InventoryCategory,
+    pub loading_screen: bool,
+    pub move_dir: Option<String>,
 }
 
 impl ServerListener for Game {
@@ -137,6 +139,8 @@ impl Game {
             pnj_texture,
             stuff_texture,
             category: InventoryCategory::All,
+            loading_screen: true,
+            move_dir: None,
         }
     }
 
@@ -236,30 +240,56 @@ impl Game {
         CONTINUE
     }
 
-    pub async fn run_game(&mut self) -> (u8, (f32, f32)) {
+    pub async fn run_game(&mut self) -> u8 {
         let base_width = 1280.0;
         let base_height = 720.0;
+        let mut nb_dots: u32 = 0;
+        let mut tick = 0;
         self.send_command("INFO_DISPLAY");
         loop {
+            tick += 1;
+            if tick >= 30 {
+                tick = 0;
+            }
             self.update_zoom();
             // let map_width = cols * self.tile_width * self.zoom;
             // let map_height = rows * self.tile_height * self.zoom;
             let mut running = CONTINUE;
             clear_background(BLACK);
-
             if self.handle_all_server_lines().is_err() {
                 running = QUIT;
             }
+            if self.loading_screen {
+                if tick == 0 {
+                    nb_dots = (nb_dots + 1) % 4;
+                }
+                let dots = ".".repeat(nb_dots as usize);
+                let text = format!("LOADING{}", dots);
+                let font_size = 40.0;
+                let text_size = measure_text(&text, None, font_size as u16, 1.0);
+                let reference = "LOADING...";
+                let reference_size = measure_text(reference, None, font_size as u16, 1.0);
+                draw_text(
+                    &text,
+                    screen_width() / 2.0 - reference_size.width / 2.0,
+                    screen_height() / 2.0 + text_size.height / 2.0,
+                    font_size,
+                    WHITE,
+                );
+                if is_key_down(KeyCode::Escape) {
+                    return QUIT;
+                }
+            } else {
+                self.add_new_entities();
 
-            self.add_new_entities();
+                let running_display = self.display_game();
+                if running_display == QUIT {
+                    running = QUIT;
+                }
 
-            let running_display = self.display_game();
-            if running_display == QUIT {
-                running = QUIT;
-            }
-
-            if running == QUIT {
-                return (QUIT, self.player.pos);
+                if running == QUIT {
+                    return QUIT;
+                }
             }
             next_frame().await;
         }

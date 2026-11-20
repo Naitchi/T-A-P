@@ -76,16 +76,31 @@ impl Game {
             self.current_message.push('>');
             while let Some(_) = get_char_pressed() {}
         }
-        if is_key_down(KeyCode::W) {
+        let up = is_key_down(KeyCode::W);
+        let left = is_key_down(KeyCode::A);
+        let down = is_key_down(KeyCode::S);
+        let right = is_key_down(KeyCode::D);
+        if let Some(_) = self.move_dir.clone() {
+            if !(up || right || left || down) {
+                self.move_dir = None;
+                self.send_command("MOVE_STOP");
+            }
+        }
+        if up && right {
+            self.move_room("NE");
+        } else if up && left {
+            self.move_room("NW");
+        } else if down && right {
+            self.move_room("SE");
+        } else if down && left {
+            self.move_room("SW");
+        } else if up {
             self.move_room("N");
-        }
-        if is_key_down(KeyCode::A) {
+        } else if left {
             self.move_room("W");
-        }
-        if is_key_down(KeyCode::S) {
+        } else if down {
             self.move_room("S");
-        }
-        if is_key_down(KeyCode::D) {
+        } else if right {
             self.move_room("E");
         }
         if is_key_pressed(KeyCode::I) {
