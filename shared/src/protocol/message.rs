@@ -44,7 +44,7 @@ impl ServerMessage {
                 _ => {
                     // TODO faire pareil avec une hashmap pour le status quand il sera bon
                     if let Ok([npc, message]) = serde_json::from_str::<[String; 2]>(text) {
-                        return format!("{npc}: {message}");
+                        format!("{npc}: {message}")
                     } else {
                         match serde_json::from_str::<Room>(text) {
                             Ok(room) => room.to_message(),

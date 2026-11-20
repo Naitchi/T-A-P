@@ -1,17 +1,11 @@
-use crate::{game::Game, graphical_entity::GraphicEntity};
-use client::net::ServerListener;
-use client::net::{init, send_command_to_serv};
+use crate::game::Game;
+use client::net::send_command_to_serv;
 use macroquad::prelude::*;
-use serde_json::ser::CharEscape::ReverseSolidus;
 use shared::protocol::*;
-use shared::{
-    characters_enum::Characters,
-    entity_state::EntityState,
-    protocol::{InventoryView, ItemView, QuestsView, ServerEvent},
-    tiles_enum::Tile,
-};
+use shared::protocol::{ItemView, QuestsView};
+use shared::struct_fight::Fight;
+use shared::struct_info_display::InfoDisplay;
 
-use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 impl Game {
@@ -45,24 +39,91 @@ impl Game {
     }
 
     pub fn interpret_message(&mut self, message: ServerMessage) {
-        println!("{:#?}", message);
         let Some(interaction) = message.to_message() else {
             return;
         };
+        if let Ok(info_display) = serde_json::from_str::<InfoDisplay>(&interaction) {
+            self.entities = vec![];
+            self.players = info_display.players;
+            self.npcs = info_display.pnj;
+            return;
+        }
+        if let Some(rest) = interaction.strip_prefix("try_move=") {
+            if let Some((x, y)) = rest.split_once(',') {
+                if let (Ok(x), Ok(y)) = (x.parse::<f32>(), y.parse::<f32>()) {
+                    self.player.pos = (x, y);
+                }
+            }
+            return;
+        }
+        if let Some(item_id) = interaction.strip_prefix("USE ") {
+            self.player
+                .handle_equipement(item_id, self.stuff_texture.clone());
+            return;
+        }
         if !interaction.is_empty() {
             self.chats.push((interaction, Instant::now()))
         }
     }
 
     pub fn interpret_room(&mut self, room: Room) {
-        let npcs: Vec<String> = room.npcs;
-        let players: Vec<(String, (f32, f32))> = room.players_coord;
-        let items: Vec<ItemView> = room.items;
-        self.entities = vec![];
-        self.items = items;
+        self.send_command("WHO");
+        if self.player.location != room.name {
+            self.entities.clear();
+            self.players.clear();
+            self.npcs.clear();
+        }
+        self.players_in_room = room.players_coord.len() as u32;
+        if let Some((_, coord)) = room
+            .players_coord
+            .iter()
+            .find(|(name, _)| *name == self.player.name)
+        {
+            self.player.pos = *coord;
+        }
+        self.player.location = room.name;
+        self.items = room.items;
         self.update_map(room.walls);
-        self.npcs = npcs;
-        self.players = players;
+    }
+
+    pub fn interpret_leave(&mut self, player: PlayerMoveRoom) {
+        self.players.retain(|p| p.name != player.player_name);
+        self.entities.retain(|e| e.name != player.player_name);
+        self.players_in_room = self.players_in_room.saturating_sub(1);
+    }
+
+    pub fn interpret_fight(&mut self, fight: Fight) {
+        let mut indexes: Vec<(usize, usize)> = vec![];
+        for (index_fight, red) in fight.red.iter().enumerate() {
+            if self.player.id == red.id {
+                self.player.update_from_server(red);
+            } else {
+                for (index_entities, entities) in self.entities.iter().enumerate() {
+                    if red.id == entities.id {
+                        indexes.push((index_fight, index_entities))
+                    }
+                }
+            }
+        }
+        for (index_fight, index_entities) in indexes.iter() {
+            self.entities[*index_entities].update_from_server(&fight.red[*index_fight])
+        }
+        indexes = vec![];
+        for (index_fight, blue) in fight.blue.iter().enumerate() {
+            if self.player.id == blue.id {
+                self.player.update_from_server(blue);
+            } else {
+                for (index_entities, entities) in self.entities.iter().enumerate() {
+                    if blue.id == entities.id {
+                        indexes.push((index_fight, index_entities))
+                    }
+                }
+            }
+        }
+        for (index_fight, index_entities) in indexes.iter() {
+            self.entities[*index_entities].update_from_server(&fight.blue[*index_fight])
+        }
+        self.fight_scene = Some(fight);
     }
 
     pub fn move_room(&mut self, dir: &str) {
@@ -74,43 +135,53 @@ impl Game {
         match dir {
             "N" => move_y = -0.1,
             "S" => move_y = 0.1,
-            "E" => move_x = 0.1,
-            "W" => move_x = -0.1,
+            "E" => {
+                self.player.flip = false;
+                move_x = 0.1
+            }
+            "W" => {
+                self.player.flip = true;
+                move_x = -0.1
+            }
             _ => (),
+        }
+        if self.map_objects.len() <= 0 {
+            return;
         }
         let (new_x, new_y) = (move_x + x, move_y + y);
         if new_x < 0.0 {
             self.change_room("MOVE west");
+            self.send_command("INFO_DISPLAY");
         } else if new_x.round() >= self.map_objects[0].len() as f32 {
             self.change_room("MOVE east");
+            self.send_command("INFO_DISPLAY");
         } else if new_y < 0.0 {
             self.change_room("MOVE north");
+            self.send_command("INFO_DISPLAY");
         } else if new_y.round() >= self.map_objects.len() as f32 {
             self.change_room("MOVE south");
+            self.send_command("INFO_DISPLAY");
         } else {
-            if self.move_timer >= self.move_cooldown {
-                self.move_timer = 0.0;
-                // self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
-            }
-            self.player.pos = (new_x, new_y);
+            self.send_command(&format!("TRY_MOVE {}", dir));
+            // if self.move_timer >= self.move_cooldown {
+            //     self.move_timer = 0.0;
+            //     // self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
+            // }
+            // self.player.pos = (new_x, new_y);
         }
     }
 
-    pub fn change_room(&mut self, command: &str) {
+    fn change_room(&mut self, command: &str) {
         self.send_command(command);
-        // self.update_map(map_objects);
-        self.get_room_infos();
     }
-    pub fn get_room_infos(&mut self) {
-        self.send_command("INFO_DISPLAY");
-    }
-    pub fn send_command(&mut self, command: &str) {
+
+    pub fn send_command(&self, command: &str) {
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,
         ) {
-            Ok(()) => println!("Commande envoyée : {command}"),
-            Err(error) => eprintln!("Erreur d'envoi : {error}"),
+            Ok(()) => {}
+            Err(error) => eprintln!("Sending failed : {error}"),
         }
     }
 }

@@ -117,7 +117,6 @@ pub fn is_blocking(tile: &Tile) -> bool {
         | Tile::DoubleWall => true,
 
         Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,
-
         _ => false,
     }
 }

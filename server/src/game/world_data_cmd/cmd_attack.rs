@@ -96,7 +96,7 @@ impl WorldData {
             };
             let player_init_fight = PlayerInitFight {
                 player_name: entity_player.get_name(),
-                players_in_room: players_in_room,
+                players_in_room,
             };
             self.store_or_finish(fight);
             let event = ServerEvent::InitFight(player_init_fight);

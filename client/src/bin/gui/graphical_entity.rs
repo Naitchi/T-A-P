@@ -1,21 +1,25 @@
+use std::collections::HashMap;
+
+use crate::assets::stuff_coord;
 use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
-use shared::protocol::QuestsView;
+use shared::protocol::{ItemTypeView, QuestsView};
 use shared::{entity_state::EntityState, protocol::InventoryView};
 pub struct GraphicEntity {
     pub name: String,
-    pub asset: Texture2D,
-    pub stuff: Vec<(Texture2D, (f32, f32))>,
-    pub asset_coord: (f32, f32),
+    pub id: String,
+    asset: Texture2D,
+    stuff: Vec<(String, (Texture2D, (f32, f32)))>,
+    asset_coord: (f32, f32),
 
     // from server
     pub pos: (f32, f32),
     pub flip: bool,
-    pub hp: i32,
-    pub hp_max: i32,
+    pub stats: HashMap<String, i32>,
     pub location: String,
     pub inventory: InventoryView,
     pub active_quests: QuestsView,
+    pub fight_pos: (f32, f32),
 
     // for graph
     pub is_fighting: bool,
@@ -26,35 +30,36 @@ pub struct GraphicEntity {
 impl GraphicEntity {
     pub fn new(
         name: String,
+        id: String,
         asset: Texture2D,
-        stuff: Vec<(Texture2D, (f32, f32))>,
+        stuff: Vec<(String, (Texture2D, (f32, f32)))>,
         asset_coord: (f32, f32),
         pos: (f32, f32),
         flip: bool,
-        hp: i32,
-        hp_max: i32,
+        stats: HashMap<String, i32>,
         location: String,
         inventory: InventoryView,
         is_fighting: bool,
     ) -> GraphicEntity {
         GraphicEntity {
             name: name.clone(),
+            id: id.clone(),
             asset,
             stuff,
             asset_coord,
             pos,
             flip,
-            hp,
-            hp_max,
+            stats,
             location,
             inventory,
-            is_fighting: is_fighting,
+            is_fighting,
             is_chatting: false,
             print_inventory: false,
             active_quests: QuestsView {
                 player_name: name.clone(),
                 quests: vec![],
             },
+            fight_pos: (0.0, 0.0),
         }
     }
     pub fn rev_chatting(&mut self) {
@@ -69,25 +74,60 @@ impl GraphicEntity {
         // takes an entityState from server and update the garphical visu
         self.name = entity.name.clone();
         self.pos = entity.coord;
-        self.hp = entity.hp;
-        self.hp_max = entity.hp_max;
+        self.stats = entity.stats.clone();
         self.location = entity.location.clone();
         self.inventory = entity.inventory.clone();
         self.is_fighting = entity.is_fighting;
     }
 
-    pub fn change_asset(&mut self, new_asset: Texture2D) {
+    fn change_asset(&mut self, new_asset: Texture2D) {
         self.asset = new_asset
     }
 
-    pub fn add_stuff(&mut self, new_stuff_asset: Texture2D, new_asset_coord: (f32, f32)) {
-        self.stuff.push((new_stuff_asset, new_asset_coord))
+    fn add_stuff(&mut self, new_stuff: (Texture2D, (f32, f32)), item_name: String) {
+        let (stuff_texture, new_asset_coord) = new_stuff;
+        self.stuff
+            .push((item_name, (stuff_texture, new_asset_coord)))
+    }
+
+    fn remove_from_stuff(&mut self, item_id: &str) {
+        if let Some(index) = self.stuff.iter().position(|(id, _)| id == item_id) {
+            self.stuff.remove(index);
+        }
+    }
+
+    pub fn handle_equipement(&mut self, item_id: &str, stuff_texture: Texture2D) {
+        let mut opt_stuff = None;
+        for item in self.inventory.items.iter() {
+            if item.id.as_str() == item_id {
+                match item.item_type.clone() {
+                    ItemTypeView::Equipement(equipement) => {
+                        opt_stuff = Some((
+                            item.id.clone(),
+                            equipement.equiped,
+                            stuff_texture.clone(),
+                            stuff_coord(&item.name),
+                        ))
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if let Some((item_id, equiped, texture, coord)) = opt_stuff {
+            if equiped {
+                self.remove_from_stuff(&item_id);
+            } else {
+                self.add_stuff((texture, coord), item_id);
+            }
+        }
     }
 
     pub fn draw_entity(&self, tw: f32, th: f32, pos_map: (f32, f32), zoom: f32) {
         let mut assets_to_print: Vec<(Texture2D, (f32, f32))> =
             vec![(self.asset.clone(), self.asset_coord)];
-        assets_to_print.extend(self.stuff.clone());
+        for (_, datas) in self.stuff.iter() {
+            assets_to_print.push(datas.clone());
+        }
         for (asset, pos_asset) in assets_to_print.iter() {
             draw_asset(
                 tw,

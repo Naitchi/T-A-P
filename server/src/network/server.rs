@@ -1,12 +1,13 @@
 use std::io::{BufRead, BufReader};
-use std::net::{TcpListener, TcpStream, Shutdown};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::result::Result;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
-use std::{thread};
+use std::thread;
 use std::time::Duration;
 
+use super::client_rx::client_rx;
 use super::game_loop_thread::game_loop_thread;
 use crate::game::config_loader::load_world_config;
 use crate::game::struct_world_config::WorldConfig;
@@ -16,14 +17,11 @@ use crate::protocol::decoder::decode;
 use crate::protocol::struct_commands::{Command, CommandType};
 use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
-use super::client_rx::client_rx;
 
 pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     let world_config: WorldConfig = load_world_config()?;
-    let world_data: Arc<Mutex<WorldData>> =
-        Arc::new(Mutex::new(WorldData::new(world_config)));
+    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(WorldData::new(world_config)));
     let (srv_box_tx, srv_box_rx) = mpsc::channel::<Command>();
-
 
     println!("Server started");
 
@@ -39,7 +37,8 @@ pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
 
                 let clone_tx_box = srv_box_tx.clone();
                 thread::spawn(move || {
-                    if let Err(error) = handle_connection(stream, connections.clone(), clone_tx_box) {
+                    if let Err(error) = handle_connection(stream, connections.clone(), clone_tx_box)
+                    {
                         eprintln!("Client handler error: {error}");
                     }
                 });
@@ -60,7 +59,7 @@ pub fn send_error(tx: &mpsc::Sender<String>, error: &ProtocolError) {
 pub fn handle_connection(
     stream: TcpStream,
     client_connections: Arc<Mutex<ClientConnections>>,
-    server_box_tx: mpsc::Sender<Command>
+    server_box_tx: mpsc::Sender<Command>,
 ) -> std::io::Result<()> {
     let address = stream.peer_addr()?;
     println!("Client connected: {:?}", address);
@@ -68,9 +67,10 @@ pub fn handle_connection(
     // transmitter and receiver
     let (tx, rx) = mpsc::channel::<String>();
     let mut tmp_id = Uuid::new_v4().to_string();
-    let mut conn = client_connections.lock()
-    .map_err(|e| ProtocolError::internal(&e.to_string()))
-    .unwrap();
+    let mut conn = client_connections
+        .lock()
+        .map_err(|e| ProtocolError::internal(&e.to_string()))
+        .unwrap();
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
     let writer_stream: TcpStream = stream.try_clone()?;
@@ -83,12 +83,15 @@ pub fn handle_connection(
     // let mut username: String = "".to_string();
     let username = Arc::new(Mutex::new(String::from(tmp_id.clone())));
     let thread_username = Arc::clone(&username);
-    thread::spawn(move || client_rx(
-        thread_is_connect,
-        thread_quit,
-        thread_username,
-        rx,
-        writer_stream));
+    thread::spawn(move || {
+        client_rx(
+            thread_is_connect,
+            thread_quit,
+            thread_username,
+            rx,
+            writer_stream,
+        )
+    });
     let message = CommandValue::HelloValue.to_response();
     match message {
         Ok(to_send) => {
@@ -99,12 +102,9 @@ pub fn handle_connection(
     let reader_stream = stream.try_clone().inspect_err(|_| {
         send_error(&tx, &ProtocolError::ConnectionFailed);
     })?;
-    reader_stream.set_read_timeout(
-        Some(Duration::from_millis(100))
-    )?;
+    reader_stream.set_read_timeout(Some(Duration::from_millis(100)))?;
 
     let mut reader = BufReader::new(reader_stream);
-
 
     // read tcpstream and handle command
     // TODO split au lieu de lines : lines() coupe la connexion sur de l'UTF-8 invalide
@@ -113,15 +113,9 @@ pub fn handle_connection(
     while !quit.load(Ordering::SeqCst) {
         line.clear();
         match reader.read_line(&mut line) {
-
             Ok(0) => {
-                let mut conn = client_connections
-                .lock()
-                .unwrap();
-                let usr_name = username
-                .lock()
-                .unwrap()
-                .clone();
+                let mut conn = client_connections.lock().unwrap();
+                let usr_name = username.lock().unwrap().clone();
                 conn.remove(usr_name.clone());
                 drop(conn);
                 drop(usr_name);
@@ -133,29 +127,29 @@ pub fn handle_connection(
                         let mutex_username = username.lock().unwrap().clone();
                         if mutex_username == tmp_id {
                             command.username = tmp_id.clone();
-                        }
-                        else {
-                            let mut conn = client_connections
-                            .lock()
-                            .unwrap();
+                        } else {
+                            let mut conn = client_connections.lock().unwrap();
                             conn.add(mutex_username.clone(), tx.clone());
                             conn.remove(tmp_id.clone());
                             tmp_id = mutex_username.clone();
                             command.username = tmp_id.clone();
                         }
                         command
-                    },
+                    }
                     Err(error) => {
                         eprintln!("Invalid command from {address}: {error:?}");
                         send_error(&tx, &error);
                         continue;
                     }
                 };
-                if !(command.command_type == CommandType::Connect) && !is_connect.load(Ordering::SeqCst){
+                if !(command.command_type == CommandType::Connect)
+                    && !is_connect.load(Ordering::SeqCst)
+                {
                     send_error(&tx, &ProtocolError::NotConnected);
                     continue;
                 }
-                if command.command_type == CommandType::Connect && is_connect.load(Ordering::SeqCst) {
+                if command.command_type == CommandType::Connect && is_connect.load(Ordering::SeqCst)
+                {
                     send_error(&tx, &ProtocolError::AlreadyConnected);
                     continue;
                 }
@@ -166,37 +160,33 @@ pub fn handle_connection(
             }
             Err(error)
                 if error.kind() == std::io::ErrorKind::WouldBlock
-                || error.kind() == std::io::ErrorKind::TimedOut =>
+                    || error.kind() == std::io::ErrorKind::TimedOut =>
             {
                 continue;
             }
-            Err(error) 
-                if error.kind() == std::io::ErrorKind::InvalidData =>
-                {
-                    eprintln!(
-                        "Invalid command from {address}: {:?}",
-                        ProtocolError::InvalidUtf8
-                    );
-                    send_error(&tx, &ProtocolError::InvalidUtf8);
-                    continue;
-                }
+            Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+                eprintln!(
+                    "Invalid command from {address}: {:?}",
+                    ProtocolError::InvalidUtf8
+                );
+                send_error(&tx, &ProtocolError::InvalidUtf8);
+                continue;
+            }
 
             Err(error) => {
                 eprintln!("Read error: {error}");
                 break;
             }
-
         }
     }
 
-    let usr_name = username.lock().unwrap().clone(); 
+    let usr_name = username.lock().unwrap().clone();
     let command_quit = Command {
-        command_type:CommandType::Quit,
-        parameters:vec![],
-        username: usr_name
+        command_type: CommandType::Quit,
+        parameters: vec![],
+        username: usr_name,
     };
     let _ = server_box_tx.send(command_quit);
-
 
     println!("Client disconnected");
     stream.shutdown(Shutdown::Both)?;

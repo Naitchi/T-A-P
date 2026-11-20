@@ -9,6 +9,12 @@ pub struct ClientConnections {
     connections: HashMap<String, Sender<String>>,
 }
 
+impl Default for ClientConnections {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ClientConnections {
     pub fn new() -> ClientConnections {
         ClientConnections {
@@ -49,7 +55,7 @@ impl ClientConnections {
         tx: Sender<String>,
         username: &mut String,
     ) -> Result<(), String> {
-        let result = match command.command_type {
+        match command.command_type {
             CommandType::Connect => {
                 self.connect(&mut command, tx);
                 *username = command.username.clone();
@@ -60,7 +66,7 @@ impl ClientConnections {
                     .to_string())
             }
         };
-        return Ok(result);
+        Ok(())
     }
 
     pub fn connect(

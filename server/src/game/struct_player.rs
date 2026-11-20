@@ -1,14 +1,13 @@
 use std::collections::HashMap;
 
-
-use crate::game::struct_item::{BodyPart, EquipementItem, ItemType, reverse_stats_mod};
+use crate::game::struct_item::{reverse_stats_mod, BodyPart, EquipementItem, ItemType};
 use crate::game::{struct_world_config::Quest, trait_view::View};
-use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
+use shared::{characters_enum::Characters, entity_state::EntityState};
 use uuid::Uuid;
 
-use super::struct_world_config::Inventory;
 use super::struct_item::Item;
+use super::struct_world_config::Inventory;
 
 #[derive(Debug, Clone)]
 pub struct Entity {
@@ -19,7 +18,6 @@ pub struct Entity {
     location: String,
     location_id: String,
     coord: (f32, f32),
-    playable: bool,
     in_fight: bool,
 
     dialogues: Vec<String>,
@@ -28,19 +26,37 @@ pub struct Entity {
     active_quests: HashMap<String, Quest>,
     finished_quests: HashMap<String, Quest>,
     group: Option<String>,
-    equipement: HashMap<String, String> // k: bodypart v: item_id
+    character: Characters,
+    equipement: HashMap<String, String>, // k: bodypart v: item_id
 }
 
 impl Entity {
     pub fn nouvelle(
         name: String,
+        id: String,
         coord: (f32, f32),
         playable: bool,
         hp: i32,
         spawn_name: String,
         location_id: String,
-        is_npc: bool
+        is_npc: bool,
     ) -> Entity {
+        let asset = match id.as_str() {
+            "old_man" => Characters::PnjOldMan,
+            "merchant" => Characters::PnjHoodCharacter,
+            "priest" => Characters::PnjPriest,
+            "skull" => Characters::PnjBlueSkull,
+            "death" => Characters::PnjSquelettonSickle,
+            "zombie" => Characters::PnjZombie,
+            "cat" => Characters::PnjCat,
+            "knight" => Characters::PnjKnightStick,
+            "orc" => Characters::PnjOrc,
+            "prisoner" => Characters::PnjPrisoner,
+            "rock" => Characters::PnjRockHitter,
+            "vampire" => Characters::PnjVampire,
+            "nacked_man" => Characters::PnjNackedGuy,
+            _ => Characters::PnjHoodCharacter,
+        };
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), hp);
         stats.insert("hp_max".to_string(), hp);
@@ -51,12 +67,11 @@ impl Entity {
         Entity {
             id: id,
             name,
-            is_npc: is_npc,
+            is_npc,
             inventory: Inventory::new(10),
             location: spawn_name,
             location_id,
             coord,
-            playable,
             in_fight: false,
             dialogues: vec![],
             stats,
@@ -64,6 +79,7 @@ impl Entity {
             active_quests: HashMap::new(),
             finished_quests: HashMap::new(),
             group: None,
+            character: asset,
             equipement: HashMap::new(),
         }
     }
@@ -82,15 +98,11 @@ impl Entity {
         }
     }
 
-    pub fn apply_mod_stats(
-        &mut self,
-        mods: &HashMap<String, i32>
-    ) -> Result<(), ProtocolError> {
+    pub fn apply_mod_stats(&mut self, mods: &HashMap<String, i32>) -> Result<(), ProtocolError> {
         for (key_mod, val_mod) in mods.iter() {
             if let Some(value) = self.stats.get_mut(key_mod) {
                 *value += val_mod;
-            }
-            else {
+            } else {
                 self.stats.insert(key_mod.clone(), *val_mod);
             }
         }
@@ -99,9 +111,11 @@ impl Entity {
     }
 
     pub fn check_hp(&mut self) -> Result<(), ProtocolError> {
-        let hp_max = self.stats.get("hp_max")
-        .cloned()
-        .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?;
+        let hp_max = self
+            .stats
+            .get("hp_max")
+            .cloned()
+            .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?;
         if let Some(value) = self.stats.get_mut("hp") {
             if *value < 0 {
                 *value = 1;
@@ -118,10 +132,7 @@ impl Entity {
         stats
     }
 
-    pub fn equipement_remove(
-        &mut self,
-        part: BodyPart
-    ) -> Result<(), ProtocolError>{
+    pub fn equipement_remove(&mut self, part: BodyPart) -> Result<(), ProtocolError> {
         let part = match part {
             BodyPart::Weapon => "Weapon",
             BodyPart::Head => "Head",
@@ -144,19 +155,19 @@ impl Entity {
         &mut self,
         id: String,
         equipement: &EquipementItem,
-    ) -> Result<(), ProtocolError>{
+    ) -> Result<(), ProtocolError> {
         let part = match equipement.body_part.clone() {
-                BodyPart::Weapon => "Weapon",
-                BodyPart::Head => "Head",
-                BodyPart::Chest => "Chest",
-                BodyPart::Legs => "Legs",
-                BodyPart::Arms => "Arms",
+            BodyPart::Weapon => "Weapon",
+            BodyPart::Head => "Head",
+            BodyPart::Chest => "Chest",
+            BodyPart::Legs => "Legs",
+            BodyPart::Arms => "Arms",
         };
         self.equipement.insert(part.to_string(), id.clone());
         let _ = self.apply_mod_stats(&equipement.stat_mod)?;
 
         Ok(())
-}
+    }
     pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
         if self.active_quests.contains_key(&quest.id) {
             return Err(ProtocolError::NoQuestAvailable);
@@ -192,9 +203,11 @@ impl Entity {
         self.in_fight = in_fight
     }
 
-    pub fn respawn(&mut self, location_name: &str, location_id: &str) -> Result<(), ProtocolError>{
-        let max_hp = self.stats.get("hp_max")
-        .ok_or(ProtocolError::internal("Err Stats hp max not found"))?;
+    pub fn respawn(&mut self, location_name: &str, location_id: &str) -> Result<(), ProtocolError> {
+        let max_hp = self
+            .stats
+            .get("hp_max")
+            .ok_or(ProtocolError::internal("Err Stats hp max not found"))?;
         let new_hp = max_hp / 2;
         self.stats.insert("hp".to_string(), new_hp);
         self.in_fight = false;
@@ -223,10 +236,6 @@ impl Entity {
         self.dialogues.push(new_dialogue)
     }
 
-    pub fn is_playable(&self) -> bool {
-        self.playable
-    }
-
     pub fn set_coord(&mut self, coord: (f32, f32)) {
         self.coord = coord;
     }
@@ -247,7 +256,7 @@ impl Entity {
             }
         }
         if let ItemType::Special(_) = item.item_type.clone() {
-            return Err(ProtocolError::ItemInUse)
+            return Err(ProtocolError::ItemInUse);
         }
         let removed = self.inventory.remove_item(item_id.clone())?;
         Ok(removed)
@@ -270,13 +279,17 @@ impl Entity {
     }
 
     pub fn get_hp(&self) -> Result<&i32, ProtocolError> {
-        Ok(self.stats.get("hp")
-        .ok_or(ProtocolError::internal("Error entity without hp stat"))?)
+        Ok(self
+            .stats
+            .get("hp")
+            .ok_or(ProtocolError::internal("Error entity without hp stat"))?)
     }
 
     pub fn get_hp_max(&self) -> Result<&i32, ProtocolError> {
-        Ok(self.stats.get("hp_max")
-        .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?)
+        Ok(self
+            .stats
+            .get("hp_max")
+            .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?)
     }
 
     pub fn get_inventory(&self) -> &Inventory {
@@ -287,10 +300,10 @@ impl Entity {
         &mut self.inventory
     }
 
-   pub fn get_equipement(&self) -> HashMap<String, String> {
-    let output = self.equipement.clone();
-    output
-   }
+    pub fn get_equipement(&self) -> HashMap<String, String> {
+        let output = self.equipement.clone();
+        output
+    }
 
     pub fn moove(&mut self, movement: &str) {
         let (x2, y2) = match movement {
@@ -307,11 +320,13 @@ impl Entity {
     pub fn get_state(&self) -> EntityState {
         EntityState {
             name: self.name.clone(),
+            id: self.id.clone(),
             coord: self.coord,
             stats: self.get_stats(),
             location: self.location.clone(),
             inventory: self.get_inventory().get_view(),
             is_fighting: self.is_fighting(),
+            character: self.character.clone(),
         }
     }
 
@@ -320,7 +335,7 @@ impl Entity {
     }
 
     pub fn set_group(&mut self, group_name: &str) {
-        if group_name == "" {
+        if group_name.is_empty() {
             self.group = None
         } else {
             self.group = Some(group_name.to_string())

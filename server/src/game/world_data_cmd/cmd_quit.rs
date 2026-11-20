@@ -14,14 +14,14 @@ impl WorldData {
             let evt_leave_room = PlayerMoveRoom {
                 player_name: command.username.clone(),
                 from_room: player_entity.get_location(),
-                to_room: "None".to_string() // C'est moche
+                to_room: "None".to_string(), // C'est moche
             };
             let se_leave_room = ServerEvent::RoomLeave(evt_leave_room);
             events.push(se_leave_room);
             let mut cmd_leave = Command {
                 command_type: CommandType::Group,
                 parameters: param,
-                username: command.username.clone()
+                username: command.username.clone(),
             };
             let (_, evt_leave_grp) = self.cmd_group_leave(&mut cmd_leave)?;
             if !evt_leave_grp.is_none() {
@@ -29,11 +29,10 @@ impl WorldData {
                     events.push(i)
                 }
             }
-            
         }
         if self.players_state.contains_key(&command.username) {
             self.remove_player(command.username.clone());
         }
-        return Ok((CommandValue::QuitValue, Some(events)));
+        Ok((CommandValue::QuitValue, Some(events)))
     }
 }

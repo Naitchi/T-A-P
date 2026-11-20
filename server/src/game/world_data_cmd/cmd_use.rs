@@ -1,33 +1,34 @@
-use std::collections::HashMap;
-use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
-use crate::game::struct_item::{ItemType};
+use crate::game::struct_item::ItemType;
 use crate::game::struct_player::Entity;
-use crate::protocol::struct_commands::Command;
 use crate::game::struct_world_data::WorldData;
-
+use crate::protocol::struct_commands::Command;
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use std::collections::HashMap;
 
 // cmd_use => USE id_item id_target
 
 impl WorldData {
     pub fn cmd_use(
         &mut self,
-        command: &mut Command
+        command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if command.parameters.len() != 2 {
-            return  Err(ProtocolError::InvalidArguments);
+            return Err(ProtocolError::InvalidArguments);
         }
         let item_id = command.parameters[0].clone();
         let target_id = command.parameters[1].clone();
-        let item = self.items.get(&item_id)
-        .ok_or(ProtocolError::ItemNotFound)?
-        .clone();
+        let item = self
+            .items
+            .get(&item_id)
+            .ok_or(ProtocolError::ItemNotFound)?
+            .clone();
         let player_name = command.username.clone();
         let (player, target) = self.get_two_entities_mut(&player_name, &target_id)?;
 
         let result = match item.item_type.clone() {
             ItemType::Equipement(_) => {
                 if target_id != player_name {
-                    return Err(ProtocolError::InvalidTarget)
+                    return Err(ProtocolError::InvalidTarget);
                 }
                 Self::cmd_use_equipement(item_id, player)
             }
@@ -37,9 +38,9 @@ impl WorldData {
                         return Err(ProtocolError::TargetNotFound);
                     }
                 }
-                Self::cmd_use_consumable(item.id.clone(),player, target)
-            },
-            _ => return Err(ProtocolError::ItemNotUsable)
+                Self::cmd_use_consumable(item.id.clone(), player, target)
+            }
+            _ => return Err(ProtocolError::ItemNotUsable),
         }?;
         Ok(result)
     }
@@ -48,7 +49,7 @@ impl WorldData {
     pub fn cmd_use_consumable(
         item_id: String,
         player: &mut Entity,
-        target: Option<&mut Entity>
+        target: Option<&mut Entity>,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         let item = player.get_inventory().get_item(item_id.clone())?;
         if let ItemType::Consumable(consum) = item.item_type.clone() {
@@ -57,7 +58,7 @@ impl WorldData {
         }
         let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
         if let ItemType::Consumable(consum) = &mut mut_item.item_type {
-            consum.amont -=1;
+            consum.amont -= 1;
             if consum.amont == 0 {
                 let _ = player.get_mut_inventory().remove_item(item_id.clone());
             }
@@ -80,15 +81,14 @@ impl WorldData {
         item_id: String,
         player: &mut Entity,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if player.is_fighting(){
-            return Err(ProtocolError::ItemNotUsable)
+        if player.is_fighting() {
+            return Err(ProtocolError::ItemNotUsable);
         }
         let item = player.get_inventory().get_item(item_id.clone())?;
         if let ItemType::Equipement(equipement) = item.item_type.clone() {
             if equipement.equiped {
                 let _ = player.equipement_remove(equipement.body_part.clone());
-            }
-            else {
+            } else {
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 let _ = player.equipement_add(item_id.clone(), &equipement);
             }

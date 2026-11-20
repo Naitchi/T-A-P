@@ -1,6 +1,25 @@
 use shared::characters_enum::Characters;
 use shared::tiles_enum::Tile;
 
+pub fn stuff_coord(stuff_name: &str) -> (f32, f32) {
+    match stuff_name {
+        "boots" => (0.0, 0.0),
+        "gloves" => (1.0, 0.0),
+        "chest" => (2.0, 0.0),
+        "helmet" => (3.0, 0.0),
+        "underware" => (0.0, 1.0),
+
+        "axe" => (4.0, 1.0),
+        "sword" => (5.0, 1.0),
+        "shield" => (6.0, 1.0),
+
+        "fire" => (4.0, 0.0),
+        "water" => (5.0, 0.0),
+        "blood" => (6.0, 0.0),
+        _ => (2.0, 1.0),
+    }
+}
+
 pub fn character_coord(character: &Characters) -> (f32, f32) {
     match character {
         Characters::CharPriest => (0.0, 1.0),
@@ -90,5 +109,19 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::Key1 => (8.0, 8.0, 0.0),
         Tile::Key2 => (9.0, 9.0, 0.0),
         Tile::Pot => (9.0, 8.0, 0.0),
+    }
+}
+
+pub fn is_a_door(tile: &Tile) -> bool {
+    match tile {
+        Tile::Door
+        | Tile::LatDoor1
+        | Tile::LatDoor2
+        | Tile::DoorOpen0
+        | Tile::DoorOpen1
+        | Tile::DoorOpen2
+        | Tile::DoorOpen3
+        | Tile::Doorrev => true,
+        _ => false,
     }
 }

@@ -26,11 +26,14 @@ impl WorldData {
             let item_removed = player.get_mut_inventory().remove_item(item_id.clone())?;
 
             (item_removed, player.get_location_id())
-
         };
         let key_item = {
-            let key = self.dict_items_id_key.get(&item.id)
-            .ok_or(ProtocolError::internal("Error dict id_key, key not found by id"))?;
+            let key = self
+                .dict_items_id_key
+                .get(&item.id)
+                .ok_or(ProtocolError::internal(
+                    "Error dict id_key, key not found by id",
+                ))?;
             key.clone()
         };
 
@@ -41,7 +44,6 @@ impl WorldData {
             .locations
             .get_mut(&location_id)
             .unwrap();
-
 
         room.items.push(key_item.clone());
         let room_id = self

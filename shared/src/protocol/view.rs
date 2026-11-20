@@ -21,7 +21,7 @@ impl Room {
     pub fn to_message(&self) -> String {
         let doors: Vec<&str> = self.exits.keys().map(|exit| exit.as_str()).collect();
 
-        return format!(
+        format!(
             "You look around you and see {}, with {} door{}{}.{}{}{}",
             self.description,
             self.exits.len(),
@@ -31,7 +31,7 @@ impl Room {
             } else {
                 String::new()
             },
-            if self.npcs.len() > 0 {
+            if !self.npcs.is_empty() {
                 format!(
                     "\nYou also see movements, it's a {}.",
                     self.npcs.join(", a ") // TODO faire un join different en fonction de la premiere lettre du npc ? (an orc, a merchand)
@@ -39,7 +39,7 @@ impl Room {
             } else {
                 String::new()
             },
-            if self.players_coord.len() > 0 {
+            if !self.players_coord.is_empty() {
                 let lst_player: Vec<String> = self
                     .players_coord
                     .iter()
@@ -49,7 +49,7 @@ impl Room {
             } else {
                 String::new()
             },
-            if self.items.len() > 0 {
+            if !self.items.is_empty() {
                 format!(
                     "\nYou keep looking closely to the room and see on the ground: {}.",
                     self.items
@@ -61,7 +61,7 @@ impl Room {
             } else {
                 String::new()
             },
-        );
+        )
     }
 }
 
