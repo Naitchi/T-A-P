@@ -17,6 +17,15 @@ pub enum Team {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FightEffect {
+    pub target: String,
+    pub name: String,
+    pub stat: String,
+    pub amount: i32,
+    pub turns: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Fight {
     pub id: String,
     pub turn_nb: u32,
@@ -24,4 +33,6 @@ pub struct Fight {
     pub red: Vec<EntityState>,
     pub blue: Vec<EntityState>,
     pub status: Status,
+    #[serde(default)]
+    pub effects: Vec<FightEffect>,
 }

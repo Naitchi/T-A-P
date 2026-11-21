@@ -38,6 +38,142 @@ pub struct FightResult {
     pub quests_advancement: Vec<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum FightLogAction {
+    Hit { target: String, damage: i32 },
+    Effect {
+        target: String,
+        effect: String,
+        stat: String,
+        amount: i32,
+        turns: u32,
+    },
+    EffectTick { effect: String, amount: i32 },
+    EffectEnded { effect: String },
+    UseItem {
+        item: String,
+        target: String,
+        #[serde(default)]
+        changes: Vec<(String, i32)>,
+    },
+    Equip {
+        item: String,
+        #[serde(default)]
+        changes: Vec<(String, i32)>,
+    },
+    Unequip {
+        item: String,
+        #[serde(default)]
+        changes: Vec<(String, i32)>,
+    },
+    Death,
+    Fled,
+    FleeFailed,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FightLog {
+    #[serde(skip)]
+    pub players: Vec<String>,
+    pub actor: String,
+    pub action: FightLogAction,
+}
+
+impl FightLog {
+    pub fn to_message(&self) -> String {
+        match &self.action {
+            FightLogAction::Hit { target, damage } => {
+                format!("{} hits {} for {} damage.", self.actor, target, damage)
+            }
+            FightLogAction::Effect {
+                target,
+                effect,
+                stat,
+                amount,
+                turns,
+            } if stat == "hp" => format!(
+                "{} puts {} on {}: {:+} HP per turn for {} turns.",
+                self.actor, effect, target, amount, turns
+            ),
+            FightLogAction::Effect {
+                target,
+                effect,
+                stat,
+                amount,
+                turns,
+            } => format!(
+                "{} puts {} on {}: {} {:+} for {} turns.",
+                self.actor, effect, target, stat, amount, turns
+            ),
+            FightLogAction::EffectTick { effect, amount } if *amount < 0 => {
+                format!("{} takes {} damage from {}.", self.actor, -amount, effect)
+            }
+            FightLogAction::EffectTick { effect, amount } => {
+                format!("{} recovers {} HP from {}.", self.actor, amount, effect)
+            }
+            FightLogAction::EffectEnded { effect } => {
+                format!("{} is no longer affected by {}.", self.actor, effect)
+            }
+            FightLogAction::UseItem {
+                item,
+                target,
+                changes,
+            } if *target == self.actor => {
+                format!("{} uses {}{}.", self.actor, item, changes_text(changes))
+            }
+            FightLogAction::UseItem {
+                item,
+                target,
+                changes,
+            } => format!(
+                "{} uses {} on {}{}.",
+                self.actor,
+                item,
+                target,
+                changes_text(changes)
+            ),
+            FightLogAction::Equip { item, changes } => {
+                format!("{} equips {}{}.", self.actor, item, changes_text(changes))
+            }
+            FightLogAction::Unequip { item, changes } => format!(
+                "{} unequips {}{}.",
+                self.actor,
+                item,
+                changes_text(changes)
+            ),
+            FightLogAction::Death => format!("{} died.", self.actor),
+            FightLogAction::Fled => format!("{} fled the fight.", self.actor),
+            FightLogAction::FleeFailed => {
+                format!("{} failed to flee.", self.actor)
+            }
+        }
+    }
+}
+
+fn changes_text(changes: &[(String, i32)]) -> String {
+    if changes.is_empty() {
+        return String::new();
+    }
+    let parts: Vec<String> = changes
+        .iter()
+        .map(|(stat, amount)| {
+            if stat == "hp" {
+                format!("{:+} HP", amount)
+            } else {
+                format!("{} {:+}", stat, amount)
+            }
+        })
+        .collect();
+    format!(" ({})", parts.join(", "))
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PlayerRespawn {
+    pub player_name: String,
+    pub room: String,
+    pub hp: i32,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ChatMessage {
     pub from: String,
@@ -91,7 +227,10 @@ pub enum ServerEvent {
     InitFight(PlayerInitFight),
     JoinFight(PlayerJoinFight),
     UpdateFight(Fight),
-    EndFight(FightResult),
+    PlayerReward(FightResult),
+    FightLog(FightLog),
+    ItemUsed(FightLog),
+    Respawn(PlayerRespawn),
     UpdateQuests(QuestsView),
     UpdatePlayerState(EntityState),
 }
@@ -128,10 +267,23 @@ impl ServerEvent {
             ServerEvent::JoinFight(event) => {
                 Some(format!("{} joined the fight.", event.player_name))
             }
-            // ServerEvent::EndFight(event) => {
-            //     // TODO faire un truc en mode "Vous avez gagner la partie, vous avez gagne 30gold et avez avance sur la quete de Tuer 10 zombies"
-            //     // Some()
-            // }
+            ServerEvent::PlayerReward(event) => Some(match event.result {
+                FightResultEnum::Win if event.reward.is_empty() => {
+                    "You won the fight.".to_string()
+                }
+                FightResultEnum::Win => format!(
+                    "You won the fight and got: {}.",
+                    event.reward.join(", ")
+                ),
+                FightResultEnum::Lose => "You lost the fight.".to_string(),
+            }),
+            ServerEvent::FightLog(event) | ServerEvent::ItemUsed(event) => {
+                Some(event.to_message())
+            }
+            ServerEvent::Respawn(event) => Some(format!(
+                "You respawned in {} with {} HP.",
+                event.room, event.hp
+            )),
             _ => None,
         }
     }
@@ -160,10 +312,19 @@ impl ServerEvent {
                 _ => None,
             };
         }
-        if let Some(rest) = line.strip_prefix("EVT FIGHT END ") {
-            return Some(ServerEvent::EndFight(
+        if let Some(rest) = line.strip_prefix("EVT FIGHT REWARD ") {
+            return Some(ServerEvent::PlayerReward(
                 serde_json::from_str(rest).ok()?,
             ));
+        }
+        if let Some(rest) = line.strip_prefix("EVT PLAYER RESPAWN ") {
+            return Some(ServerEvent::Respawn(serde_json::from_str(rest).ok()?));
+        }
+        if let Some(rest) = line.strip_prefix("EVT ITEM USED ") {
+            return Some(ServerEvent::ItemUsed(serde_json::from_str(rest).ok()?));
+        }
+        if let Some(rest) = line.strip_prefix("EVT FIGHT LOG ") {
+            return Some(ServerEvent::FightLog(serde_json::from_str(rest).ok()?));
         }
         let words: Vec<&str> = line.splitn(5, ' ').collect();
         match words.as_slice() {
@@ -282,9 +443,22 @@ impl ServerEvent {
                 "EVT UPDATE state={}",
                 serde_json::to_string(event)?
             )),
-            ServerEvent::EndFight(event) => {
-                Ok(format!("EVT FIGHT END {}", serde_json::to_string(event)?))
-            } // ServerEvent::Disconnected(event) => {
+            ServerEvent::PlayerReward(event) => Ok(format!(
+                "EVT FIGHT REWARD {}",
+                serde_json::to_string(event)?
+            )),
+            ServerEvent::FightLog(event) => Ok(format!(
+                "EVT FIGHT LOG {}",
+                serde_json::to_string(event)?
+            )),
+            ServerEvent::ItemUsed(event) => Ok(format!(
+                "EVT ITEM USED {}",
+                serde_json::to_string(event)?
+            )),
+            ServerEvent::Respawn(event) => Ok(format!(
+                "EVT PLAYER RESPAWN {}",
+                serde_json::to_string(event)?
+            )), // ServerEvent::Disconnected(event) => {
               //     let players_name = self.
               // }
         }
