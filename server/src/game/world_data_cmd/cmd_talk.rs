@@ -1,4 +1,4 @@
-use super::super::pnj_behavs::pnj_behaviour;
+// use super::super::pnj_behavs::pnj_behaviour;
 use super::super::struct_world_data::WorldData;
 use crate::game::struct_world_config::SpawnConfig;
 use crate::protocol::struct_commands::Command;

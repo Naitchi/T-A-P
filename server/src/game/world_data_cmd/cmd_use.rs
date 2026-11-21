@@ -15,12 +15,12 @@ impl WorldData {
         if command.parameters.len() < 2 || command.parameters.len() > 3 {
             return Err(ProtocolError::InvalidArguments);
         }
-        if let result = match command.parameters[0] {
+        let result = match command.parameters[0].as_str() {
             "CONSUM" => self.cmd_use_consum(command),
             "EQUIP" => self.cmd_use_equip(command),
             _ => return Err(ProtocolError::InvalidArguments)
         };
-        Ok(result)
+        result
     }
 
     pub fn cmd_use_equip(

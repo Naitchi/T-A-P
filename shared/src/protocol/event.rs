@@ -1,5 +1,4 @@
 use crate::entity_state::EntityState;
-use crate::protocol::ItemView;
 
 use super::super::struct_fight::Fight;
 use super::{InventoryView, QuestsView, Room};

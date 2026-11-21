@@ -7,7 +7,6 @@ use crate::game::struct_item::{BodyPart, ItemType};
 use crate::game::struct_location::Location;
 use crate::protocol::struct_commands::{Command, CommandType};
 use rand::Rng;
-use shared::protocol::ItemTypeView::Equipement;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
@@ -260,7 +259,7 @@ impl WorldData {
         body_part: BodyPart
     ) -> String
     {
-        let str_body_part = match equip.body_part.clone() {
+        let str_body_part = match body_part {
             BodyPart::Arms => "arms",
             BodyPart::Chest => "chest",
             BodyPart::Head => "head",
@@ -401,7 +400,7 @@ impl WorldData {
         Ok((test, quest_id.clone()))
     }
 
-    pub fn update_data_item(&mut self, item: Item) {
-        self.items.insert(item.id.clone(), item.clone());
-    }
+    // pub fn update_data_item(&mut self, item: Item) {
+    //     self.items.insert(item.id.clone(), item.clone());
+    // }
 }

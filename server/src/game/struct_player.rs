@@ -1,12 +1,11 @@
 use std::collections::HashMap;
 
-use crate::game::struct_item::{reverse_stats_mod, BodyPart, EquipementItem, ItemType};
+use crate::game::struct_item::{BodyPart, EquipementItem};
 use crate::game::{struct_world_config::Quest, trait_view::View};
-use shared::protocol::ProtocolError::{self, ItemInUse};
 use shared::{characters_enum::Characters, entity_state::EntityState};
+use shared::protocol::ProtocolError;
 use uuid::Uuid;
 
-use super::struct_item::Item;
 use super::struct_world_config::Inventory;
 
 #[derive(Debug, Clone)]
@@ -249,19 +248,25 @@ impl Entity {
         self.inventory.add_item(item_id);
     }
 
-    pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
-        let item = self.inventory.get_item(item_id.clone())?;
-        if let ItemType::Equipement(equipement) = item.item_type.clone() {
-            if equipement.equiped {
-                return Err(ProtocolError::ItemInUse);
-            }
-        }
-        if let ItemType::Special(_) = item.item_type.clone() {
-            return Err(ProtocolError::ItemInUse);
-        }
-        let removed = self.inventory.remove_item(item_id.clone())?;
-        Ok(removed)
-    }
+    // pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
+    //     // let item = self.inventory.get_item(item_id.clone())?;
+    //     let item_idx = self.inventory
+    //     .items
+    //     .iter()
+    //     .position(|i| *i == item_id)
+    //     .ok_or(ProtocolError::ItemNotFound)?;
+    //     // let removed = self.inventory.remove_item(item_id)
+    //     // if let ItemType::Equipement(equipement) = item.item_type.clone() {
+    //     //     if equipement.equiped {
+    //     //         return Err(ProtocolError::ItemInUse);
+    //     //     }
+    //     // }
+    //     // if let ItemType::Special(_) = item.item_type.clone() {
+    //     //     return Err(ProtocolError::ItemInUse);
+    //     // }
+    //     // let removed = self.inventory.remove_item(item_id.clone())?;
+    //     Ok(removed)
+    // }
 
     pub fn talk(&mut self, player_name: String) -> String {
         if self.dialogues.is_empty() {

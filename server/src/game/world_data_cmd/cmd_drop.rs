@@ -37,7 +37,7 @@ impl WorldData {
             key.clone()
         };
 
-        self.update_data_item(item.clone());
+        // self.update_data_item(item.clone());
         let room: &mut LocationConfig = self
             .world_config
             .world

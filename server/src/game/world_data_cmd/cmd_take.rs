@@ -1,10 +1,7 @@
 use super::super::struct_player::Entity;
-use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
-use crate::game::struct_location::Location;
 use crate::{game::struct_item::ItemType, protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
-use yaml_serde::to_writer;
 
 impl WorldData {
     pub fn cmd_take(
