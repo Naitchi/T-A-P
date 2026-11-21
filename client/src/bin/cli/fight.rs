@@ -1,15 +1,17 @@
 use crate::app::{
     to_options, App, FightAction, Select, SelectOption, ShowFight, Step,
 };
+use crate::actions::item_label;
 use crate::input::move_cursor;
 use client::net::send_command_to_serv;
 use crossterm::event::KeyCode;
+use shared::protocol::ItemTypeView;
 use shared::struct_fight::{Fight, Status, Team};
 
 const ACTIONS: [&str; 3] = ["Attack", "Items", "Flee"];
 // TODO en dur le serveur a pas encore d'attaques mais le but des attacks serait de check les items equiper et faire des competences en consequences
-const ATTACKS: [&str; 4] =
-    ["Spike Slash", "Shield", "Death glare", "Spike Strike"];
+const ATTACKS: [(&str, &str); 2] =
+    [("Punch", "punch"), ("Death glare", "death_glare")];
 
 impl App {
     pub fn update_fight_screen(&mut self, fight: Fight) {
@@ -34,6 +36,7 @@ impl App {
 
         match fight.status {
             Status::WAITING4START => Step::WaitingForStart,
+            Status::REDWIN | Status::BLUEWIN => Step::FightOver,
             Status::RUNNING if my_turn => match self.fight.step.clone() {
                 Step::WaitTurn | Step::WaitingForStart => Step::SelectAction,
                 step => step,
@@ -55,20 +58,34 @@ impl App {
                 to_options(&[label])
             }
             Step::SelectAction => to_options(&ACTIONS),
-            Step::SelectAttack => to_options(&ATTACKS),
+            Step::SelectAttack => ATTACKS
+                .iter()
+                .map(|(label, value)| SelectOption::new(label, value))
+                .collect(),
             Step::SelectItem => match &self.data.inventory {
                 Some(inventory) => inventory
                     .items
                     .iter()
-                    .map(|item| SelectOption::new(&item.name, &item.name))
+                    .filter_map(|item| match &item.item_type {
+                        ItemTypeView::Consumable(_)
+                        | ItemTypeView::Equipement(_) => {
+                            Some(SelectOption::new(&item_label(item), &item.id))
+                        }
+                        _ => None,
+                    })
                     .collect(),
                 None => vec![],
             },
             Step::SelectTarget => {
-                self.select_target_team(Team::Blue);
+                let team = match self.fight.action {
+                    Some(FightAction::Item(_)) => self.my_team(),
+                    _ => Team::Blue,
+                };
+                self.select_target_team(team);
                 vec![]
             }
             Step::WaitTurn => vec![],
+            Step::FightOver => to_options(&["Leave fight"]),
         };
     }
 
@@ -111,13 +128,20 @@ impl App {
                 }
             }
             Step::SelectItem => {
-                if let Some(item) = choice {
-                    self.fight.action = Some(FightAction::Item(item));
-                    self.go_to_step(Step::SelectTarget);
+                if let Some(item_id) = choice {
+                    if self.is_equipement(&item_id) {
+                        let me = self.connection.username.clone();
+                        self.fight_use_action(FightAction::Item(item_id), me);
+                        self.go_to_step(Step::WaitTurn);
+                    } else {
+                        self.fight.action = Some(FightAction::Item(item_id));
+                        self.go_to_step(Step::SelectTarget);
+                    }
                 }
             }
             Step::SelectTarget => self.fight_confirm_target(),
             Step::WaitTurn => {}
+            Step::FightOver => self.data.fight = None,
         }
     }
 
@@ -136,6 +160,7 @@ impl App {
             Step::WaitingForStart | Step::WaitTurn | Step::SelectAction => {
                 self.exit()
             }
+            Step::FightOver => self.data.fight = None,
         }
     }
 
@@ -174,6 +199,40 @@ impl App {
             Some(self.fight.selected_option.unwrap_or(0).min(len - 1))
         };
         self.fight.selected_team = team;
+    }
+
+    fn my_team(&self) -> Team {
+        if self.team_names(&Team::Blue).contains(&self.connection.username) {
+            Team::Blue
+        } else {
+            Team::Red
+        }
+    }
+
+    pub fn fight_over_title(&self) -> String {
+        let won = match self.data.fight.as_ref().map(|fight| &fight.status) {
+            Some(Status::REDWIN) => self.my_team() == Team::Red,
+            Some(Status::BLUEWIN) => self.my_team() == Team::Blue,
+            _ => false,
+        };
+        if won { " Victory " } else { " Defeat " }.to_string()
+    }
+
+    fn is_equipement(&self, item_id: &str) -> bool {
+        self.data.inventory.as_ref().is_some_and(|inventory| {
+            inventory.items.iter().any(|item| {
+                item.id == item_id
+                    && matches!(item.item_type, ItemTypeView::Equipement(_))
+            })
+        })
+    }
+
+    pub fn fight_error(&mut self, message: &str) {
+        self.fight_log(message);
+        let step = self.step_from_fight();
+        if step != self.fight.step {
+            self.go_to_step(step);
+        }
     }
 
     pub fn team_names(&self, team: &Team) -> Vec<String> {
@@ -240,11 +299,13 @@ impl App {
     }
 
     fn fight_use_action(&mut self, action: FightAction, target: String) {
-        // TODO une fois le merge de jsam en place avec les items go faire des trucs avec action en plus. bref un truc plus pousse
-        match send_command_to_serv(
-            &mut self.connection.writer,
-            &format!("ATTACK TARGET {}", target),
-        ) {
+        let command = match action {
+            FightAction::Attack(attack) => {
+                format!("ATTACK TARGET {} {}", target, attack)
+            }
+            FightAction::Item(item_id) => format!("USE {} {}", item_id, target),
+        };
+        match send_command_to_serv(&mut self.connection.writer, &command) {
             Ok(_) => return,
             Err(e) => self.fight_log(&e),
         }

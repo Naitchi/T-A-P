@@ -1,6 +1,9 @@
 use crate::app::{to_options, App, SelectOption};
 use client::net::{init, send_command_to_serv};
 use shared::entity_state::EntityState;
+use shared::protocol::{ItemTypeView, ItemView};
+
+const INVENTORY_TITLE: &str = "the item you want to use: ";
 
 #[derive(Debug, Clone)]
 pub enum Actions {
@@ -55,8 +58,6 @@ impl Actions {
     }
 }
 
-// TODO il faut que je change tout pour qu'il y ai plus de tableau de merde en vrai juste des args en options
-
 impl App {
     pub fn select_option(&mut self) {
         let action: &Actions = &Actions::ALL[self.menu_selected];
@@ -69,7 +70,7 @@ impl App {
             Actions::Take => self.fn_take(vec![]),
             Actions::Who => self.fn_who(),
             Actions::Quest => self.fn_quest(vec![]),
-            Actions::Inventory => self.fn_inventory(vec![]), // TODO faire un menu sinde en deux horizontalement, gauche les trucs sur ton equipement a la fallout et a droite la listes de tes items quand on clique sur un item on a le choix entre le desequiper si il est sur nous ou l'equiper , ou de le DROP
+            Actions::Inventory => self.fn_inventory(vec![]),
             Actions::Group => self.fn_group(vec![]),
             Actions::Status => self.fn_status(),
             Actions::Attack => self.fn_attack(vec![]),
@@ -156,53 +157,114 @@ impl App {
     }
 
     pub fn fn_inventory(&mut self, item: Vec<String>) {
-        // TODO il faudrait que quand je traite les donnees je les mets dans le select.
         if !self.select.show && item.is_empty() {
-            if let Err(e) =
-                send_command_to_serv(&mut self.connection.writer, "INVENTORY")
-            {
-                self.log(&e);
-            }
-            self.select.callback = Some(App::fn_inventory);
-            self.select.show = true;
-            self.select.title = "an equipement piece:".to_string();
-            self.select.options = to_options(&["Daguer", "Shield"]);
-        } else if !item.is_empty() {
-            self.popup.title = format!("{}", item[0]);
-            // TODO faire une condition si c'est equiper ou non, faudrait que je vois la struct des objets etc. (pour l'instant je garde comme ca.)
-            self.popup.options = vec![
-                ("Equip".to_string(), App::fn_equip),
-                ("Drop".to_string(), App::fn_drop),
-            ];
+            self.request_inventory();
+        } else if let Some(item_id) = item.first() {
+            let Some(item) = self.inventory_item(item_id) else {
+                return;
+            };
+            self.popup.title = item.name.clone();
+            self.popup.description =
+                Some(item.description.clone()).filter(|text| !text.is_empty());
+            self.popup.options = match &item.item_type {
+                ItemTypeView::Equipement(equipement) if equipement.equiped => {
+                    vec![("Unequip".to_string(), App::fn_use_item)]
+                }
+                ItemTypeView::Equipement(_) => vec![
+                    ("Equip".to_string(), App::fn_use_item),
+                    ("Drop".to_string(), App::fn_drop),
+                ],
+                ItemTypeView::Consumable(_) => vec![
+                    ("Use".to_string(), App::fn_use_item),
+                    ("Drop".to_string(), App::fn_drop),
+                ],
+                _ => vec![("Drop".to_string(), App::fn_drop)],
+            };
         } else {
             self.reset_select_options();
         }
     }
 
+    pub fn open_inventory(&mut self) {
+        let options = self.inventory_options();
+        if options.is_empty() {
+            self.log("Your inventory is empty.");
+            return;
+        }
+        self.select.show = true;
+        self.select.callback = Some(App::fn_inventory);
+        self.select.title = INVENTORY_TITLE.to_string();
+        self.select.options = options;
+        self.select.selected = 0;
+    }
+
+    pub fn refresh_inventory(&mut self) {
+        if !self.select.show
+            || self.select.title != INVENTORY_TITLE
+            || !self.popup.options.is_empty()
+        {
+            return;
+        }
+        let options = self.inventory_options();
+        if options.is_empty() {
+            self.reset_select_options();
+            self.log("Your inventory is empty.");
+            return;
+        }
+        self.select.selected = self.select.selected.min(options.len() - 1);
+        self.select.options = options;
+    }
+
+    fn request_inventory(&mut self) {
+        if let Err(e) =
+            send_command_to_serv(&mut self.connection.writer, "INVENTORY")
+        {
+            self.log(&e);
+        }
+    }
+
+    fn inventory_options(&self) -> Vec<SelectOption> {
+        match &self.data.inventory {
+            Some(inventory) => inventory
+                .items
+                .iter()
+                .map(|item| SelectOption::new(&item_label(item), &item.id))
+                .collect(),
+            None => vec![],
+        }
+    }
+
+    fn inventory_item(&self, item_id: &str) -> Option<ItemView> {
+        self.data
+            .inventory
+            .as_ref()?
+            .items
+            .iter()
+            .find(|item| item.id == item_id)
+            .cloned()
+    }
+
     pub fn fn_drop(&mut self, items: Vec<String>) {
-        if !items.is_empty() {
+        if let Some(item_id) = items.first() {
             match send_command_to_serv(
                 &mut self.connection.writer,
-                &format!("DROP {}", items[0]),
+                &format!("DROP {}", item_id),
             ) {
-                Ok(_) => return,
+                Ok(_) => self.request_inventory(),
                 Err(e) => self.log(&e),
             }
         }
     }
 
-    pub fn fn_equip(&mut self, items: Vec<String>) {
-        if !items.is_empty() {
-            self.log(&format!("{} has been equiped.", items[0]));
+    pub fn fn_use_item(&mut self, items: Vec<String>) {
+        if let Some(item_id) = items.first() {
+            let command =
+                format!("USE {} {}", item_id, self.connection.username);
+            match send_command_to_serv(&mut self.connection.writer, &command) {
+                Ok(_) => self.request_inventory(),
+                Err(e) => self.log(&e),
+            }
         }
-
-        // TODO pour l'instant elle doit pas exister dans le serveur donc je la commente et je renvoie juste un log
-        // if !items.is_empty(){
-        //     match send_command_to_serv(&mut self.connection.writer, &format!("EQUIP {}", items[0])) {
-        //         Ok(_) => return,
-        //         Err(e) => self.log(&e),
-        //     }
-        // }
     }
 
     pub fn fn_talk(&mut self, npc_id: Vec<String>) {
@@ -391,6 +453,18 @@ impl App {
                 self.reset_select_options();
             }
         }
+    }
+}
+
+pub fn item_label(item: &ItemView) -> String {
+    match &item.item_type {
+        ItemTypeView::Equipement(equipement) if equipement.equiped => {
+            format!("{} (equipped)", item.name)
+        }
+        ItemTypeView::Consumable(consumable) => {
+            format!("{} (x{})", item.name, consumable.amont)
+        }
+        _ => item.name.clone(),
     }
 }
 

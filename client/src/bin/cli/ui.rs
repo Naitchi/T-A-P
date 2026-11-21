@@ -3,7 +3,10 @@ use crate::app::{to_options, App, Logs, SelectOption, Step};
 use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::Style,
-    widgets::{Block, Clear, List, ListState, Paragraph, Tabs},
+    widgets::{
+        Block, Clear, HighlightSpacing, List, ListState, Padding, Paragraph,
+        Tabs, Wrap,
+    },
     Frame,
 };
 use shared::entity_state::EntityState;
@@ -110,19 +113,52 @@ impl App {
             .iter()
             .map(|(name, _)| name.clone())
             .collect::<Vec<String>>();
+        let title = format!(" {} ", self.popup.title);
+        let help = " <Esc> cancel, <Up> & <Down> navigate, <Enter> select. ";
+        let Some(description) = &self.popup.description else {
+            let area = frame
+                .area()
+                .centered(Constraint::Max(75), Constraint::Max(5));
+            frame.render_widget(Clear, area);
+            render_choice_list(
+                frame,
+                area,
+                &options,
+                self.popup.selected,
+                title,
+                help,
+            );
+            return;
+        };
+        let width = frame.area().width.min(75);
+        let text_lines =
+            wrapped_line_count(description, width.saturating_sub(4));
+        let height = text_lines + 1 + options.len() as u16 + 2;
         let area = frame
             .area()
-            .centered(Constraint::Max(75), Constraint::Max(5));
-
+            .centered(Constraint::Length(width), Constraint::Max(height));
         frame.render_widget(Clear, area);
-        render_choice_list(
-            frame,
-            area,
-            &options,
-            self.popup.selected,
-            format!(" {} ", self.popup.title),
-            " <Esc> cancel, <Up> & <Down> navigate, <Enter> select. ",
+        let block = Block::bordered().title(title).title_bottom(help);
+        let inner = block.inner(area);
+        frame.render_widget(block, area);
+        let [text_area, _, list_area] = Layout::vertical([
+            Constraint::Length(text_lines),
+            Constraint::Length(1),
+            Constraint::Min(1),
+        ])
+        .areas(inner);
+        frame.render_widget(
+            Paragraph::new(description.as_str())
+                .wrap(Wrap { trim: true })
+                .block(Block::new().padding(Padding::horizontal(1))),
+            text_area,
         );
+        let list = List::new(options.iter().map(String::as_str))
+            .highlight_symbol("▶ ")
+            .highlight_style(Style::new().blue().bold());
+        let mut state =
+            ListState::default().with_selected(Some(self.popup.selected));
+        frame.render_stateful_widget(list, list_area, &mut state);
     }
 
     fn draw_fight(&self, frame: &mut Frame, allies: Rect, ennemies: Rect) {
@@ -167,6 +203,7 @@ impl App {
                 " <Esc> back, arrows to move, <Enter> select "
             }
             Step::WaitTurn => " <Esc> quit, <Up>/<Down> scroll the logs ",
+            Step::FightOver => " <Enter>/<Esc> leave the fight ",
         };
         let text = match self.fight.step {
             Step::WaitingForStart => {
@@ -199,16 +236,21 @@ impl App {
 
         if text.is_empty() {
             let title = match self.fight.step {
-                Step::SelectAttack => " What attack do you want to use ? ",
-                Step::SelectItem => " What item do you want to use ? ",
-                _ => " Fight ",
+                Step::SelectAttack => {
+                    " What attack do you want to use ? ".to_string()
+                }
+                Step::SelectItem => {
+                    " What item do you want to use ? ".to_string()
+                }
+                Step::FightOver => self.fight_over_title(),
+                _ => " Fight ".to_string(),
             };
             render_choice_list(
                 frame,
                 area,
                 &labels_of(&self.fight.select.options),
                 self.fight.select.selected,
-                title.to_string(),
+                title,
                 help,
             );
         } else {
@@ -253,6 +295,7 @@ fn render_fight_choice_list(
 ) {
     let list = List::new(options.iter().map(String::as_str))
         .highlight_symbol("▶ ")
+        .highlight_spacing(HighlightSpacing::Always)
         .highlight_style(Style::new().blue().bold())
         .block(Block::bordered().title(title).title_bottom(help));
     let mut state = ListState::default().with_selected(selected);
@@ -275,4 +318,26 @@ fn render_choice_list(
     let mut state = ListState::default().with_selected(Some(selected));
 
     frame.render_stateful_widget(list, area, &mut state);
+}
+
+fn wrapped_line_count(text: &str, width: u16) -> u16 {
+    let width = width.max(1) as usize;
+    let mut lines: u16 = 1;
+    let mut current = 0;
+    for word in text.split_whitespace() {
+        let len = word.chars().count();
+        if current == 0 {
+            current = len;
+        } else if current + 1 + len <= width {
+            current += 1 + len;
+        } else {
+            lines += 1;
+            current = len;
+        }
+        while current > width {
+            lines += 1;
+            current -= width;
+        }
+    }
+    lines
 }
