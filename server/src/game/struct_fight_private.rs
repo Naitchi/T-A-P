@@ -1,10 +1,10 @@
-use shared::protocol::ProtocolError;
-use shared::struct_fight::{Status, Team};
+use shared::protocol::{ProtocolError, ServerEvent};
+use shared::struct_fight::{FightEffect, Status, Team};
 use uuid::Uuid;
 
 use crate::game::struct_world_data::WorldData;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct FightPrivate {
     id: Uuid,
     room: String, // room dans laquel se passe le fight
@@ -15,6 +15,8 @@ pub struct FightPrivate {
     red: Vec<String>, // player team
     blue: Vec<String>,
     ready: Vec<String>,
+    log: Vec<ServerEvent>,
+    effects: Vec<FightEffect>,
 }
 
 /*
@@ -40,7 +42,45 @@ impl FightPrivate {
             turn_order: Vec::new(),
             ready: Vec::new(),
             player_turn: 0,
+            log: Vec::new(),
+            effects: Vec::new(),
         }
+    }
+
+    pub fn effects(&self) -> &Vec<FightEffect> {
+        &self.effects
+    }
+
+    pub fn set_effect(&mut self, effect: FightEffect) {
+        self.effects.retain(|current| {
+            current.target != effect.target || current.name != effect.name
+        });
+        self.effects.push(effect);
+    }
+
+    pub fn clear_effects(&mut self, target: &str) {
+        self.effects.retain(|effect| effect.target != target);
+    }
+
+    pub fn tick_effects(&mut self, target: &str) -> Vec<FightEffect> {
+        for effect in self.effects.iter_mut() {
+            if effect.target == target {
+                effect.turns = effect.turns.saturating_sub(1);
+            }
+        }
+        let (ended, active) = std::mem::take(&mut self.effects)
+            .into_iter()
+            .partition(|effect| effect.turns == 0);
+        self.effects = active;
+        ended
+    }
+
+    pub fn add_log(&mut self, entry: ServerEvent) {
+        self.log.push(entry);
+    }
+
+    pub fn take_log(&mut self) -> Vec<ServerEvent> {
+        std::mem::take(&mut self.log)
     }
 
     pub fn room(&self) -> String {
@@ -153,16 +193,17 @@ impl FightPrivate {
         red: Vec<String>,
         blue: Vec<String>,
     ) -> Result<Vec<String>, ProtocolError> {
-        let mut turn_order: Vec<String> = Vec::new();
+        let mut fighters: Vec<(String, i32, bool)> = Vec::new();
         for name in blue.iter().chain(red.iter()) {
-            // verifie que chaque combattant existe (joueur ou pnj)
-            world.get_entity(name)?;
-            turn_order.push(name.clone());
+            let entity = world.get_entity(name)?;
+            let speed = entity.get_stats().get("speed").copied().unwrap_or(0);
+            let is_player = world.players_state.contains_key(name);
+            fighters.push((name.clone(), speed, is_player));
         }
-
-        // TODO comparer les states de vitesses et trier en fonction.
-
-        Ok(turn_order)
+        fighters.sort_by_key(|(_, speed, is_player)| {
+            (std::cmp::Reverse(*speed), !*is_player)
+        });
+        Ok(fighters.into_iter().map(|(name, _, _)| name).collect())
     }
 
     pub fn start(
@@ -233,6 +274,7 @@ impl FightPrivate {
     }
 
     pub fn leave_fight(&mut self, player_name: &String) {
+        self.clear_effects(player_name);
         self.remove_from_turn_order(player_name);
         self.ready.retain(|name| name != player_name);
         self.red.retain(|name| name != player_name);

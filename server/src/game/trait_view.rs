@@ -31,10 +31,10 @@ impl View for BodyPart {
     fn get_view(&self) -> BodyPartView {
         let view = match self {
             BodyPart::Arms => BodyPartView::Arms("Arms".to_string()),
-            BodyPart::Chest => BodyPartView::Arms("Chest".to_string()),
-            BodyPart::Head => BodyPartView::Arms("Head".to_string()),
-            BodyPart::Legs => BodyPartView::Arms("Legs".to_string()),
-            BodyPart::Weapon => BodyPartView::Arms("Weapon".to_string()),
+            BodyPart::Chest => BodyPartView::Chest("Chest".to_string()),
+            BodyPart::Head => BodyPartView::Head("Head".to_string()),
+            BodyPart::Legs => BodyPartView::Legs("Legs".to_string()),
+            BodyPart::Weapon => BodyPartView::Weapon("Weapon".to_string()),
         };
         view
     }

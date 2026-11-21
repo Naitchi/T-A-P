@@ -2,30 +2,16 @@
 use crate::game::{struct_world_data::WorldData, trait_view::View};
 use shared::entity_state::EntityState;
 use shared::protocol::{ProtocolError, Room, ServerEvent, UpdateInventory};
-use shared::struct_fight::Fight;
+use std::collections::HashMap;
 use crate::utils::utiles_assets::fill_walls;
 
 
 impl WorldData {
     pub fn update_fight(&self, fight_id: &str) -> Result<ServerEvent, ProtocolError> {
-        println!("test print fightstates = {:#?}", self.fights_state);
         let fight_private = self.fights_state
         .get(fight_id)
         .ok_or(ProtocolError::internal(format!("Err fight unknown fight_id = {}\n", fight_id).as_ref()))?;
-        let states_of = |team: &Vec<String>| {
-            team.iter()
-                .filter_map(|name| self.get_entity(name).ok())
-                .map(|entity| entity.get_state())
-                .collect()
-        };
-        let fight = Fight {
-            id: fight_private.id(),
-            status: fight_private.status().clone(),
-            turn_nb: *fight_private.turn_nb(),
-            player_turn: fight_private.current_player().cloned(),
-            red: states_of(&fight_private.red()),
-            blue: states_of(&fight_private.blue()),
-        };
+        let fight = self.get_info_for_client(fight_private);
         let event = ServerEvent::UpdateFight(fight);
         Ok(event)
     }
@@ -73,6 +59,7 @@ impl WorldData {
 
         let walls = fill_walls(&location.seed);
         let players_in_fight = self.get_players_fight(&room_name)?;
+        let npc_descriptions = self.npc_descriptions(&pnj_states);
         let room = Room {
             id:room_id.to_string(),
             name: room_name,
@@ -82,10 +69,22 @@ impl WorldData {
             items: items_view,
             npcs: pnj_states,
             walls,
-            players_in_fight
+            players_in_fight,
+            npc_descriptions,
         };
         let event = ServerEvent::UpdateRoom(room);
         Ok(event)
+    }
+
+    pub fn npc_descriptions(&self, npcs: &[EntityState]) -> HashMap<String, String> {
+        npcs.iter()
+            .filter_map(|state| {
+                let entity = self.get_entity(&state.id).ok()?;
+                let definition =
+                    self.world_config.npcs.get(&entity.get_npc_type())?;
+                Some((state.id.clone(), definition.description.clone()))
+            })
+            .collect()
     }
 
     pub fn update_inventory(&self, player_name: &str) -> Result<ServerEvent, ProtocolError>{

@@ -137,6 +137,10 @@ impl WorldData {
                 for dialogue in o_npcs.dialogue.iter() {
                     entity_pnj.add_dialogue(dialogue.to_string())
                 }
+                if let Some(speed) = o_npcs.stats.speed {
+                    entity_pnj
+                        .set_stats(HashMap::from([("speed".to_string(), speed)]));
+                }
                 npcs_entities.push(entity_pnj)
             }
         }
@@ -219,9 +223,10 @@ impl WorldData {
         }
     }
 
-    pub fn remove_player(&mut self, to_remove: String) {
+    pub fn remove_player(&mut self, to_remove: String) -> Vec<ServerEvent> {
+        let mut events = Vec::new();
         if self.players_state.contains_key(&to_remove) {
-            self.leave_current_fight(&to_remove);
+            events = self.leave_current_fight(&to_remove);
             let _ = self.cmd_group_leave(&mut Command {
                 command_type: CommandType::Group,
                 parameters: vec!["LEAVE".to_string()],
@@ -229,6 +234,7 @@ impl WorldData {
             });
             self.players_state.remove(&to_remove);
         }
+        events
     }
 
     pub fn handle_command(

@@ -15,6 +15,7 @@ use super::struct_world_config::Inventory;
 pub struct Entity {
     id: Uuid,
     name: String,
+    npc_type: String,
     is_npc: bool,
     inventory: Inventory,
     location: String,
@@ -68,6 +69,7 @@ impl Entity {
         Entity {
             id: Uuid::new_v4(),
             name,
+            npc_type: id,
             is_npc,
             inventory: Inventory::new(10),
             location: spawn_name,
@@ -87,6 +89,10 @@ impl Entity {
 
     pub fn get_id(&self) -> Uuid {
         self.id
+    }
+
+    pub fn get_npc_type(&self) -> String {
+        self.npc_type.clone()
     }
 
     pub fn is_npc(&self) -> bool {
@@ -119,7 +125,7 @@ impl Entity {
             ProtocolError::internal("Error entity without hp_max stat"),
         )?;
         if let Some(value) = self.stats.get_mut("hp") {
-            if *value < 0 {
+            if *value < 1 {
                 *value = 1;
             }
             if *value > hp_max {
@@ -346,7 +352,11 @@ impl Entity {
     pub fn get_state(&self) -> EntityState {
         EntityState {
             name: self.name.clone(),
-            id: self.id.to_string(),
+            id: if self.is_npc {
+                self.id.to_string()
+            } else {
+                self.name.clone()
+            },
             coord: self.coord,
             stats: self.get_stats(),
             location: self.location.clone(),

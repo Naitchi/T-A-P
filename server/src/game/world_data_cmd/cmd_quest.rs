@@ -1,6 +1,7 @@
 use super::super::struct_world_data::WorldData;
 use crate::{game::trait_view::View, protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, QuestsView, ServerEvent};
+use uuid::Uuid;
 
 impl WorldData {
     pub fn cmd_quest(
@@ -10,22 +11,21 @@ impl WorldData {
         if command.parameters.len() != 1 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let pnj_id = command.parameters[0].clone();
+        let pnj_id = Uuid::parse_str(&command.parameters[0])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
         let location_id = self
             .players_state
             .get(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?
             .get_location_id();
-        let location = self
-            .world_config
-            .world
-            .locations
-            .get(&location_id)
-            .ok_or(ProtocolError::internal("Error player location unknown."))?;
-        if !location.spawns.iter().any(|pnj| pnj.npc_type == pnj_id) {
+        let pnj = self
+            .pnj_state
+            .get(&pnj_id)
+            .ok_or(ProtocolError::NpcNotFound)?;
+        if pnj.get_location_id() != location_id {
             return Err(ProtocolError::NpcNotFound);
         }
-        let (quest, _) = &self.get_pnj_quest(pnj_id.clone())?;
+        let (quest, _) = &self.get_pnj_quest(pnj.get_npc_type())?;
         // let quest_description = quest.description.clone();
         let result = self
             .players_state

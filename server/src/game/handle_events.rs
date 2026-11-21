@@ -45,10 +45,20 @@ impl WorldData {
             ServerEvent::JoinFight(event) => Ok(event.players),
             ServerEvent::UpdateQuests(event) => Ok(vec![event.player_name]),
             ServerEvent::UpdateFight(event) => {
-                let players = self.get_player_in_fight(&event.id)?;
+                let players = event
+                    .red
+                    .iter()
+                    .chain(event.blue.iter())
+                    .map(|entity| entity.name.clone())
+                    .filter(|name| self.players_state.contains_key(name))
+                    .collect();
                 Ok(players)
             }
-            ServerEvent::EndFight(event) => Ok(vec![event.player_name]),
+            ServerEvent::PlayerReward(event) => Ok(vec![event.player_name]),
+            ServerEvent::FightLog(event) | ServerEvent::ItemUsed(event) => {
+                Ok(event.players)
+            }
+            ServerEvent::Respawn(event) => Ok(vec![event.player_name]),
             ServerEvent::UpdatePlayerState(event) => Ok(vec![event.name.clone()]),
         }?;
         Ok((format!("{}\n", message), recipients))

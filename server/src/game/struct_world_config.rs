@@ -37,12 +37,17 @@ pub struct NpcStats {
     pub hp: i32,
 
     #[serde(default)]
+    pub speed: Option<i32>,
+
+    #[serde(default)]
     pub inventory: Vec<(String, u32)>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Npc {
     pub name: String,
+
+    #[serde(default)]
     pub description: String,
 
     #[serde(default)]
