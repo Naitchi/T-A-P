@@ -27,7 +27,8 @@ pub fn run_server() -> Result<(), ProtocolError> {
     println!("Server started");
 
     // TODO mettre l'adress dans un .env pour la modifier
-    let listener = TcpListener::bind("0.0.0.0:4242")?;
+    let listener = TcpListener::bind("0.0.0.0:4242")
+    .map_err(|e|ProtocolError::internal(&format!("Error TcpListener: {}", e)))?;
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));
     let thread_connections = client_connections.clone();
     thread::spawn(move || game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx));

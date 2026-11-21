@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::game::struct_item::{reverse_stats_mod, BodyPart, EquipementItem, ItemType};
 use crate::game::{struct_world_config::Quest, trait_view::View};
-use shared::protocol::ProtocolError;
+use shared::protocol::ProtocolError::{self, ItemInUse};
 use shared::{characters_enum::Characters, entity_state::EntityState};
 use uuid::Uuid;
 
@@ -27,7 +27,7 @@ pub struct Entity {
     finished_quests: HashMap<String, Quest>,
     group: Option<String>,
     character: Characters,
-    equipement: HashMap<String, String>, // k: bodypart v: item_id
+    equipement: HashMap<String, Option<String>>, // k: bodypart v: item_id
 }
 
 impl Entity {
@@ -132,7 +132,7 @@ impl Entity {
         stats
     }
 
-    pub fn equipement_remove(&mut self, part: BodyPart) -> Result<(), ProtocolError> {
+    pub fn equipement_remove(&mut self, part: BodyPart) -> Option<String> {
         let part = match part {
             BodyPart::Weapon => "Weapon",
             BodyPart::Head => "Head",
@@ -141,14 +141,15 @@ impl Entity {
             BodyPart::Arms => "Arms",
         };
         if let Some(equipement_id) = self.equipement.remove(part) {
-            let item = self.inventory.get_item(equipement_id.clone())?;
-            if let ItemType::Equipement(equipement) = item.item_type.clone() {
-                let mod_stats = &equipement.clone().get_mod_stats();
-                let new_stats = reverse_stats_mod(mod_stats);
-                let _ = self.apply_mod_stats(&new_stats)?;
-            }
+            self.equipement.insert(part.to_string(), None);
+            return equipement_id
+            // let item = self.inventory.get_item(equipement_id.clone())?;
+            // if let ItemType::Equipement(equipement) = item.item_type.clone() {
+                // let mod_stats = &equipement.clone().get_mod_stats();
+                // let new_stats = reverse_stats_mod(mod_stats);
+                // let _ = self.apply_mod_stats(&new_stats)?;
         }
-        Ok(())
+        return None
     }
 
     pub fn equipement_add(
@@ -163,7 +164,7 @@ impl Entity {
             BodyPart::Legs => "Legs",
             BodyPart::Arms => "Arms",
         };
-        self.equipement.insert(part.to_string(), id.clone());
+        self.equipement.insert(part.to_string(), Some(id.clone()));
         let _ = self.apply_mod_stats(&equipement.stat_mod)?;
 
         Ok(())
@@ -244,8 +245,8 @@ impl Entity {
         self.coord
     }
 
-    pub fn add_inventory(&mut self, item: Item) {
-        self.inventory.add_item(item);
+    pub fn add_inventory(&mut self, item_id: String) {
+        self.inventory.add_item(item_id);
     }
 
     pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
@@ -300,7 +301,7 @@ impl Entity {
         &mut self.inventory
     }
 
-    pub fn get_equipement(&self) -> HashMap<String, String> {
+    pub fn get_equipement(&self) -> HashMap<String, Option<String>> {
         let output = self.equipement.clone();
         output
     }

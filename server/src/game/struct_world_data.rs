@@ -3,9 +3,11 @@ use super::struct_player::Entity;
 use super::struct_world_config::{Quest, WorldConfig};
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
+use crate::game::struct_item::{BodyPart, ItemType};
 use crate::game::struct_location::Location;
 use crate::protocol::struct_commands::{Command, CommandType};
 use rand::Rng;
+use shared::protocol::ItemTypeView::Equipement;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
@@ -104,10 +106,11 @@ impl WorldData {
     fn get_items_id(world_config: &WorldConfig, item_keys: Vec<String>) -> Result<Vec<String>, ProtocolError> {
         let mut ids: Vec<String> = Vec::new();
         for k in item_keys.clone() {
-            let (id, item) = world_config
+            let id = world_config
             .items
             .iter()
-            .find(|(key, item)| key == k)
+            .find(|(key, _)| **key == k)
+            .map(|(_, i)| i.id.clone())
             .ok_or(ProtocolError::internal("Error item not found"))?;
             ids.push(id.clone());
         }
@@ -149,12 +152,12 @@ impl WorldData {
         dict
     }
 
-    pub fn get_players_fight(&self, room_name: &str) -> Result<Vec<String>, ProtocolError> {
+    pub fn get_players_fight(&self, room_id: &str) -> Result<Vec<String>, ProtocolError> {
         let mut players_in_fight: Vec<String> = Vec::new();
         let lst_fight: Vec<&FightPrivate> = self
             .fights_state
             .values()
-            .filter(|f| f.room() == room_name)
+            .filter(|f| f.room() == room_id)
             .collect();
         for f in lst_fight {
             let players = self.get_player_in_fight(&f.id())?;
@@ -168,14 +171,24 @@ impl WorldData {
         Ok(players_in_fight)
     }
 
-    pub fn get_room_players(&self, room_name: &str) -> Vec<String> {
+    pub fn get_room_players(&self, room_id: &str) -> Vec<String> {
         let lst_players = self
             .players_state
             .iter()
-            .filter(|(_, v)| v.get_location() == room_name)
+            .filter(|(_, v)| v.get_location_id() == room_id)
             .map(|(key, _)| key.to_string())
             .collect();
         lst_players
+    }
+
+    pub fn get_room_npcs(&self, room_id: &str) -> Vec<String> {
+        let lst_npcs = self
+            .pnj_state
+            .iter()
+            .filter(|(_, v)| v.get_location_id() == room_id)
+            .map(|(key, _)| key.to_string())
+            .collect();
+        lst_npcs
     }
 
     pub fn add_player(&mut self, to_add: Entity) {
@@ -243,21 +256,83 @@ impl WorldData {
         )))
     }
 
-    pub fn get_two_entities_mut(
+    pub fn body_part_to_str(
+        body_part: BodyPart
+    ) -> String
+    {
+        let str_body_part = match equip.body_part.clone() {
+            BodyPart::Arms => "arms",
+            BodyPart::Chest => "chest",
+            BodyPart::Head => "head",
+            BodyPart::Legs => "legs",
+            BodyPart::Weapon => "weapon"
+            
+        };
+        str_body_part.to_string()
+    }
+
+
+    pub fn get_entities_use_equip(
+        &mut self,
+        player_name: &str,
+        item_id: &str
+    ) -> Result<(&mut Entity, &mut Item, Option<&mut Item>), ProtocolError> {
+        let WorldData {
+            players_state,
+            items,
+            ..
+        } = self;
+
+        let player = players_state.get(player_name)
+        .ok_or(ProtocolError::PlayerNotFound)?;
+        let item = items.get(item_id)
+        .ok_or(ProtocolError::ItemNotFound)?;
+        let equipements = player.get_equipement();
+        let mut str_body_part = "".to_string();
+        if let ItemType::Equipement(equip) = item.item_type.clone() {
+            str_body_part = Self::body_part_to_str(equip.body_part);
+        }
+        let old_item = equipements.get(&str_body_part)
+        .ok_or(ProtocolError::internal("Error body part unknown"))?;
+        if let Some(old_item_id) = old_item {
+            let [item, old_item] = items.get_disjoint_mut([item_id, old_item_id]);
+            if let Some(i) = item {
+                let mut_player = players_state.get_mut(player_name)
+                .ok_or(ProtocolError::PlayerNotFound)?;
+                return Ok((mut_player, i, old_item))
+            }
+            else {
+                return Err(ProtocolError::ItemNotFound);
+            }
+        }
+        else {
+            let mut_player = players_state.get_mut(player_name)
+            .ok_or(ProtocolError::PlayerNotFound)?;
+            let mut_item = items.get_mut(item_id)
+            .ok_or(ProtocolError::ItemNotFound)?;
+            return Ok((mut_player, mut_item, None))
+        }
+    }
+
+    pub fn get_entities_use_consum(
         &mut self,
         player_name: &str,
         target_name: &str,
-    ) -> Result<(&mut Entity, Option<&mut Entity>), ProtocolError> {
+        item_id: &str
+    ) -> Result<(&mut Entity, Option<&mut Entity>, &mut Item), ProtocolError> {
         let WorldData {
             players_state,
             pnj_state,
+            items,
             ..
         } = self;
+        let item = items.get_mut(item_id)
+        .ok_or(ProtocolError::ItemNotFound)?;
         if player_name == target_name {
             let player = players_state
                 .get_mut(player_name)
                 .ok_or(ProtocolError::PlayerNotFound)?;
-            return Ok((player, None));
+            return Ok((player, None, item));
         }
         if pnj_state.contains_key(target_name) {
             let player = players_state
@@ -268,7 +343,7 @@ impl WorldData {
                 .get_mut(target_name)
                 .ok_or(ProtocolError::TargetNotFound)?;
 
-            return Ok((player, Some(target)));
+            return Ok((player, Some(target), item));
         }
 
         let [Some(player), Some(target)] =
@@ -277,7 +352,7 @@ impl WorldData {
             return Err(ProtocolError::TargetNotFound);
         };
 
-        Ok((player, Some(target)))
+        Ok((player, Some(target), item))
     }
 
     pub fn fight_id_of(&self, name: &str) -> Option<String> {

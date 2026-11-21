@@ -78,10 +78,10 @@ pub struct WorldConfig {
     pub quests: HashMap<String, Quest>,
 }
 
-#[derive(Debug, Clone)] // On peut dériver Clone car Item implémente désormais Clone !
+#[derive(Debug, Clone)]
 pub struct Inventory {
     pub size: u32,
-    pub items: Vec<Item>,
+    pub items: Vec<String>, // item_id
 }
 
 impl Inventory {
@@ -93,40 +93,39 @@ impl Inventory {
     }
 
     pub fn check_in(&self, item_id: String) -> bool {
-        let items_id: Vec<String> = self.items.iter().map(|i| i.id.clone()).collect();
-        if items_id.contains(&item_id) {
+        if self.items.contains(&item_id) {
             return true;
         }
         return false;
     }
 
-    pub fn add_item(&mut self, item: Item) {
-        self.items.push(item);
+    pub fn add_item(&mut self, item_id: String) {
+        self.items.push(item_id);
     }
 
-    pub fn get_item(&self, item_id: String) -> Result<&Item, ProtocolError> {
-        let item = self.items.iter().find(|i| i.id == item_id);
-        if item.is_none() {
-            return Err(ProtocolError::ItemNotInInventory);
-        }
-        Ok(item.unwrap())
-    }
+    // pub fn get_item(&self, item_id: String) -> Result<&Item, ProtocolError> {
+    //     let item = self.items.iter().find(|i| i.id == item_id);
+    //     if item.is_none() {
+    //         return Err(ProtocolError::ItemNotInInventory);
+    //     }
+    //     Ok(item.unwrap())
+    // }
 
-    pub fn get_mut_item(&mut self, item_id: String) -> Result<&mut Item, ProtocolError> {
-        let item = self.items.iter_mut().find(|i| i.id == item_id);
-        if item.is_none() {
-            return Err(ProtocolError::ItemNotInInventory);
-        }
-        Ok(item.unwrap())
-    }
+    // pub fn get_mut_item(&mut self, item_id: String) -> Result<&mut Item, ProtocolError> {
+    //     let item = self.items.iter_mut().find(|i| i.id == item_id);
+    //     if item.is_none() {
+    //         return Err(ProtocolError::ItemNotInInventory);
+    //     }
+    //     Ok(item.unwrap())
+    // }
 
-    pub fn remove_item(&mut self, item_id: String) -> Result<Item, ProtocolError> {
+    pub fn remove_item(&mut self, item_id: String) -> Result<String, ProtocolError> {
         let item_idx = self
             .items
             .iter()
-            .position(|i| i.id == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
+            .position(|i| *i == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
             .ok_or(ProtocolError::ItemNotInInventory)?;
-        let item = self.items.remove(item_idx);
-        Ok(item)
+        let item_id = self.items.remove(item_idx);
+        Ok(item_id)
     }
 }

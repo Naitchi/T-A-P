@@ -1,6 +1,7 @@
 use serde::{Deserialize};
+use shared::protocol::ProtocolError;
 use std::collections::HashMap;
-use crate::game::struct_world_config::{LocationConfig, SpawnConfig};
+use crate::game::{struct_world_config::{LocationConfig, SpawnConfig}, struct_world_data::WorldData};
 
 use super::struct_world_config::generate_uuid;
 
@@ -33,7 +34,7 @@ impl Spawn {
 impl Location {
     pub fn new(lc: &LocationConfig, items_id: Vec<String>) -> Location {
         let mut spawns: Vec<Spawn> = Vec::new();
-        for s in lc.spawns {
+        for s in lc.spawns.clone() {
             spawns.push(Spawn::new(s));
         }
         let id = generate_uuid().to_string();
@@ -46,5 +47,16 @@ impl Location {
             items:items_id.clone(),
             spawns:spawns
         }
+    }
+
+}
+
+impl WorldData {
+    pub fn get_location(&self, location_id: &str) -> Result<&Location, ProtocolError> {
+        self.locations_state.get(location_id).ok_or(ProtocolError::LocationNotFound)
+    }
+
+    pub fn get_mut_location(&mut self, location_id: &str) -> Result<&mut Location, ProtocolError> {
+        self.locations_state.get_mut(location_id).ok_or(ProtocolError::LocationNotFound)
     }
 }

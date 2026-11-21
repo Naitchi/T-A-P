@@ -16,10 +16,12 @@ impl WorldData {
             return Err(ProtocolError::NameInUse);
         }
         let spawn_coord: (f32, f32) = (1.0, 4.0);
-        let (id, loc) = self.locations_state
+        let (id_tmp, loc_tmp) = self.locations_state
         .iter()
         .find(|(_, loc)| loc.name == "entrance")
         .ok_or(ProtocolError::internal("Location start not found"))?;
+        let id = id_tmp.clone();
+        let loc = loc_tmp;
         let player_name: String = command.parameters[0].clone();
         let to_add: Entity = Entity::nouvelle(
             player_name.clone(),
