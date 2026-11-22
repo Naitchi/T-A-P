@@ -102,6 +102,16 @@ impl WorldData {
         Ok(locations)
     }
 
+    pub fn get_item(&self, item_id: &str) -> Result<&Item, ProtocolError> {
+        self.items.get(item_id)
+        .ok_or(ProtocolError::ItemNotFound)
+    }
+
+    pub fn get_mut_item(&mut self, item_id: &str) -> Result<&mut Item, ProtocolError> {
+        self.items.get_mut(item_id)
+        .ok_or(ProtocolError::ItemNotFound)
+    }
+
     fn get_items_id(world_config: &WorldConfig, item_keys: Vec<String>) -> Result<Vec<String>, ProtocolError> {
         let mut ids: Vec<String> = Vec::new();
         for k in item_keys.clone() {
@@ -270,89 +280,6 @@ impl WorldData {
         str_body_part.to_string()
     }
 
-
-    pub fn get_entities_use_equip(
-        &mut self,
-        player_name: &str,
-        item_id: &str
-    ) -> Result<(&mut Entity, &mut Item, Option<&mut Item>), ProtocolError> {
-        let WorldData {
-            players_state,
-            items,
-            ..
-        } = self;
-
-        let player = players_state.get(player_name)
-        .ok_or(ProtocolError::PlayerNotFound)?;
-        let item = items.get(item_id)
-        .ok_or(ProtocolError::ItemNotFound)?;
-        let equipements = player.get_equipement();
-        let mut str_body_part = "".to_string();
-        if let ItemType::Equipement(equip) = item.item_type.clone() {
-            str_body_part = Self::body_part_to_str(equip.body_part);
-        }
-        let old_item = equipements.get(&str_body_part)
-        .ok_or(ProtocolError::internal("Error body part unknown"))?;
-        if let Some(old_item_id) = old_item {
-            let [item, old_item] = items.get_disjoint_mut([item_id, old_item_id]);
-            if let Some(i) = item {
-                let mut_player = players_state.get_mut(player_name)
-                .ok_or(ProtocolError::PlayerNotFound)?;
-                return Ok((mut_player, i, old_item))
-            }
-            else {
-                return Err(ProtocolError::ItemNotFound);
-            }
-        }
-        else {
-            let mut_player = players_state.get_mut(player_name)
-            .ok_or(ProtocolError::PlayerNotFound)?;
-            let mut_item = items.get_mut(item_id)
-            .ok_or(ProtocolError::ItemNotFound)?;
-            return Ok((mut_player, mut_item, None))
-        }
-    }
-
-    pub fn get_entities_use_consum(
-        &mut self,
-        player_name: &str,
-        target_name: &str,
-        item_id: &str
-    ) -> Result<(&mut Entity, Option<&mut Entity>, &mut Item), ProtocolError> {
-        let WorldData {
-            players_state,
-            pnj_state,
-            items,
-            ..
-        } = self;
-        let item = items.get_mut(item_id)
-        .ok_or(ProtocolError::ItemNotFound)?;
-        if player_name == target_name {
-            let player = players_state
-                .get_mut(player_name)
-                .ok_or(ProtocolError::PlayerNotFound)?;
-            return Ok((player, None, item));
-        }
-        if pnj_state.contains_key(target_name) {
-            let player = players_state
-                .get_mut(player_name)
-                .ok_or(ProtocolError::internal("Player not found"))?;
-
-            let target = pnj_state
-                .get_mut(target_name)
-                .ok_or(ProtocolError::TargetNotFound)?;
-
-            return Ok((player, Some(target), item));
-        }
-
-        let [Some(player), Some(target)] =
-            players_state.get_disjoint_mut([player_name, target_name])
-        else {
-            return Err(ProtocolError::TargetNotFound);
-        };
-
-        Ok((player, Some(target), item))
-    }
 
     pub fn fight_id_of(&self, name: &str) -> Option<String> {
         self.fights_state

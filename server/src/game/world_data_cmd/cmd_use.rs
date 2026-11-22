@@ -2,6 +2,9 @@ use crate::game::struct_item::{ItemType, reverse_stats_mod};
 use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use crate::game::struct_player::Entity;
+use crate::game::struct_item::Item;
+
 
 // USE CONSUM consumable_id target_id
 // USE EQUIP equipement_id
@@ -27,7 +30,7 @@ impl WorldData {
         &mut self,
         command: &mut Command
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        let (player, item, old_item) = self.get_entities_use_equip(&command.username, &command.parameters[1])?;
+        let (player, item, old_item) = self.get_mut_cmd_use_equip(&command.username, &command.parameters[1])?;
         if let ItemType::Equipement(equipement) = &mut item.item_type {
             let mod_stat = equipement.get_mod_stats();
             equipement.equiped = !equipement.equiped;
@@ -62,7 +65,7 @@ impl WorldData {
         &mut self,
         command: &mut Command
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        let (player, target, item) = self.get_entities_use_consum(
+        let (player, target, item) = self.get_mut_cmd_use_consum(
             &command.username,
             &command.parameters[2],
             &command.parameters[1])?;
@@ -88,5 +91,88 @@ impl WorldData {
         events.push(event_p);
         let response = format!("{}", item.id.clone());
         Ok((CommandValue::UseValue(response), Some(events)))
+    }
+
+    pub fn get_mut_cmd_use_equip(
+        &mut self,
+        player_name: &str,
+        item_id: &str
+    ) -> Result<(&mut Entity, &mut Item, Option<&mut Item>), ProtocolError> {
+        let WorldData {
+            players_state,
+            items,
+            ..
+        } = self;
+
+        let player = players_state.get(player_name)
+        .ok_or(ProtocolError::PlayerNotFound)?;
+        let item = items.get(item_id)
+        .ok_or(ProtocolError::ItemNotFound)?;
+        let equipements = player.get_equipement();
+        let mut str_body_part = "".to_string();
+        if let ItemType::Equipement(equip) = item.item_type.clone() {
+            str_body_part = Self::body_part_to_str(equip.body_part);
+        }
+        let old_item = equipements.get(&str_body_part)
+        .ok_or(ProtocolError::internal("Error body part unknown"))?;
+        if let Some(old_item_id) = old_item {
+            let [item, old_item] = items.get_disjoint_mut([item_id, old_item_id]);
+            if let Some(i) = item {
+                let mut_player = players_state.get_mut(player_name)
+                .ok_or(ProtocolError::PlayerNotFound)?;
+                return Ok((mut_player, i, old_item))
+            }
+            else {
+                return Err(ProtocolError::ItemNotFound);
+            }
+        }
+        else {
+            let mut_player = players_state.get_mut(player_name)
+            .ok_or(ProtocolError::PlayerNotFound)?;
+            let mut_item = items.get_mut(item_id)
+            .ok_or(ProtocolError::ItemNotFound)?;
+            return Ok((mut_player, mut_item, None))
+        }
+    }
+
+    pub fn get_mut_cmd_use_consum(
+        &mut self,
+        player_name: &str,
+        target_name: &str,
+        item_id: &str
+    ) -> Result<(&mut Entity, Option<&mut Entity>, &mut Item), ProtocolError> {
+        let WorldData {
+            players_state,
+            pnj_state,
+            items,
+            ..
+        } = self;
+        let item = items.get_mut(item_id)
+        .ok_or(ProtocolError::ItemNotFound)?;
+        if player_name == target_name {
+            let player = players_state
+                .get_mut(player_name)
+                .ok_or(ProtocolError::PlayerNotFound)?;
+            return Ok((player, None, item));
+        }
+        if pnj_state.contains_key(target_name) {
+            let player = players_state
+                .get_mut(player_name)
+                .ok_or(ProtocolError::internal("Player not found"))?;
+
+            let target = pnj_state
+                .get_mut(target_name)
+                .ok_or(ProtocolError::TargetNotFound)?;
+
+            return Ok((player, Some(target), item));
+        }
+
+        let [Some(player), Some(target)] =
+            players_state.get_disjoint_mut([player_name, target_name])
+        else {
+            return Err(ProtocolError::TargetNotFound);
+        };
+
+        Ok((player, Some(target), item))
     }
 }

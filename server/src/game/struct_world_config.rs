@@ -103,22 +103,6 @@ impl Inventory {
         self.items.push(item_id);
     }
 
-    // pub fn get_item(&self, item_id: String) -> Result<&Item, ProtocolError> {
-    //     let item = self.items.iter().find(|i| i.id == item_id);
-    //     if item.is_none() {
-    //         return Err(ProtocolError::ItemNotInInventory);
-    //     }
-    //     Ok(item.unwrap())
-    // }
-
-    // pub fn get_mut_item(&mut self, item_id: String) -> Result<&mut Item, ProtocolError> {
-    //     let item = self.items.iter_mut().find(|i| i.id == item_id);
-    //     if item.is_none() {
-    //         return Err(ProtocolError::ItemNotInInventory);
-    //     }
-    //     Ok(item.unwrap())
-    // }
-
     pub fn remove_item(&mut self, item_id: String) -> Result<String, ProtocolError> {
         let item_idx = self
             .items
