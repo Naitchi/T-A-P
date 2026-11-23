@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-use crate::tiles_enum::Tile;
+use crate::{entity_state::EntityState, tiles_enum::Tile};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Room {
@@ -10,58 +10,90 @@ pub struct Room {
     pub description: String,
     pub exits: HashMap<String, String>,
     pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
-    pub pnj_coord: Vec<(String, (f32, f32))>,     //pnj_name, coord
     pub items: Vec<ItemView>,
-    pub npcs: Vec<String>,
+    pub npcs: Vec<EntityState>,
     pub walls: Vec<Vec<Vec<Tile>>>,
-    pub players_in_fight: Vec<String> // liste des joueurs en combat
+    pub players_in_fight: Vec<String>, // liste des joueurs en combat
+    #[serde(default)]
+    pub npc_descriptions: HashMap<String, String>,
+}
+
+fn join_and(words: &[&str]) -> String {
+    match words {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [rest @ .., last] => format!("{} and {}", rest.join(", "), last),
+    }
 }
 
 impl Room {
-    pub fn to_message(&self) -> String {
-        let doors: Vec<&str> = self.exits.keys().map(|exit| exit.as_str()).collect();
+    pub fn get_id_by_name(&self, name: &str) -> Option<String> {
+        let rslt: Vec<&EntityState> =
+            self.npcs.iter().filter(|npc| npc.name == name).collect();
 
-        format!(
-            "You look around you and see {}, with {} door{}{}.{}{}{}",
+        if rslt.is_empty() {
+            return None;
+        }
+
+        Some(rslt[0].id.clone())
+    }
+
+    pub fn to_message(&self) -> String {
+        self.to_message_for("")
+    }
+
+    pub fn to_message_for(&self, viewer: &str) -> String {
+        let mut doors: Vec<&str> =
+            self.exits.keys().map(|exit| exit.as_str()).collect();
+        doors.sort();
+        let mut text = format!(
+            "You look around you and see {}, with {} door{}{}.",
             self.description,
             self.exits.len(),
             if self.exits.len() > 1 { "s" } else { "" },
-            if self.exits.len() < 4 {
-                format!(": {}", doors.join(", ")) // TODO mettre un and au dernier separateur ? chiant de bz btw
+            if !doors.is_empty() && doors.len() < 4 {
+                format!(": {}", join_and(&doors))
             } else {
                 String::new()
             },
-            if !self.npcs.is_empty() {
-                format!(
-                    "\nYou also see movements, it's a {}.",
-                    self.npcs.join(", a ") // TODO faire un join different en fonction de la premiere lettre du npc ? (an orc, a merchand)
-                )
-            } else {
-                String::new()
-            },
-            if !self.players_coord.is_empty() {
-                let lst_player: Vec<String> = self
-                    .players_coord
-                    .iter()
-                    .map(|p_coord| p_coord.0.clone())
-                    .collect();
-                format!("\nThere are also players: {}.", lst_player.join(", ")) // TODO faire pour que ca affiche pas le joueur lui meme ? one hundred poucent impossible
-            } else {
-                String::new()
-            },
-            if !self.items.is_empty() {
-                format!(
-                    "\nYou keep looking closely to the room and see on the ground: {}.",
-                    self.items
-                        .iter()
-                        .map(|item| item.name.as_str())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                )
-            } else {
-                String::new()
-            },
-        )
+        );
+        if !self.npcs.is_empty() {
+            text.push_str("\nYou also see:");
+            for npc in &self.npcs {
+                text.push_str(&format!("\n - {}", npc.name));
+                if let Some(description) = self.npc_descriptions.get(&npc.id) {
+                    if !description.is_empty() {
+                        text.push_str(&format!(": {}", description));
+                    }
+                }
+            }
+        }
+        let others: Vec<&str> = self
+            .players_coord
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .filter(|name| *name != viewer)
+            .collect();
+        match others.len() {
+            0 => {}
+            1 => text.push_str(&format!(
+                "\nThere is also another player: {}.",
+                others[0]
+            )),
+            _ => text.push_str(&format!(
+                "\nThere are also players: {}.",
+                join_and(&others)
+            )),
+        }
+        if !self.items.is_empty() {
+            let items: Vec<&str> =
+                self.items.iter().map(|item| item.name.as_str()).collect();
+            text.push_str(&format!(
+                "\nYou keep looking closely to the room and see on the ground: {}.",
+                join_and(&items)
+            ));
+        }
+        text
     }
 }
 
@@ -110,12 +142,10 @@ pub struct QuestItemView {
 pub struct ItemView {
     pub id: String,
     pub name: String,
+    #[serde(default)]
     pub description: String,
     pub cost: i32,
     pub item_type: ItemTypeView,
-    // TODO des champs qui pourrait etre cool, a voir avec l'equipe: use_in_fight: bool can_be_equip: bool equiped: bool (surtout ces deux la) et can_be_use: bool. et pour moi un champ avec une fonction pour ce que fait l'item
-    // mais de ce que je vois y'a plein de trucs View Consumable ou pas et ca nous permettrai de juste avoir item et itemView
-    // rename cost par value ou gold_value par soucis de clarete (ouais je sais pas comment ca s'ecrit aller vous faire foutre 😈)?
 
     // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
     // #[serde(flatten)]

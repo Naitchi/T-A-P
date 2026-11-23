@@ -1,9 +1,17 @@
-use crate::game::struct_item::ItemType;
+use crate::game::struct_item::{ItemEffect, ItemType};
 use crate::game::struct_player::Entity;
 use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use shared::protocol::{
+    CommandValue, FightLog, FightLogAction, ProtocolError, ServerEvent,
+};
 use std::collections::HashMap;
+
+pub struct ItemUse {
+    pub result: (CommandValue, Option<Vec<ServerEvent>>),
+    pub action: FightLogAction,
+    pub effect: Option<ItemEffect>,
+}
 
 // cmd_use => USE id_item id_target
 
@@ -15,6 +23,88 @@ impl WorldData {
         if command.parameters.len() != 2 {
             return Err(ProtocolError::InvalidArguments);
         }
+        if self.fight_id_of(&command.username).is_some() {
+            return self.use_item_in_fight(command);
+        }
+        let used = self.use_item_logged(command)?;
+        let (value, events) = used.result;
+        let mut events = events.unwrap_or_default();
+        if let Ok(event) = self.update_inventory(&command.username) {
+            events.push(event);
+        }
+        events.push(ServerEvent::ItemUsed(FightLog {
+            players: vec![command.username.clone()],
+            actor: command.username.clone(),
+            action: used.action,
+        }));
+        Ok((value, Some(events)))
+    }
+
+    pub fn use_item_logged(
+        &mut self,
+        command: &Command,
+    ) -> Result<ItemUse, ProtocolError> {
+        let player_name = &command.username;
+        let item_id = &command.parameters[0];
+        let target_id = &command.parameters[1];
+        let item = self
+            .get_entity(player_name)?
+            .get_inventory()
+            .get_item(item_id.clone())?
+            .clone();
+        let is_equipement = matches!(item.item_type, ItemType::Equipement(_));
+        let effect = match &item.item_type {
+            ItemType::Consumable(consumable) => consumable.effect.clone(),
+            _ => None,
+        };
+        let changed = if is_equipement { player_name } else { target_id };
+        let before = self
+            .get_entity(changed)
+            .map(|entity| entity.get_stats())
+            .unwrap_or_default();
+        let result = self.use_item(command)?;
+        let after = self
+            .get_entity(changed)
+            .map(|entity| entity.get_stats())
+            .unwrap_or_default();
+        let changes = stat_changes(&before, &after);
+        let action = if is_equipement {
+            let equiped = self
+                .get_entity(player_name)?
+                .get_inventory()
+                .get_item(item_id.clone())
+                .is_ok_and(|item| {
+                    matches!(&item.item_type, ItemType::Equipement(e) if e.equiped)
+                });
+            if equiped {
+                FightLogAction::Equip {
+                    item: item.name,
+                    changes,
+                }
+            } else {
+                FightLogAction::Unequip {
+                    item: item.name,
+                    changes,
+                }
+            }
+        } else {
+            FightLogAction::UseItem {
+                item: item.name,
+                target: self.get_entity(target_id)?.get_name(),
+                changes,
+            }
+        };
+        Ok(ItemUse {
+            result,
+            action,
+            effect,
+        })
+    }
+
+    pub fn use_item(
+        &mut self,
+        command: &Command,
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         let item_id = command.parameters[0].clone();
         let target_id = command.parameters[1].clone();
         let item = self
@@ -49,12 +139,21 @@ impl WorldData {
     pub fn cmd_use_consumable(
         item_id: String,
         player: &mut Entity,
-        target: Option<&mut Entity>,
+        mut target: Option<&mut Entity>,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         let item = player.get_inventory().get_item(item_id.clone())?;
         if let ItemType::Consumable(consum) = item.item_type.clone() {
-            let mod_stat = consum.get_mod_stats();
-            player.apply_mod_stats(&mod_stat)?;
+            let mut mod_stat = consum.get_mod_stats();
+            if !player.is_fighting() {
+                if let Some(effect) = &consum.effect {
+                    *mod_stat.entry(effect.stat.clone()).or_insert(0) +=
+                        effect.amount * effect.turns as i32;
+                }
+            }
+            match target.as_mut() {
+                Some(targ) => targ.apply_mod_stats(&mod_stat)?,
+                None => player.apply_mod_stats(&mod_stat)?,
+            }
         }
         let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
         if let ItemType::Consumable(consum) = &mut mut_item.item_type {
@@ -81,9 +180,6 @@ impl WorldData {
         item_id: String,
         player: &mut Entity,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if player.is_fighting() {
-            return Err(ProtocolError::ItemNotUsable);
-        }
         let item = player.get_inventory().get_item(item_id.clone())?;
         if let ItemType::Equipement(equipement) = item.item_type.clone() {
             if equipement.equiped {
@@ -103,10 +199,25 @@ impl WorldData {
             set_hp.insert("hp".to_string(), 1);
             player.set_stats(set_hp);
         }
-        let response = format!("{}\n", item_id.clone());
+        let response = item_id.clone();
         let player_state = player.get_state();
         let event = ServerEvent::UpdatePlayerState(player_state);
         let events = vec![event];
         Ok((CommandValue::UseValue(response), Some(events)))
     }
+}
+
+fn stat_changes(
+    before: &HashMap<String, i32>,
+    after: &HashMap<String, i32>,
+) -> Vec<(String, i32)> {
+    let mut changes: Vec<(String, i32)> = after
+        .iter()
+        .map(|(stat, value)| {
+            (stat.clone(), value - before.get(stat).copied().unwrap_or(0))
+        })
+        .filter(|(_, diff)| *diff != 0)
+        .collect();
+    changes.sort_by_key(|(stat, _)| (stat != "hp", stat.clone()));
+    changes
 }

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use super::{InventoryView, Room};
 use crate::struct_fight::Fight;
 use crate::struct_info_display::InfoDisplay;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize)]
 pub enum CommandValue {
@@ -78,8 +78,27 @@ pub struct AttackResult {
     pub status: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct StatusResult {
     pub stats: HashMap<String, i32>,
     pub status: String,
+}
+
+impl StatusResult {
+    pub fn to_message(&self) -> String {
+        let hp = self.stats.get("hp").copied().unwrap_or(0);
+        let hp_max = self.stats.get("hp_max").copied().unwrap_or(0);
+        let mut others: Vec<(&String, &i32)> = self
+            .stats
+            .iter()
+            .filter(|(name, _)| *name != "hp" && *name != "hp_max")
+            .collect();
+        others.sort();
+        let mut parts = vec![
+            format!("Status: {}", self.status),
+            format!("HP {}/{}", hp, hp_max),
+        ];
+        parts.extend(others.iter().map(|(name, value)| format!("{name} {value}")));
+        parts.join(" | ")
+    }
 }

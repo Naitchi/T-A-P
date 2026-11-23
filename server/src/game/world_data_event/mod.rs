@@ -1,2 +1,1 @@
 mod update;
-mod chat;

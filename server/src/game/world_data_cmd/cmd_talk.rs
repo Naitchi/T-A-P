@@ -1,8 +1,8 @@
 use super::super::pnj_behavs::pnj_behaviour;
 use super::super::struct_world_data::WorldData;
-use crate::game::struct_world_config::SpawnConfig;
 use crate::protocol::struct_commands::Command;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use uuid::Uuid;
 
 impl WorldData {
     pub fn cmd_talk(
@@ -13,25 +13,12 @@ impl WorldData {
         if command.parameters.len() != 1 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let pnj_id: String = command.parameters[0].clone();
+        let pnj_id = Uuid::parse_str(&command.parameters[0])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
         let Some(pnj_entity) = self.pnj_state.get_mut(&pnj_id) else {
             return Err(ProtocolError::NpcNotFound);
         };
-        let pnj_in_room: Vec<SpawnConfig> = self
-            .world_config
-            .world
-            .locations
-            .get(&entity_player.get_location_id())
-            .unwrap()
-            .spawns
-            .clone();
-        let mut in_room: bool = false;
-        for pnj in pnj_in_room {
-            if pnj.npc_type == pnj_id {
-                in_room = true
-            }
-        }
-        if !in_room {
+        if pnj_entity.get_location_id() != entity_player.get_location_id() {
             return Err(ProtocolError::NpcNotFound);
         }
         Ok((

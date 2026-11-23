@@ -2,7 +2,7 @@ use crate::libs::timestamp;
 use client::net::{send_command_to_serv, ServerListener};
 use ratatui::DefaultTerminal;
 use shared::protocol::{InventoryView, QuestView, Room};
-use shared::struct_fight::Fight;
+use shared::struct_fight::{Fight, Team};
 use std::io::Result;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
@@ -18,6 +18,7 @@ pub struct App {
     pub input: Input,
     pub popup: Popup,
     pub data: Data,
+    pub fight: ShowFight,
     exit: bool,
 }
 
@@ -34,8 +35,39 @@ pub struct Connection {
     pub writer: Option<TcpStream>,
     pub event_box: Option<Receiver<String>>,
     pub connected: bool,
+    pub username: String,
 }
 
+#[derive(Debug, Default)]
+pub struct ShowFight {
+    pub step: Step,
+    pub fight_logs: Logs,
+    pub selected_option: Option<usize>,
+    pub selected_team: Team,
+    pub select: Select,
+    pub ready: bool,
+    pub action: Option<FightAction>,
+}
+
+#[derive(Debug, Default, Clone, PartialEq)]
+pub enum Step {
+    WaitTurn,
+    SelectAction,
+    SelectAttack,
+    SelectItem,
+    SelectTarget,
+    FightOver,
+    #[default]
+    WaitingForStart,
+}
+
+#[derive(Debug, Clone)]
+pub enum FightAction {
+    Attack(String),
+    Item(String),
+}
+
+// TODO faire pour que il y ai plus de couleurs dans les logs ?
 #[derive(Debug, Default)]
 pub struct Logs {
     pub lines: Vec<String>,
@@ -47,9 +79,31 @@ pub struct Logs {
 pub struct Select {
     pub show: bool,
     pub title: String,
-    pub options: Vec<String>,
+    pub options: Vec<SelectOption>,
     pub selected: usize,
     pub callback: Option<fn(&mut App, Vec<String>)>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SelectOption {
+    pub label: String, 
+    pub value: String,
+}
+
+impl SelectOption {
+    pub fn new(label: &str, value: &str) -> SelectOption {
+        SelectOption {
+            label: label.to_string(),
+            value: value.to_string(),
+        }
+    }
+}
+
+pub fn to_options(texts: &[&str]) -> Vec<SelectOption> {
+    texts
+        .iter()
+        .map(|text| SelectOption::new(text, text))
+        .collect()
 }
 
 #[derive(Debug, Default)]
@@ -62,6 +116,7 @@ pub struct Input {
 #[derive(Debug, Default)]
 pub struct Popup {
     pub title: String,
+    pub description: Option<String>,
     pub options: Vec<(String, fn(&mut App, Vec<String>))>,
     pub selected: usize,
 }
@@ -87,6 +142,9 @@ impl App {
             terminal.draw(|frame| self.draw(frame))?;
             if let Err(e) = &self.handle_all_server_lines() {
                 self.log(e);
+                self.connection.connected = false;
+                self.connection.event_box = None;
+                self.connection.writer = None;
             }
             self.handle_events()?;
         }
@@ -97,7 +155,9 @@ impl App {
         if self.select.show || self.input.show {
             self.reset_select_options();
         } else {
-            if let Err(e) = send_command_to_serv(&mut self.connection.writer, "QUIT") {
+            if let Err(e) =
+                send_command_to_serv(&mut self.connection.writer, "QUIT")
+            {
                 self.log(&e);
             }
             self.exit = true;
@@ -107,6 +167,14 @@ impl App {
     pub fn log(&mut self, message: &str) {
         for line in message.lines() {
             self.logs.push(format!("[{}] {}", timestamp(), line));
+        }
+    }
+
+    pub fn fight_log(&mut self, message: &str) {
+        for line in message.lines() {
+            self.fight
+                .fight_logs
+                .push(format!("[{}] {}", timestamp(), line));
         }
     }
 
