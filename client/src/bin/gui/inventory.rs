@@ -13,7 +13,7 @@ pub enum InventoryCategory {
     Special,
 }
 
-fn matches_category(item: &ItemView, category: InventoryCategory) -> bool {
+pub fn matches_category(item: &ItemView, category: InventoryCategory) -> bool {
     match category {
         InventoryCategory::All => true,
         InventoryCategory::Consumable => matches!(&item.item_type, ItemTypeView::Consumable(_)),

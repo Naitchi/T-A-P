@@ -70,7 +70,7 @@ impl CommandValue {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct AttackResult {
     pub attacker_hp: i32,
     pub target_hp: i32,

@@ -294,7 +294,7 @@ pub fn draw_hud(
 }
 
 fn draw_health_bar(x: f32, y: f32, width: f32, height: f32, hp: i32, max_hp: i32, zoom: f32) {
-    let ratio = ((hp / max_hp) as f32).clamp(0.0, 1.0);
+    let ratio = hp as f32 / max_hp as f32;
     draw_rectangle(x, y, width * zoom, height * zoom, DARKGRAY);
     let color = if ratio > 0.6 {
         GREEN
@@ -327,15 +327,16 @@ pub fn draw_fight_scene(
     for (i, fighter) in fight.blue.iter().enumerate() {
         let x = 5.0;
         let y = 5.0 + i as f32 * 2.0;
-
+        let hp = fighter.stats.get("hp").copied().unwrap_or(0);
+        let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
         if fighter.name == player.name {
             draw_health_bar(
                 x * PIX_PER_CELL * zoom,
                 (y * PIX_PER_CELL - 10.0) * zoom,
                 tw,
                 2.0 * zoom,
-                player.stats["hp"],
-                player.stats["hp_max"],
+                hp,
+                hp_max,
                 zoom,
             );
             player.draw_entity(tw, th, (y, x), zoom);
@@ -349,8 +350,8 @@ pub fn draw_fight_scene(
                 (y * PIX_PER_CELL - 10.0) * zoom,
                 tw,
                 2.0 * zoom,
-                entity.stats["hp"],
-                entity.stats["hp_max"],
+                hp,
+                hp_max,
                 zoom,
             );
             entity.draw_entity(tw, th, (y, x), zoom);
@@ -360,6 +361,8 @@ pub fn draw_fight_scene(
     for (i, fighter) in fight.red.iter().enumerate() {
         let x = 15.0;
         let y = 5.0 + i as f32 * 2.0;
+        let hp = fighter.stats.get("hp").copied().unwrap_or(0);
+        let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
 
         if fighter.name == player.name {
             draw_health_bar(
@@ -367,8 +370,8 @@ pub fn draw_fight_scene(
                 (y * PIX_PER_CELL - 10.0) * zoom,
                 tw,
                 2.0 * zoom,
-                player.stats["hp"],
-                player.stats["hp_max"],
+                hp,
+                hp_max,
                 zoom,
             );
             player.draw_entity(tw, th, (y, x), zoom);
@@ -382,8 +385,8 @@ pub fn draw_fight_scene(
                 (y * PIX_PER_CELL - 10.0) * zoom,
                 tw,
                 2.0 * zoom,
-                entity.stats["hp"],
-                entity.stats["hp_max"],
+                hp,
+                hp_max,
                 zoom,
             );
             entity.draw_entity(tw, th, (y, x), zoom);
@@ -396,7 +399,7 @@ pub fn draw_command_buttons(
     x: f32,
     y: f32,
     zoom: f32,
-    target_opt: Option<String>,
+    target_opt: Option<&str>,
     text: &str,
     command: &str,
 ) -> Option<String> {

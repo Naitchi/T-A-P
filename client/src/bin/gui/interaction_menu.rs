@@ -3,6 +3,7 @@ use crate::drawing_utils::draw_button;
 use crate::{game::Game, graphical_entity::GraphicEntity};
 use macroquad::prelude::*;
 use shared::const_def::*;
+use shared::struct_fight::Status::WAITING4START;
 
 impl Game {
     pub fn draw_interaction_menu_fight(&mut self) {
@@ -25,72 +26,162 @@ impl Game {
             min_height,
             rect_width,
             rect_height,
-            self.target.clone(),
+            self.s_fight.target.clone(),
         );
 
-        // // Haut droite
-        // draw_rectangle(
-        //     min_width + rect_width + spacing,
-        //     min_height,
-        //     rect_width,
-        //     rect_height,
-        //     background,
-        // );
-        // // self.fight_inventory_menu(
-        // //     min_width + rect_width + spacing,
-        // //     min_height,
-        // //     rect_width,
-        // //     rect_height,
-        // // );
+        let Some(fight) = &self.s_fight.fight_scene.clone() else {
+            return;
+        };
+        if fight.status == WAITING4START {
+            return;
+        }
+        draw_rectangle(
+            min_width + rect_width + spacing,
+            min_height,
+            rect_width,
+            rect_height,
+            background,
+        );
+        self.fight_inventory_menu(
+            min_width + rect_width + spacing,
+            min_height,
+            rect_width,
+            rect_height,
+        );
 
-        // // Bas gauche
-        // draw_rectangle(
-        //     min_width,
-        //     min_height + rect_height + spacing,
-        //     rect_width,
-        //     rect_height,
-        //     background,
-        // );
-        // // self.fight_stats_menu(
-        // //     min_width,
-        // //     min_height + rect_height + spacing,
-        // //     rect_width,
-        // //     rect_height,
-        // // );
+        draw_rectangle(
+            min_width,
+            min_height + rect_height + spacing,
+            rect_width,
+            rect_height,
+            background,
+        );
+        self.fight_stats_menu(min_width, min_height + rect_height + spacing, rect_width);
 
-        // // Bas droite
-        // draw_rectangle(
-        //     min_width + rect_width + spacing,
-        //     min_height + rect_height + spacing,
-        //     rect_width,
-        //     rect_height,
-        //     background,
-        // );
-        // // self.fight_logs_menu(
-        // //     min_width + rect_width + spacing,
-        // //     min_height + rect_height + spacing,
-        // //     rect_width,
-        // //     rect_height,
-        // // )
+        // Bas droite
+        draw_rectangle(
+            min_width + rect_width + spacing,
+            min_height + rect_height + spacing,
+            rect_width,
+            rect_height,
+            background,
+        );
+        self.fight_logs_menu(
+            min_width + rect_width + spacing,
+            min_height + rect_height + spacing,
+            rect_width,
+            rect_height,
+        )
+    }
+
+    pub fn fight_stats_menu(&mut self, min_width: f32, min_height: f32, rect_width: f32) {
+        let zoom = self.zoom;
+        let font_size = 8.0 * zoom;
+        let line_height = font_size * 1.4;
+        let margin = 3.0 * zoom;
+
+        let title = "STATS";
+        let title_size = measure_text(title, None, (10.0 * zoom) as u16, 1.0);
+        draw_text(
+            title,
+            min_width + (rect_width - title_size.width) / 2.0,
+            min_height + title_size.height,
+            10.0 * zoom,
+            WHITE,
+        );
+
+        let stats = &self.s_entities.player.stats;
+        let mut y = min_height + title_size.height + margin + line_height;
+
+        if let (Some(hp), Some(hp_max)) = (stats.get("hp"), stats.get("hp_max")) {
+            let text = format!("hp: {}/{}", hp, hp_max);
+            draw_text(&text, min_width + margin, y, font_size, WHITE);
+            y += margin + line_height
+        }
+        if let Some(defense) = stats.get("defense") {
+            let text = format!("defense: {}", defense);
+            draw_text(&text, min_width + margin, y, font_size, WHITE);
+            y += margin + line_height
+        }
+        if let Some(attack) = stats.get("attack") {
+            let text = format!("attack: {}", attack);
+            draw_text(&text, min_width + margin, y, font_size, WHITE);
+            y += margin + line_height
+        }
+        if let Some(speed) = stats.get("speed") {
+            let text = format!("speed: {}", speed);
+            draw_text(&text, min_width + margin, y, font_size, WHITE);
+        }
+    }
+
+    pub fn fight_logs_menu(
+        &self,
+        min_width: f32,
+        min_height: f32,
+        rect_width: f32,
+        rect_height: f32,
+    ) {
+        let zoom = self.zoom;
+        let font_size = 7.0 * zoom;
+        let line_height = font_size * 1.4;
+        let margin = 3.0 * zoom;
+
+        let title = "LOGS";
+        let title_size = measure_text(title, None, (10.0 * zoom) as u16, 1.0);
+        draw_text(
+            title,
+            min_width + (rect_width - title_size.width) / 2.0,
+            min_height + title_size.height,
+            10.0 * zoom,
+            WHITE,
+        );
+
+        let content_top = min_height + title_size.height + margin;
+        let content_bottom = min_height + rect_height - margin;
+        let max_lines = ((content_bottom - content_top) / line_height).floor() as usize;
+        let max_text_width = rect_width - margin * 2.0;
+
+        let logs = &self.s_fight.fight_logs;
+        let start = logs.len().saturating_sub(max_lines);
+        for (i, log) in logs[start..].iter().enumerate() {
+            let y = content_top + (i as f32 + 1.0) * line_height;
+            let text = Self::fit_text(log, font_size, max_text_width);
+            draw_text(&text, min_width + margin, y, font_size, WHITE);
+        }
+    }
+
+    fn fit_text(text: &str, font_size: f32, max_width: f32) -> String {
+        if measure_text(text, None, font_size as u16, 1.0).width <= max_width {
+            return text.to_string();
+        }
+        let mut chars: Vec<char> = text.chars().collect();
+        while !chars.is_empty() {
+            chars.pop();
+            let candidate: String = chars.iter().collect::<String>() + "...";
+            if measure_text(&candidate, None, font_size as u16, 1.0).width <= max_width {
+                return candidate;
+            }
+        }
+        String::new()
     }
 
     pub fn draw_interaction_menu_dungon(&self) {
-        for entity in self.entities.iter() {
-            if self.dist(entity.pos, self.player.pos) <= 1.0 {
+        for entity in self.s_entities.entities.iter() {
+            if self.dist(entity.pos, self.s_entities.player.pos) <= 1.0 {
                 self.draw_pnj_menu(entity);
             }
         }
-        let (x, y) = self.player.pos;
+        let (x, y) = self.s_entities.player.pos;
         let (mx, my) = (x.round() as usize, y.round() as usize);
         for y in my.saturating_sub(1)..=(my + 1) {
-            if y >= self.map_objects.len() {
+            if y >= self.s_world.map_objects.len() {
                 continue;
             }
             for x in mx.saturating_sub(1)..=(mx + 1) {
-                if x >= self.map_objects[0].len() {
+                if x >= self.s_world.map_objects[0].len() {
                     continue;
                 }
-                for tile in self.map_objects[y][x].iter() {
+                for tile in self.s_world.map_objects[y][x].iter() {
                     if is_a_door(tile) {
                         self.draw_door_menu(x, y);
                     }

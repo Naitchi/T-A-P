@@ -5,6 +5,8 @@ use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
 use shared::protocol::{ItemTypeView, QuestsView};
 use shared::{entity_state::EntityState, protocol::InventoryView};
+
+#[derive(Debug)]
 pub struct GraphicEntity {
     pub name: String,
     pub id: String,
@@ -62,6 +64,7 @@ impl GraphicEntity {
             fight_pos: (0.0, 0.0),
         }
     }
+
     pub fn rev_chatting(&mut self) {
         self.is_chatting = !self.is_chatting
     }
