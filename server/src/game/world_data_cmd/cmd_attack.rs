@@ -1,57 +1,81 @@
-use std::collections::HashMap;
-
 use super::super::struct_fight_private::FightPrivate;
+use super::super::struct_item::Item;
+use super::super::struct_player::Entity;
+use super::super::struct_world_config::Npc;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use rand::Rng;
 use shared::protocol::ProtocolError;
 use shared::protocol::{
-    AttackResult, CommandValue, PlayerInitFight, PlayerJoinFight, ServerEvent,
-    StatusResult,
+    AttackResult, CommandValue, FightLog, FightLogAction, FightResult,
+    FightResultEnum, PlayerInitFight, PlayerJoinFight, PlayerRespawn,
+    ServerEvent, StatusResult,
 };
-use shared::struct_fight::{Status, Team};
+use shared::struct_fight::{Fight, FightEffect, Status, Team};
+use uuid::Uuid;
 
-// TODO formule de degats a definir (stats d'attaque/defense, critiques etc etc)
-// Pour l'instant tout le monde fait le meme nombre de degats. a changer une fois qu'on aura des stats
-const PLACEHOLDER_DAMAGE: i32 = 10;
+const DEATH_GLARE_DEFENSE: i32 = -10;
+const DEATH_GLARE_TURNS: u32 = 3;
+
+enum PlayerAttack {
+    Punch,
+    DeathGlare,
+}
+
+impl PlayerAttack {
+    fn parse(name: Option<&String>) -> Option<PlayerAttack> {
+        match name.map(String::as_str) {
+            None | Some("punch") => Some(PlayerAttack::Punch),
+            Some("death_glare") => Some(PlayerAttack::DeathGlare),
+            _ => None,
+        }
+    }
+}
 
 impl WorldData {
     pub fn cmd_attack(
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.is_empty() || command.parameters.len() > 2 {
+        if command.parameters.is_empty() || command.parameters.len() > 3 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let mut result: (CommandValue, Option<Vec<ServerEvent>>) = match command.parameters[0].as_str() {
+
+        let (value, events) = match command.parameters[0].as_str() {
             "JOIN" => self.cmd_attack_join(command),
             "READY" => self.cmd_attack_ready(command, true),
             "UNREADY" => self.cmd_attack_ready(command, false),
             "FLEE" => self.cmd_attack_flee(command),
-            // "TARGET" => self.cmd_attack_npc(command),
-            _ => self.cmd_attack_npc(command),
+            "TARGET" => self.cmd_attack_npc(command),
+            _ => self.cmd_attack_init(command),
         }?;
-        if let Some(events) = result.1.as_mut() {
-            let f_id = self
-            .fight_id_of(&command.username)
-            .ok_or(ProtocolError::internal("Err ffight unknown"))?;
-            let event = self.update_fight(&f_id)?;
-            events.push(event);
+        let mut events = events.unwrap_or_default();
+        if let Some(f_id) = self.fight_id_of(&command.username) {
+            events.push(self.update_fight(&f_id)?);
         }
-        else {
-            let mut events = Vec::new();
-            let f_id = self
-            .fight_id_of(&command.username)
-            .ok_or(ProtocolError::internal("Err ffight unknown"))?;
-            let event = self.update_fight(&f_id)?;
-            events.push(event);
-            result.1 = Some(events);
-        };
-        Ok(result)
-        
+        Ok((value, Some(events)))
     }
 
-    fn cmd_attack_npc(
+    pub fn get_info_for_client(&self, fight: &FightPrivate) -> Fight {
+        let states_of = |team: &Vec<String>| {
+            team.iter()
+                .filter_map(|name| self.get_entity(name).ok())
+                .map(|entity| entity.get_state())
+                .collect()
+        };
+        let result = Fight {
+            id: fight.id(),
+            status: fight.status().clone(),
+            turn_nb: fight.turn_nb().clone(),
+            player_turn: fight.current_player().cloned(),
+            red: states_of(&fight.red()),
+            blue: states_of(&fight.blue()),
+            effects: fight.effects().clone(),
+        };
+        result
+    }
+
+    fn cmd_attack_init(
         &mut self,
         command: &Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
@@ -59,64 +83,59 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let player_name = command.username.clone();
-        let npc_id = command.parameters[0].clone();
+        let npc_id = Uuid::parse_str(&command.parameters[0])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
         self.check_can_attack(&player_name, &npc_id)?;
+        let npc_id = npc_id.to_string();
 
-        let (mut fight, just_created) = match self.fight_id_of(&player_name) {
-            Some(id) => (
-                self.fights_state
-                    .remove(&id)
-                    .ok_or(ProtocolError::internal("Err fight unknown"))?,
-                false,
-            ),
-            None => (self.new_fight_against(&player_name, &npc_id)?, true),
+        let entity_player = self.get_entity(&player_name)?;
+        let room_name = &entity_player.get_location();
+        let mut players_in_room = self.get_room_players(room_name);
+        let idx = players_in_room
+            .iter()
+            .position(|p| *p == player_name)
+            .ok_or(ProtocolError::internal("Err player not in room"))?;
+        players_in_room.remove(idx);
+        let player_init_fight = PlayerInitFight {
+            player_name: player_name.clone(),
+            players_in_room: players_in_room,
         };
-        // let fight_id = fight.id();
+        let fight = self.new_fight_against(&player_name, &npc_id)?;
         let mut events: Vec<ServerEvent> = Vec::new();
-        if just_created {
-            // TODO
-            let entity_player = self.get_entity(&player_name)?;
-            let entity_target = self.get_entity(&npc_id)?;
-            let room_name = &entity_player.get_location();
-            let mut players_in_room = self.get_room_players(room_name);
-            let idx = players_in_room
-                .iter()
-                .position(|p| *p == player_name)
-                .ok_or(ProtocolError::internal(
-                "Err player not in room",
-            ))?;
-            players_in_room.remove(idx);
-            let attacker_hp = entity_player.get_hp()?;
-            let target_hp = entity_target.get_hp()?;
-            let result = AttackResult {
-                attacker_hp: *attacker_hp,
-                target_hp: *target_hp,
-                damage: 0,
-                status: "waiting".to_string(),
-            };
-            let player_init_fight = PlayerInitFight {
-                player_name: entity_player.get_name(),
-                players_in_room,
-            };
-            self.store_or_finish(fight);
-            let event = ServerEvent::InitFight(player_init_fight);
-            events.push(event);
-            return Ok((CommandValue::AttackValue(result), Some(events)));
-        }
-        let in_group = self
-            .players_state
-            .get(&player_name)
-            .is_some_and(|player| player.get_group().is_some());
-        let counts_as_ready = !(just_created && in_group);
-
-        let result = self.attack_in_fight(
-            &mut fight,
-            &player_name,
-            &npc_id,
-            counts_as_ready,
-        );
+        let event = ServerEvent::InitFight(player_init_fight);
+        events.push(event);
+        let info_client = self.get_info_for_client(&fight);
         self.store_or_finish(fight);
-        result
+        return Ok((CommandValue::FightValue(info_client), Some(events)));
+    }
+
+    fn cmd_attack_npc(
+        &mut self,
+        command: &Command,
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
+        if !(2..=3).contains(&command.parameters.len()) {
+            return Err(ProtocolError::InvalidArguments);
+        }
+        let attack = PlayerAttack::parse(command.parameters.get(2))
+            .ok_or(ProtocolError::InvalidArguments)?;
+
+        let player_name = command.username.clone();
+        let fight_id = self
+            .fight_id_of(&player_name)
+            .ok_or(ProtocolError::NotInFight)?;
+        let npc_id = Uuid::parse_str(&command.parameters[1])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
+        self.check_can_attack(&player_name, &npc_id)?;
+        let npc_id = npc_id.to_string();
+        let mut fight = self
+            .fights_state
+            .remove(&fight_id)
+            .ok_or(ProtocolError::internal("Err fight unknown"))?;
+
+        let result =
+            self.attack_in_fight(&mut fight, &player_name, &npc_id, attack);
+        let end_events = self.store_or_finish(fight);
+        with_events(result, end_events)
     }
 
     // ATTACK JOIN <joueur> : rejoindre le combat d'un joueur de la meme salle
@@ -174,7 +193,7 @@ impl WorldData {
                 player.set_fighting(true);
             }
         }
-        let info = fight.get_info_for_client(self);
+        let info = self.get_info_for_client(&fight);
         self.store_or_finish(fight);
         joined?;
         let mut events = Vec::new();
@@ -210,10 +229,10 @@ impl WorldData {
             fight.switch_ready(&player_name);
         }
         let started = self.try_start(&mut fight);
-        let info = fight.get_info_for_client(self);
-        self.store_or_finish(fight);
+        let info = self.get_info_for_client(&fight);
+        let end_events = self.store_or_finish(fight);
         started?;
-        Ok((CommandValue::FightValue(info), None))
+        Ok((CommandValue::FightValue(info), Some(end_events)))
     }
 
     fn cmd_attack_flee(
@@ -232,7 +251,14 @@ impl WorldData {
             .remove(&fight_id)
             .ok_or(ProtocolError::internal("Err fight unknown"))?;
         let result = self.flee_from_fight(&mut fight, &player_name);
-        self.store_or_finish(fight);
+        let end_events = self.store_or_finish(fight);
+        let mut result = with_events(result, end_events);
+        let fled = self.fight_id_of(&player_name).is_none();
+        if let Ok((_, Some(events))) = result.as_mut() {
+            if fled && self.fights_state.contains_key(&fight_id) {
+                events.push(self.update_fight(&fight_id)?);
+            }
+        }
         result
     }
 
@@ -247,12 +273,14 @@ impl WorldData {
         if !fight.is_turn_of(player_name) {
             return Err(ProtocolError::NotYourTurn);
         }
-        // TODO voir pour que la stat de vitesse scale la dessus. ou pas
         if !rand::thread_rng().gen_bool(0.5) {
-            fight.set_next_player_turn();
+            self.log_fight(fight, player_name, FightLogAction::FleeFailed);
+            self.end_turn(fight)?;
+            fight.check_end();
             self.play_npc_turns(fight)?;
             return Ok((self.flee_answer(fight, player_name, false)?, None));
         }
+        self.log_fight(fight, player_name, FightLogAction::Fled);
         fight.leave_fight(player_name);
         if let Ok(player) = self.get_entity_mut(player_name) {
             player.set_fighting(false);
@@ -262,12 +290,72 @@ impl WorldData {
         Ok((self.flee_answer(fight, player_name, true)?, None))
     }
 
-    pub fn leave_current_fight(&mut self, name: &str) {
+    pub fn use_item_in_fight(
+        &mut self,
+        command: &Command,
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
+        let player_name = command.username.clone();
+        let fight_id = self
+            .fight_id_of(&player_name)
+            .ok_or(ProtocolError::NotInFight)?;
+        let mut fight = self
+            .fights_state
+            .remove(&fight_id)
+            .ok_or(ProtocolError::internal("Err fight unknown"))?;
+        let result = self.use_item_on_turn(&mut fight, command);
+        let end_events = self.store_or_finish(fight);
+        let mut result = with_events(result, end_events);
+        if let Ok((_, Some(events))) = result.as_mut() {
+            if let Ok(event) = self.update_inventory(&player_name) {
+                events.push(event);
+            }
+            if self.fights_state.contains_key(&fight_id) {
+                events.push(self.update_fight(&fight_id)?);
+            }
+        }
+        result
+    }
+
+    fn use_item_on_turn(
+        &mut self,
+        fight: &mut FightPrivate,
+        command: &Command,
+    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
+        let player_name = &command.username;
+        let target_id = &command.parameters[1];
+        if *fight.status() != Status::RUNNING {
+            return Err(ProtocolError::FightNotStarted);
+        }
+        if !fight.is_turn_of(player_name) {
+            return Err(ProtocolError::NotYourTurn);
+        }
+        if fight.team_of(target_id).is_none() {
+            return Err(ProtocolError::TargetNotFound);
+        }
+        let used = self.use_item_logged(command)?;
+        self.log_fight(fight, player_name, used.action);
+        if let Some(effect) = used.effect {
+            let effect = FightEffect {
+                target: target_id.clone(),
+                name: effect.name,
+                stat: effect.stat,
+                amount: effect.amount,
+                turns: effect.turns,
+            };
+            self.add_effect(fight, player_name, effect)?;
+        }
+        self.end_turn(fight)?;
+        fight.check_end();
+        self.play_npc_turns(fight)?;
+        Ok(used.result)
+    }
+
+    pub fn leave_current_fight(&mut self, name: &str) -> Vec<ServerEvent> {
         let Some(fight_id) = self.fight_id_of(name) else {
-            return;
+            return vec![];
         };
         let Some(mut fight) = self.fights_state.remove(&fight_id) else {
-            return;
+            return vec![];
         };
         fight.leave_fight(&name.to_string());
         if let Ok(entity) = self.get_entity_mut(name) {
@@ -277,38 +365,35 @@ impl WorldData {
 
         let _ = self.try_start(&mut fight);
         let _ = self.play_npc_turns(&mut fight);
-        self.store_or_finish(fight);
+        let mut events = self.store_or_finish(fight);
+        if self.fights_state.contains_key(&fight_id) {
+            if let Ok(event) = self.update_fight(&fight_id) {
+                events.push(event);
+            }
+        }
+        events
     }
 
     // TODO revoir si on peut attaquer n'importe qui ou pas pour l'instant non
     fn check_can_attack(
         &self,
         player_name: &str,
-        npc_id: &str,
+        npc_id: &Uuid,
     ) -> Result<(), ProtocolError> {
         let player = self
             .players_state
             .get(player_name)
             .ok_or(ProtocolError::internal("Err username unknown"))?;
+        println!("debug keys pnj states {:#?}", self.pnj_state.keys());
         let npc = self
             .pnj_state
             .get(npc_id)
             .ok_or(ProtocolError::NpcNotFound)?;
-        let in_room = self
-            .world_config
-            .world
-            .locations
-            .get(&player.get_location_id())
-            .is_some_and(|location| {
-                location.spawns.iter().any(|spawn| spawn.npc_type == npc_id)
-            });
-        if !in_room {
+        if npc.get_location_id() != player.get_location_id() {
             return Err(ProtocolError::NpcNotFound);
         }
         let is_enemy = self
-            .world_config
-            .npcs
-            .get(npc_id)
+            .npc_definition(npc)
             .is_some_and(|definition| definition.enemy);
         if !is_enemy {
             return Err(ProtocolError::NpcNotHostile);
@@ -318,6 +403,31 @@ impl WorldData {
             return Err(ProtocolError::NpcNotFound);
         }
         Ok(())
+    }
+
+    fn npc_definition(&self, npc: &Entity) -> Option<&Npc> {
+        self.world_config.npcs.get(&npc.get_npc_type())
+    }
+
+    fn loot_of(&self, npcs: &[String]) -> Vec<(String, Item)> {
+        let mut loot = Vec::new();
+        for name in npcs {
+            let Some(definition) = self
+                .get_entity(name)
+                .ok()
+                .and_then(|npc| self.npc_definition(npc))
+            else {
+                continue;
+            };
+            for (key, count) in definition.stats.inventory.iter() {
+                if let Some(item) = self.world_config.items.get(key) {
+                    for _ in 0..*count {
+                        loot.push((key.clone(), item.clone()));
+                    }
+                }
+            }
+        }
+        loot
     }
 
     fn new_fight_against(
@@ -342,37 +452,30 @@ impl WorldData {
         fight: &mut FightPrivate,
         player_name: &String,
         npc_id: &String,
-        counts_as_ready: bool,
+        attack: PlayerAttack,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if *fight.status() == Status::WAITING4START {
-            if counts_as_ready && !fight.is_ready(player_name) {
-                fight.switch_ready(player_name);
-            }
-            self.try_start(fight)?;
-            if *fight.status() == Status::WAITING4START {
-                return Ok((
-                    self.attack_answer(fight, player_name, npc_id, 0)?,
-                    None,
-                ));
-            }
-        }
-
-        if fight.is_over() || fight.team_of(player_name).is_none() {
-            return Ok((
-                self.attack_answer(fight, player_name, npc_id, 0)?,
-                None,
-            ));
+        if *fight.status() != Status::RUNNING {
+            return Err(ProtocolError::FightNotStarted);
         }
         if !fight.is_turn_of(player_name) {
             return Err(ProtocolError::NotYourTurn);
         }
-        let npc_team = fight.team_of(npc_id);
-        if npc_team.is_none() || npc_team == fight.team_of(player_name) {
-            return Err(ProtocolError::NpcNotOpponent);
-        }
 
-        let damage = self.hit(fight, player_name, npc_id)?;
-        fight.set_next_player_turn();
+        let damage = match attack {
+            PlayerAttack::Punch => self.hit(fight, player_name, npc_id)?,
+            PlayerAttack::DeathGlare => {
+                let effect = FightEffect {
+                    target: npc_id.clone(),
+                    name: "Death glare".to_string(),
+                    stat: "defense".to_string(),
+                    amount: DEATH_GLARE_DEFENSE,
+                    turns: DEATH_GLARE_TURNS,
+                };
+                self.add_effect(fight, player_name, effect)?;
+                0
+            }
+        };
+        self.end_turn(fight)?;
         fight.check_end();
         self.play_npc_turns(fight)?;
         Ok((self.attack_answer(fight, player_name, npc_id, damage)?, None))
@@ -405,7 +508,7 @@ impl WorldData {
             if let Some(target) = fight.first_opponent_of(&npc_id) {
                 self.hit(fight, &npc_id, &target)?;
             }
-            fight.set_next_player_turn();
+            self.end_turn(fight)?;
             fight.check_end();
         }
         Ok(())
@@ -417,36 +520,144 @@ impl WorldData {
         attacker: &str,
         target: &String,
     ) -> Result<i32, ProtocolError> {
-        let damage = self.compute_damage(attacker, target);
-        let spawn_name = self
-            .world_config
-            .world
-            .locations
-            .get("start")
-            .ok_or(ProtocolError::internal("Err no start location"))?
-            .name
-            .clone();
-        let mod_hp = HashMap::from([("hp".to_string(), damage)]);
-        let target = self.get_entity_mut(target)?;
-        let _ = target.apply_mod_stats(&mod_hp);
-        let new_stats = target.get_stats();
-        // TODO logger le resultat et le diffuser aux joueurs concernes
-        let hp = new_stats.get("hp")
-        .ok_or(ProtocolError::internal("Error entity without hp stat"))?;
-        if hp.clone() < 1 {
-            fight.leave_fight(&target.clone().get_id());
-            let _ = target.respawn(&spawn_name, "start")?;
-            // self.on_death(&target.get_id())?;
+        let damage = self.compute_damage(fight, attacker, target);
+        let is_dead = self.get_entity_mut(target)?.modif_hp(-damage);
+        let target_name = self.get_entity(target)?.get_name();
+        self.log_fight(
+            fight,
+            attacker,
+            FightLogAction::Hit {
+                target: target_name,
+                damage,
+            },
+        );
+        if is_dead {
+            self.kill(fight, target)?;
         }
         Ok(damage)
     }
 
-    fn compute_damage(&self, _attacker: &str, _target: &str) -> i32 {
-        // TODO formule de degats avec les stats de l'arme et du perso ou idk
-        PLACEHOLDER_DAMAGE
+    fn kill(
+        &mut self,
+        fight: &mut FightPrivate,
+        target: &String,
+    ) -> Result<(), ProtocolError> {
+        self.log_fight(fight, target, FightLogAction::Death);
+        fight.clear_effects(target);
+        fight.remove_from_turn_order(target);
+        for event in self.on_death(target)? {
+            fight.add_log(event);
+        }
+        Ok(())
     }
 
-    fn on_death(&mut self, name: &String) -> Result<(), ProtocolError> {
+    fn log_fight(
+        &self,
+        fight: &mut FightPrivate,
+        actor: &str,
+        action: FightLogAction,
+    ) {
+        let players = fight
+            .members()
+            .into_iter()
+            .filter(|name| self.players_state.contains_key(name))
+            .collect();
+        let actor = self
+            .get_entity(actor)
+            .map(|entity| entity.get_name())
+            .unwrap_or(actor.to_string());
+        fight.add_log(ServerEvent::FightLog(FightLog {
+            players,
+            actor,
+            action,
+        }));
+    }
+
+    fn compute_damage(
+        &self,
+        fight: &FightPrivate,
+        attacker: &str,
+        target: &str,
+    ) -> i32 {
+        let attack = self.effective_stat(fight, attacker, "attack").max(0);
+        let defense = self.effective_stat(fight, target, "defense").max(0);
+        (attack * 20 / (10 + defense)).max(1)
+    }
+
+    fn effective_stat(&self, fight: &FightPrivate, id: &str, stat: &str) -> i32 {
+        let base = self
+            .get_entity(id)
+            .ok()
+            .and_then(|entity| entity.get_stats().get(stat).copied())
+            .unwrap_or(0);
+        let bonus: i32 = fight
+            .effects()
+            .iter()
+            .filter(|effect| effect.target == id && effect.stat == stat)
+            .map(|effect| effect.amount)
+            .sum();
+        base + bonus
+    }
+
+    fn add_effect(
+        &self,
+        fight: &mut FightPrivate,
+        actor: &str,
+        effect: FightEffect,
+    ) -> Result<(), ProtocolError> {
+        let action = FightLogAction::Effect {
+            target: self.get_entity(&effect.target)?.get_name(),
+            effect: effect.name.clone(),
+            stat: effect.stat.clone(),
+            amount: effect.amount,
+            turns: effect.turns,
+        };
+        fight.set_effect(effect);
+        self.log_fight(fight, actor, action);
+        Ok(())
+    }
+
+    fn end_turn(&mut self, fight: &mut FightPrivate) -> Result<(), ProtocolError> {
+        let Some(current) = fight.current_player().cloned() else {
+            fight.set_next_player_turn();
+            return Ok(());
+        };
+        let over_time: Vec<FightEffect> = fight
+            .effects()
+            .iter()
+            .filter(|effect| effect.target == current && effect.stat == "hp")
+            .cloned()
+            .collect();
+        for effect in over_time {
+            let dead = self.get_entity_mut(&current)?.modif_hp(effect.amount);
+            self.log_fight(
+                fight,
+                &current,
+                FightLogAction::EffectTick {
+                    effect: effect.name,
+                    amount: effect.amount,
+                },
+            );
+            if dead {
+                return self.kill(fight, &current);
+            }
+        }
+        for effect in fight.tick_effects(&current) {
+            self.log_fight(
+                fight,
+                &current,
+                FightLogAction::EffectEnded { effect: effect.name },
+            );
+        }
+        fight.set_next_player_turn();
+        Ok(())
+    }
+
+    fn on_death(
+        &mut self,
+        name: &String,
+    ) -> Result<Vec<ServerEvent>, ProtocolError> {
+        let mut events = Vec::new();
         if self.players_state.contains_key(name) {
             let spawn_name = self
                 .world_config
@@ -456,26 +667,109 @@ impl WorldData {
                 .ok_or(ProtocolError::internal("Err no start location"))?
                 .name
                 .clone();
-            let _ = self.get_entity_mut(name)?.respawn(&spawn_name, "start");
+            let player = self.get_entity_mut(name)?;
+            let old_room_id = player.get_location_id();
+            player.respawn(&spawn_name, "start")?;
+            let hp = *player.get_hp()?;
+            events.push(ServerEvent::Respawn(PlayerRespawn {
+                player_name: name.clone(),
+                room: spawn_name,
+                hp,
+            }));
+            if old_room_id != "start" {
+                if let Ok(event) = self.update_room(&old_room_id) {
+                    events.push(event);
+                }
+            }
+            if let Ok(event) = self.update_room("start") {
+                events.push(event);
+            }
         } else {
-            self.get_entity_mut(name)?.set_fighting(false);
+            let npc = self.get_entity_mut(name)?;
+            npc.set_fighting(false);
+            let room_id = npc.get_location_id();
+            let npc_id = npc.get_id();
+            npc.set_location("", "");
+            if let Some(location) = self.location_state.get_mut(&room_id) {
+                location.npcs_id.retain(|id| *id != npc_id);
+            }
         }
-        Ok(())
+        Ok(events)
     }
 
-    fn store_or_finish(&mut self, fight: FightPrivate) {
+    fn store_or_finish(&mut self, mut fight: FightPrivate) -> Vec<ServerEvent> {
+        let mut events = fight.take_log();
         let players_left = fight
             .members()
             .iter()
             .any(|name| self.players_state.contains_key(name));
-        if fight.is_over() || !players_left {
+        if !players_left {
             for name in fight.members() {
                 if let Ok(entity) = self.get_entity_mut(&name) {
                     entity.set_fighting(false);
                 }
             }
+            return events;
+        } else if fight.is_over() {
+            events.push(ServerEvent::UpdateFight(self.get_info_for_client(&fight)));
+            let winner = match fight.status() {
+                Status::BLUEWIN => Team::Blue,
+                _ => Team::Red,
+            };
+            let (players, npcs): (Vec<String>, Vec<String>) = fight
+                .members()
+                .into_iter()
+                .partition(|name| self.players_state.contains_key(name));
+            let losers: Vec<String> = npcs
+                .into_iter()
+                .filter(|name| fight.team_of(name) != Some(winner.clone()))
+                .collect();
+            let loot = self.loot_of(&losers);
+            for name in players {
+                let won = fight.team_of(&name) == Some(winner.clone());
+                let mut reward = Vec::new();
+                if won {
+                    for (key, template) in loot.iter() {
+                        let item = template.copy();
+                        reward.push(item.name.clone());
+                        self.dict_items_id_key
+                            .insert(item.id.clone(), key.clone());
+                        self.update_data_item(item.clone());
+                        if let Ok(player) = self.get_entity_mut(&name) {
+                            player.add_inventory(item);
+                        }
+                    }
+                    if !reward.is_empty() {
+                        if let Ok(event) = self.update_inventory(&name) {
+                            events.push(event);
+                        }
+                    }
+                }
+                events.push(ServerEvent::PlayerReward(FightResult {
+                    player_name: name.clone(),
+                    result: if won {
+                        FightResultEnum::Win
+                    } else {
+                        FightResultEnum::Lose
+                    },
+                    reward,
+                    quests_advancement: vec![],
+                }));
+            }
+            for name in fight.members() {
+                if let Ok(entity) = self.get_entity_mut(&name) {
+                    entity.set_fighting(false);
+                }
+            }
+            if let Some(room_id) = self.map_location_name_id.get(&fight.room()) {
+                if let Ok(event) = self.update_room(&room_id.clone()) {
+                    events.push(event);
+                }
+            }
+            return events;
         } else {
             self.fights_state.insert(fight.id(), fight);
+            return events;
         }
     }
 
@@ -519,17 +813,12 @@ impl WorldData {
     }
 
     // Reponse a ATTACK FLEE : les PV du joueur apres sa tentative.
-    // TODO FLEE n'est pas dans la RFC : a documenter dans le README avec les valeurs de status
     fn flee_answer(
         &self,
         fight: &FightPrivate,
         player_name: &String,
         fled: bool,
     ) -> Result<CommandValue, ProtocolError>{
-        // let (hp, max_hp) = self
-        //     .get_entity(player_name)
-        //     .map(|e| (e.get_hp(), e.get_hp_max()))
-        //     .unwrap_or();
         let status = if fled {
             "fled"
         } else if fight.team_of(player_name).is_some() {
@@ -543,4 +832,14 @@ impl WorldData {
             status: status.to_string(),
         }))
     }
+}
+
+fn with_events(
+    result: Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError>,
+    extra: Vec<ServerEvent>,
+) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
+    let (value, events) = result?;
+    let mut events = events.unwrap_or_default();
+    events.extend(extra);
+    Ok((value, Some(events)))
 }

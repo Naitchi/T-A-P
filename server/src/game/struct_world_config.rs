@@ -22,8 +22,8 @@ pub struct SpawnConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct LocationConfig {
-    #[serde(default = "generate_uuid")]
-    pub id: String,
+    #[serde(skip)]
+    pub key: String,
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,
@@ -37,12 +37,17 @@ pub struct NpcStats {
     pub hp: i32,
 
     #[serde(default)]
+    pub speed: Option<i32>,
+
+    #[serde(default)]
     pub inventory: Vec<(String, u32)>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Npc {
     pub name: String,
+
+    #[serde(default)]
     pub description: String,
 
     #[serde(default)]

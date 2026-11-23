@@ -18,15 +18,17 @@ use crate::protocol::struct_commands::{Command, CommandType};
 use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
 
-pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
+pub fn run_server() -> Result<(), ProtocolError> {
     let world_config: WorldConfig = load_world_config()?;
-    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(WorldData::new(world_config)));
+    let world = WorldData::new(world_config)?;
+    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(world));
     let (srv_box_tx, srv_box_rx) = mpsc::channel::<Command>();
 
     println!("Server started");
 
     // TODO mettre l'adress dans un .env pour la modifier
-    let listener = TcpListener::bind("0.0.0.0:4242")?;
+    let listener = TcpListener::bind("0.0.0.0:4242")
+    .map_err(|e|ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref()))?;
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));
     let thread_connections = client_connections.clone();
     thread::spawn(move || game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx));

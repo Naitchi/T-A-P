@@ -9,10 +9,20 @@ pub enum Status {
     WAITING4START,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Team {
     Red,
+    #[default]
     Blue,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FightEffect {
+    pub target: String,
+    pub name: String,
+    pub stat: String,
+    pub amount: i32,
+    pub turns: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -23,4 +33,6 @@ pub struct Fight {
     pub red: Vec<EntityState>,
     pub blue: Vec<EntityState>,
     pub status: Status,
+    #[serde(default)]
+    pub effects: Vec<FightEffect>,
 }
