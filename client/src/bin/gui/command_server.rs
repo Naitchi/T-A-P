@@ -174,6 +174,7 @@ impl Game {
             if let Some(dir_chosen) = self.move_dir.clone() {
                 if dir_chosen.as_str() != dir {
                     self.move_dir = Some(dir.to_string());
+                    self.send_command(&format!("MOVE_STOP"));
                     self.send_command(&format!("MOVE_START {} {:#?}", dir, self.player.pos));
                 }
             } else {
