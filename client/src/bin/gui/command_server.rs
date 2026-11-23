@@ -61,7 +61,6 @@ impl Game {
         let Some(interaction) = message.to_message() else {
             return;
         };
-        println!("ICI \n{}\n\n", interaction);
 
         if let Ok(_) = serde_json::from_str::<InfoDisplay>(&interaction) {
             return;
@@ -95,7 +94,6 @@ impl Game {
     }
 
     pub fn interpret_room(&mut self, room: Room) {
-        println!("room_receied");
         self.send_command("WHO");
         self.s_entities.entities.clear();
         self.s_entities.players.clear();
@@ -109,7 +107,6 @@ impl Game {
             self.s_entities.player.pos = *coord;
         }
         self.s_entities.npcs = room.npcs;
-        println!("npcs: {:#?}", self.s_entities.npcs);
         self.s_entities.player.location = room.name;
         self.s_world.items = room.items;
         self.update_map(room.walls);
@@ -224,7 +221,6 @@ impl Game {
     }
 
     pub fn send_command(&self, command: &str) {
-        println!("command: {}", command);
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,
