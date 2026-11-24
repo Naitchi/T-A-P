@@ -1,5 +1,6 @@
 use crate::assets::is_a_door;
 use crate::drawing_utils::draw_button;
+use crate::inventory::InventoryCategory;
 use crate::{game::Game, graphical_entity::GraphicEntity};
 use macroquad::prelude::*;
 use shared::const_def::*;
@@ -35,20 +36,44 @@ impl Game {
         if fight.status == WAITING4START {
             return;
         }
-        draw_rectangle(
-            min_width + rect_width + spacing,
-            min_height,
-            rect_width,
-            rect_height,
-            background,
-        );
-        self.fight_inventory_menu(
-            min_width + rect_width + spacing,
-            min_height,
-            rect_width,
-            rect_height,
-        );
-
+        if self.s_fight.target != None {
+            draw_rectangle(
+                min_width + rect_width + spacing,
+                min_height,
+                rect_width,
+                rect_height,
+                background,
+            );
+            self.fight_inventory_menu(
+                min_width + rect_width + spacing,
+                min_height,
+                rect_width,
+                rect_height / 2.0,
+                InventoryCategory::Consumable,
+            );
+            self.fight_inventory_menu(
+                min_width + rect_width + spacing,
+                min_height + rect_height / 2.0,
+                rect_width,
+                rect_height / 2.0,
+                InventoryCategory::Equipement,
+            );
+        } else {
+            draw_rectangle(
+                min_width + rect_width + spacing,
+                min_height,
+                rect_width,
+                rect_height,
+                background,
+            );
+            self.fight_inventory_menu(
+                min_width + rect_width + spacing,
+                min_height,
+                rect_width,
+                rect_height,
+                InventoryCategory::Equipement,
+            );
+        }
         draw_rectangle(
             min_width,
             min_height + rect_height + spacing,
@@ -87,7 +112,7 @@ impl Game {
             min_width + (rect_width - title_size.width) / 2.0,
             min_height + title_size.height,
             10.0 * zoom,
-            WHITE,
+            BLACK,
         );
 
         let stats = &self.s_entities.player.stats;
@@ -95,22 +120,22 @@ impl Game {
 
         if let (Some(hp), Some(hp_max)) = (stats.get("hp"), stats.get("hp_max")) {
             let text = format!("hp: {}/{}", hp, hp_max);
-            draw_text(&text, min_width + margin, y, font_size, WHITE);
+            draw_text(&text, min_width + margin, y, font_size, BLACK);
             y += margin + line_height
         }
         if let Some(defense) = stats.get("defense") {
             let text = format!("defense: {}", defense);
-            draw_text(&text, min_width + margin, y, font_size, WHITE);
+            draw_text(&text, min_width + margin, y, font_size, BLACK);
             y += margin + line_height
         }
         if let Some(attack) = stats.get("attack") {
             let text = format!("attack: {}", attack);
-            draw_text(&text, min_width + margin, y, font_size, WHITE);
+            draw_text(&text, min_width + margin, y, font_size, BLACK);
             y += margin + line_height
         }
         if let Some(speed) = stats.get("speed") {
             let text = format!("speed: {}", speed);
-            draw_text(&text, min_width + margin, y, font_size, WHITE);
+            draw_text(&text, min_width + margin, y, font_size, BLACK);
         }
     }
 
@@ -133,7 +158,7 @@ impl Game {
             min_width + (rect_width - title_size.width) / 2.0,
             min_height + title_size.height,
             10.0 * zoom,
-            WHITE,
+            BLACK,
         );
 
         let content_top = min_height + title_size.height + margin;
@@ -146,7 +171,7 @@ impl Game {
         for (i, log) in logs[start..].iter().enumerate() {
             let y = content_top + (i as f32 + 1.0) * line_height;
             let text = Self::fit_text(log, font_size, max_text_width);
-            draw_text(&text, min_width + margin, y, font_size, WHITE);
+            draw_text(&text, min_width + margin, y, font_size, BLACK);
         }
     }
 

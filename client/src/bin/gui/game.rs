@@ -17,7 +17,8 @@ pub struct FightGUI {
     pub fight_scene: Option<Fight>,
     pub target: Option<String>,
     pub selected_fight_item: Option<String>,
-    pub fight_inventory_scroll: f32,
+    pub fight_equipement_scroll: f32,
+    pub fight_consumable_scroll: f32,
     pub fight_logs: Vec<String>,
 }
 
@@ -157,7 +158,8 @@ impl Game {
             fight_scene: None,
             target: None,
             selected_fight_item: None,
-            fight_inventory_scroll: 0.0,
+            fight_consumable_scroll: 0.0,
+            fight_equipement_scroll: 0.0,
             fight_logs: vec![],
         };
         let s_inventory = InventoryGUI {

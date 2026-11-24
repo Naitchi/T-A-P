@@ -22,7 +22,8 @@ impl Game {
         self.s_fight.fight_scene = None;
         self.s_entities.player.is_fighting = false;
         self.s_fight.target = None;
-        self.s_fight.fight_inventory_scroll = 0.0;
+        self.s_fight.fight_consumable_scroll = 0.0;
+        self.s_fight.fight_equipement_scroll = 0.0;
         self.s_fight.selected_fight_item = None;
         self.s_fight.fight_logs.clear();
     }
