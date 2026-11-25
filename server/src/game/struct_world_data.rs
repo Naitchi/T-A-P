@@ -198,12 +198,12 @@ impl WorldData {
         dict
     }
 
-    pub fn get_players_fight(&self, room_id: &str) -> Result<Vec<String>, ProtocolError> {
+    pub fn get_players_fight(&self, room_id: &Uuid) -> Result<Vec<String>, ProtocolError> {
         let mut players_in_fight: Vec<String> = Vec::new();
         let lst_fight: Vec<&FightPrivate> = self
             .fights_state
             .values()
-            .filter(|f| f.room() == room_id)
+            .filter(|f| f.room_id() == *room_id)
             .collect();
         for f in lst_fight {
             let players = self.get_player_in_fight(&f.id())?;
@@ -238,10 +238,10 @@ impl WorldData {
         }
     }
 
-    pub fn remove_player(&mut self, to_remove: String) -> Vec<ServerEvent> {
+    pub fn remove_player(&mut self, to_remove: String) -> Result<Vec<ServerEvent>, ProtocolError> {
         let mut events = Vec::new();
         if self.players_state.contains_key(&to_remove) {
-            events = self.leave_current_fight(&to_remove);
+            events = self.leave_current_fight(&to_remove)?;
             let _ = self.cmd_group_leave(&mut Command {
                 command_type: CommandType::Group,
                 parameters: vec!["LEAVE".to_string()],
@@ -249,7 +249,7 @@ impl WorldData {
             });
             self.players_state.remove(&to_remove);
         }
-        events
+        Ok(events)
     }
 
     pub fn handle_command(

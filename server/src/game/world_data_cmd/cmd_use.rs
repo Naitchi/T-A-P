@@ -264,7 +264,7 @@ impl WorldData {
         let item_id_uuid = Uuid::parse_str(item_id)
         .map_err(|e|ProtocolError::internal(&format!("Error during Uuid::parse_str {}", e)))?;
         let target_name_uuid = Uuid::parse_str(target_name.clone())
-        .map_err(|e| ProtocolError::internal(&format!("Error during convert str to uuid {e}", e)))?;
+        .map_err(|e| ProtocolError::internal(&format!("Error during convert str to uuid {}", e)))?;
         let WorldData {
             players_state,
             pnj_state,

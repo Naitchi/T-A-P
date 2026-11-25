@@ -29,7 +29,7 @@ pub struct Entity {
     stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     dialogue_following: HashMap<String, usize>,
     active_quests: HashMap<Uuid, Quest>,
-    finished_quests: HashMap<String, Quest>,
+    finished_quests: HashMap<Uuid, Quest>,
     group: Option<String>,
     character: Characters,
     equipement: HashMap<String, Option<Uuid>>, // k: bodypart v: item_id
@@ -260,18 +260,18 @@ impl Entity {
             return Err(ProtocolError::NoQuestAvailable);
         }
 
-        self.active_quests.insert(quest.id.copy(), quest.clone());
+        self.active_quests.insert(quest.id.clone(), quest.clone());
         // TODO au lieu de renvoye ca (un string qui va jamais etre lu ici) renvoye juste Ok() ?
         Ok(format!("Quest {} is added to your quest journal", quest.id))
     }
 
     pub fn finish_quest(&mut self, quest: &Quest) {
         if let Some(removed) = self.active_quests.remove(&quest.id) {
-            self.finished_quests.insert(removed.id.copy(), removed);
+            self.finished_quests.insert(removed.id.clone(), removed);
         }
     }
 
-    pub fn get_active_quests(&self) -> HashMap<String, Quest> {
+    pub fn get_active_quests(&self) -> HashMap<Uuid, Quest> {
         self.active_quests.clone()
     }
 
@@ -308,7 +308,7 @@ impl Entity {
     }
 
     pub fn get_location_id(&self) -> Uuid {
-        self.location_id.copy()
+        self.location_id.clone()
     }
 
     pub fn get_location(&self) -> String {
@@ -317,7 +317,7 @@ impl Entity {
 
     pub fn set_location(&mut self, location_name: &str, location_id: &Uuid) {
         self.location = location_name.to_string();
-        self.location_id = location_id.copy()
+        self.location_id = location_id.clone()
     }
 
     pub fn add_dialogue(&mut self, new_dialogue: String) {
@@ -384,7 +384,7 @@ impl Entity {
         &mut self.inventory
     }
 
-    pub fn get_equipement(&self) -> HashMap<String, Option<String>> {
+    pub fn get_equipement(&self) -> HashMap<String, Option<Uuid>> {
         let output = self.equipement.clone();
         output
     }

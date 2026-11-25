@@ -2,11 +2,8 @@ use super::super::struct_world_data::WorldData;
 use crate::game::trait_view::View;
 use crate::protocol::struct_commands::Command;
 use crate::utils::utiles_assets::fill_walls;
-use shared::entity_state::EntityState;
 use shared::protocol::Room;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
-use uuid::Uuid;
-use std::collections::HashMap;
 
 impl WorldData {
     pub fn cmd_look(
@@ -36,14 +33,14 @@ impl WorldData {
         }
         let mut npcs_view = Vec::new();
         for npc_id in loc.npcs_id {
-            let npc_id_str = String::from(&npc_id);
+            let npc_id_str = String::from(npc_id.clone());
             let npc = self.get_entity(&npc_id_str)?;
             let npc_view = npc.get_state();
             npcs_view.push(npc_view);
         }
         let walls = fill_walls(&loc.seed);
-        let players_fight = self.get_players_fight(&room_name)?;
-        let npc_descriptions = self.npc_descriptions(&lst_npcs);
+        let players_fight = self.get_players_fight(&player_loc_id)?;
+        let npc_descriptions = self.npc_descriptions(&lst_npcs); // TODO WIP HERE
         let room = Room {
             id: loc.id.copy(),
             name: loc.name.clone(),

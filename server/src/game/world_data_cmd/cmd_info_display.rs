@@ -2,7 +2,7 @@ use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use crate::utils::utiles_assets::fill_walls;
 use shared::entity_state::EntityState;
-use shared::protocol::{CommandValue, ProtocolError, Room, ServerEvent};
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use shared::struct_info_display::InfoDisplay;
 
 impl WorldData {
@@ -18,8 +18,8 @@ impl WorldData {
         let mut pnj: Vec<EntityState> = Vec::new();
         let players_in = self.get_players_in(&room_id);
         let npcs_id = self
-            .location_state
-            .get(room_key)
+            .locations_state
+            .get(&room_id)
             .ok_or(ProtocolError::internal("Err location unknown \n"))?
             .npcs_id
             .clone();
