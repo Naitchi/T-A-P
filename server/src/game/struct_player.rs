@@ -1,6 +1,11 @@
 use std::collections::HashMap;
+use std::hash::Hash;
+use std::os::linux::raw::stat;
 
-use crate::game::struct_item::{BodyPart, EquipementItem};
+use crate::game::struct_item::{
+    BodyPart, EquipementItem, Item, ItemType, reverse_stats_mod,
+};
+use crate::game::struct_world_config::{Npc, SpawnConfig, generate_uuid};
 use crate::game::{struct_world_config::Quest, trait_view::View};
 use shared::{characters_enum::Characters, entity_state::EntityState};
 use shared::protocol::ProtocolError;
@@ -10,12 +15,13 @@ use super::struct_world_config::Inventory;
 
 #[derive(Debug, Clone)]
 pub struct Entity {
-    id: String,
+    id: Uuid,
     name: String,
+    npc_type: String,
     is_npc: bool,
     inventory: Inventory,
     location: String,
-    location_id: String,
+    location_id: Uuid,
     coord: (f32, f32),
     in_fight: bool,
 
@@ -30,42 +36,27 @@ pub struct Entity {
 }
 
 impl Entity {
-    pub fn nouvelle(
+    pub fn create(
         name: String,
-        id: String,
+        id: Uuid,
+        // npc_type: String,
         coord: (f32, f32),
         playable: bool,
-        hp: i32,
         spawn_name: String,
-        location_id: String,
+        spawn_id: Uuid,
         is_npc: bool,
     ) -> Entity {
-        let asset = match id.as_str() {
-            "old_man" => Characters::PnjOldMan,
-            "merchant" => Characters::PnjHoodCharacter,
-            "priest" => Characters::PnjPriest,
-            "skull" => Characters::PnjBlueSkull,
-            "death" => Characters::PnjSquelettonSickle,
-            "zombie" => Characters::PnjZombie,
-            "cat" => Characters::PnjCat,
-            "knight" => Characters::PnjKnightStick,
-            "orc" => Characters::PnjOrc,
-            "prisoner" => Characters::PnjPrisoner,
-            "rock" => Characters::PnjRockHitter,
-            "vampire" => Characters::PnjVampire,
-            "nacked_man" => Characters::PnjNackedGuy,
-            _ => Characters::PnjHoodCharacter,
-        };
+
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), hp);
         stats.insert("hp_max".to_string(), hp);
         stats.insert("speed".to_string(), 10);
         stats.insert("attack".to_string(), 10);
         stats.insert("defense".to_string(), 10);
-        let id = Uuid::new_v4().to_string();
         Entity {
-            id: id,
+            id: Uuid::new_v4(),
             name,
+            npc_type: "".to_string(),
             is_npc,
             inventory: Inventory::new(10),
             location: spawn_name,
@@ -83,8 +74,91 @@ impl Entity {
         }
     }
 
-    pub fn get_id(self) -> String {
-        self.id.clone()
+    pub fn create_npc(
+        npc: &Npc,
+        spawn_name: String,
+        spawn_id: Uuid,
+        coord: (f32, f32),
+        spawn_conf: &SpawnConfig,
+        items_conf: HashMap<String, Item>,
+        items_data: &mut HashMap<Uuid, Item>,
+    ) -> Entity {
+        let asset = match npc_type.as_str() {
+            "old_man" => Characters::PnjOldMan,
+            "merchant" => Characters::PnjHoodCharacter,
+            "priest" => Characters::PnjPriest,
+            "skull" => Characters::PnjBlueSkull,
+            "death" => Characters::PnjSquelettonSickle,
+            "zombie" => Characters::PnjZombie,
+            "cat" => Characters::PnjCat,
+            "knight" => Characters::PnjKnightStick,
+            "orc" => Characters::PnjOrc,
+            "prisoner" => Characters::PnjPrisoner,
+            "rock" => Characters::PnjRockHitter,
+            "vampire" => Characters::PnjVampire,
+            "nacked_man" => Characters::PnjNackedGuy,
+            _ => Characters::PnjHoodCharacter,
+        };
+        let mut inventory = Inventory::new(10);
+        let mut items = Vec::new();
+        for (key, count) in npc.stats.inventory {
+            let item:&Item = &items_conf.get(&key)
+            .ok_or(ProtocolError::internal("Error item key not found"))?
+            .copy();
+            if let ItemType::Consumable(consum) = &mut item.item_type {
+                consum.amont = count.clone()
+            }
+            else if let ItemType::Currency(currency) = &mut item.item_type {
+                currency.amont = count.clone() 
+            }
+            else if let ItemType::Equipement(equip) = item.item_type.clone() {
+                for i in count.clone() - 1 {
+                    let tmp_item = item.copy();
+                    items.push(tmp_item);
+                }
+            }
+            else if let ItemType::Special(spe) = item.item_type.clone() {
+                for i in count.clone() - 1 {
+                    let tmp_item = item.copy();
+                    items.push(tmp_item);
+                }
+            }
+        }
+        for i in items {
+            inventory.items.push(i.id.copy());
+            items_data.insert(i.id.clone(), i);
+        }
+        let mut stats = HashMap::new();
+        stats.insert("hp".to_string(), npc.stats.hp.clone());
+        Entity {
+            id: generate_uuid(),
+            name:npc.name.clone(),
+            npc_type: spawn_conf.npc_type.clone(),
+            is_npc:true,
+            inventory: inventory,
+            location: spawn_name,
+            location_id: spawn_id,
+            coord: coord,
+            in_fight: false,
+            dialogues: vec![],
+            stats: stats,
+            dialogue_following: HashMap::new(),
+            active_quests:HashMap::new(),
+            finished_quests:HashMap::new(),
+            group: None,
+            character: asset,
+            equipement:HashMap::new()
+        }
+    }
+
+
+
+    pub fn get_id(&self) -> Uuid {
+        self.id
+    }
+
+    pub fn get_npc_type(&self) -> String {
+        self.npc_type.clone()
     }
 
     pub fn is_npc(&self) -> bool {
@@ -97,7 +171,10 @@ impl Entity {
         }
     }
 
-    pub fn apply_mod_stats(&mut self, mods: &HashMap<String, i32>) -> Result<(), ProtocolError> {
+    pub fn apply_mod_stats(
+        &mut self,
+        mods: &HashMap<String, i32>,
+    ) -> Result<(), ProtocolError> {
         for (key_mod, val_mod) in mods.iter() {
             if let Some(value) = self.stats.get_mut(key_mod) {
                 *value += val_mod;
@@ -110,13 +187,11 @@ impl Entity {
     }
 
     pub fn check_hp(&mut self) -> Result<(), ProtocolError> {
-        let hp_max = self
-            .stats
-            .get("hp_max")
-            .cloned()
-            .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?;
+        let hp_max = self.stats.get("hp_max").cloned().ok_or(
+            ProtocolError::internal("Error entity without hp_max stat"),
+        )?;
         if let Some(value) = self.stats.get_mut("hp") {
-            if *value < 0 {
+            if *value < 1 {
                 *value = 1;
             }
             if *value > hp_max {
@@ -131,7 +206,10 @@ impl Entity {
         stats
     }
 
-    pub fn equipement_remove(&mut self, part: BodyPart) -> Option<String> {
+    pub fn equipement_remove(
+        &mut self,
+        part: BodyPart,
+    ) ->  Option<String> {
         let part = match part {
             BodyPart::Weapon => "Weapon",
             BodyPart::Head => "Head",
@@ -168,7 +246,11 @@ impl Entity {
 
         Ok(())
     }
-    pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
+
+    pub fn add_quest(
+        &mut self,
+        quest: Quest,
+    ) -> Result<String, ProtocolError> {
         if self.active_quests.contains_key(&quest.id) {
             return Err(ProtocolError::NoQuestAvailable);
         }
@@ -176,14 +258,14 @@ impl Entity {
             return Err(ProtocolError::NoQuestAvailable);
         }
 
-        self.active_quests.insert(quest.id.clone(), quest.clone());
+        self.active_quests.insert(quest.id.copy(), quest.clone());
         // TODO au lieu de renvoye ca (un string qui va jamais etre lu ici) renvoye juste Ok() ?
         Ok(format!("Quest {} is added to your quest journal", quest.id))
     }
 
     pub fn finish_quest(&mut self, quest: &Quest) {
         if let Some(removed) = self.active_quests.remove(&quest.id) {
-            self.finished_quests.insert(removed.id.clone(), removed);
+            self.finished_quests.insert(removed.id.copy(), removed);
         }
     }
 
@@ -203,7 +285,11 @@ impl Entity {
         self.in_fight = in_fight
     }
 
-    pub fn respawn(&mut self, location_name: &str, location_id: &str) -> Result<(), ProtocolError> {
+    pub fn respawn(
+        &mut self,
+        location_name: &str,
+        location_id: &Uuid,
+    ) -> Result<(), ProtocolError> {
         let max_hp = self
             .stats
             .get("hp_max")
@@ -219,17 +305,17 @@ impl Entity {
         self.name.clone()
     }
 
-    pub fn get_location_id(&self) -> String {
-        self.location_id.clone()
+    pub fn get_location_id(&self) -> Uuid {
+        self.location_id.copy()
     }
 
     pub fn get_location(&self) -> String {
         self.location.clone()
     }
 
-    pub fn set_location(&mut self, location_name: &str, location_id: &str) {
+    pub fn set_location(&mut self, location_name: &str, location_id: &Uuid) {
         self.location = location_name.to_string();
-        self.location_id = location_id.to_string()
+        self.location_id = location_id.copy()
     }
 
     pub fn add_dialogue(&mut self, new_dialogue: String) {
@@ -248,26 +334,6 @@ impl Entity {
         self.inventory.add_item(item_id);
     }
 
-    // pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {
-    //     // let item = self.inventory.get_item(item_id.clone())?;
-    //     let item_idx = self.inventory
-    //     .items
-    //     .iter()
-    //     .position(|i| *i == item_id)
-    //     .ok_or(ProtocolError::ItemNotFound)?;
-    //     // let removed = self.inventory.remove_item(item_id)
-    //     // if let ItemType::Equipement(equipement) = item.item_type.clone() {
-    //     //     if equipement.equiped {
-    //     //         return Err(ProtocolError::ItemInUse);
-    //     //     }
-    //     // }
-    //     // if let ItemType::Special(_) = item.item_type.clone() {
-    //     //     return Err(ProtocolError::ItemInUse);
-    //     // }
-    //     // let removed = self.inventory.remove_item(item_id.clone())?;
-    //     Ok(removed)
-    // }
-
     pub fn talk(&mut self, player_name: String) -> String {
         if self.dialogues.is_empty() {
             return "I have nothing to tell you".to_string();
@@ -284,6 +350,17 @@ impl Entity {
         dialogue
     }
 
+    pub fn modif_hp(&mut self, amount: i32) -> bool {
+        let hp_max = self.stats.get("hp_max").copied().unwrap_or(0);
+        if let Some(hp) = self.stats.get_mut("hp") {
+            if *hp + amount <= hp_max {
+                *hp += amount;
+                return *hp <= 0;
+            }
+        }
+        false
+    }
+
     pub fn get_hp(&self) -> Result<&i32, ProtocolError> {
         Ok(self
             .stats
@@ -292,10 +369,9 @@ impl Entity {
     }
 
     pub fn get_hp_max(&self) -> Result<&i32, ProtocolError> {
-        Ok(self
-            .stats
-            .get("hp_max")
-            .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?)
+        Ok(self.stats.get("hp_max").ok_or(ProtocolError::internal(
+            "Error entity without hp_max stat",
+        ))?)
     }
 
     pub fn get_inventory(&self) -> &Inventory {
@@ -326,7 +402,11 @@ impl Entity {
     pub fn get_state(&self) -> EntityState {
         EntityState {
             name: self.name.clone(),
-            id: self.id.clone(),
+            id: if self.is_npc {
+                self.id.to_string()
+            } else {
+                self.name.clone()
+            },
             coord: self.coord,
             stats: self.get_stats(),
             location: self.location.clone(),

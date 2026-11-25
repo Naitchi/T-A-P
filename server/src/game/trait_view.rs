@@ -4,7 +4,7 @@ use crate::game::struct_item::{
 use crate::game::struct_world_config::{Inventory, Quest};
 use shared::protocol::{
     BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, InventoryView,
-    ItemTypeView, ItemView, QuestItemView, QuestView,
+    ItemTypeView, ItemView, QuestItemView, QuestView, Room
 };
 
 pub trait View {
@@ -16,7 +16,7 @@ impl View for Quest {
     type StructView = QuestView;
     fn get_view(&self) -> QuestView {
         QuestView {
-            id: self.id.clone(),
+            id: self.id.copy(),
             name: self.name.clone(),
             giver: self.giver.clone().unwrap(),
             description: self.description.clone(),
@@ -31,10 +31,10 @@ impl View for BodyPart {
     fn get_view(&self) -> BodyPartView {
         let view = match self {
             BodyPart::Arms => BodyPartView::Arms("Arms".to_string()),
-            BodyPart::Chest => BodyPartView::Arms("Chest".to_string()),
-            BodyPart::Head => BodyPartView::Arms("Head".to_string()),
-            BodyPart::Legs => BodyPartView::Arms("Legs".to_string()),
-            BodyPart::Weapon => BodyPartView::Arms("Weapon".to_string()),
+            BodyPart::Chest => BodyPartView::Chest("Chest".to_string()),
+            BodyPart::Head => BodyPartView::Head("Head".to_string()),
+            BodyPart::Legs => BodyPartView::Legs("Legs".to_string()),
+            BodyPart::Weapon => BodyPartView::Weapon("Weapon".to_string()),
         };
         view
     }
@@ -95,7 +95,7 @@ impl View for Item {
     type StructView = ItemView;
     fn get_view(&self) -> ItemView {
         ItemView {
-            id: self.id.clone(),
+            id: self.id.copy(),
             name: self.name.clone(),
             description: self.description.clone(),
             cost: self.cost.clone(),
@@ -118,3 +118,4 @@ impl View for Inventory {
         }
     }
 }
+

@@ -4,6 +4,7 @@ use crate::game::struct_location::Location;
 use crate::game::struct_player::Entity;
 use crate::protocol::struct_commands::Command;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use uuid::Uuid;
 
 impl WorldData {
     // mut_player, location_id
@@ -36,7 +37,8 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let player_name = command.username.clone();
-        let item_id = command.parameters[0].clone();
+        let item_id = Uuid::parse_str(&command.parameters[0])
+        .map_err(|_| ProtocolError::InvalidArguments)?;
         let key_item = self
         .dict_items_id_key
         .get(&item_id)
@@ -45,7 +47,7 @@ impl WorldData {
 
         let (mut_player, mut_location) = {
             let player = self.get_entity(&player_name)?;
-            if !player.get_inventory().check_in(item_id.clone()) {
+            if !player.get_inventory().check_in(item_id.copy()) {
                 return Err(ProtocolError::ItemNotInInventory);
             };
             let item = self.get_item(&item_id)?;
@@ -57,7 +59,7 @@ impl WorldData {
             let data = self.get_mut_cmd_drop(&player_name)?;
             data
         };
-        let _ =mut_player.get_mut_inventory().remove_item(item_id.clone())?;
+        let _ =mut_player.get_mut_inventory().remove_item(item_id.copy())?;
         mut_location.items.push(key_item.clone());
         let location_id = mut_location.id.clone();
         let event_update_room = self.update_room(&location_id)?;
@@ -65,6 +67,6 @@ impl WorldData {
         events.push(event_update_room);
         let event_update_inventory = self.update_inventory(&command.username.clone())?;
         events.push(event_update_inventory);
-        return Ok((CommandValue::DropValue(item_id), Some(events)));
+        return Ok((CommandValue::DropValue(item_id.to_string()), Some(events)));
     }
 }

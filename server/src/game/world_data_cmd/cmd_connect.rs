@@ -1,6 +1,6 @@
 use super::super::struct_player::Entity;
 use super::super::struct_world_data::WorldData;
-use crate::protocol::struct_commands::Command;
+use crate::{game::struct_world_config::generate_uuid, protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 impl WorldData {
@@ -23,16 +23,17 @@ impl WorldData {
         let id = id_tmp.clone();
         let loc = loc_tmp;
         let player_name: String = command.parameters[0].clone();
-        let to_add: Entity = Entity::nouvelle(
+        let player_id = generate_uuid();
+        let to_add: Entity = Entity::create(
             player_name.clone(),
-            player_name,
+            player_id,
             spawn_coord,
             true,
-            100,
             loc.name.clone(),
-            id.clone(),
-            true
+            loc.id.copy(),
+            false
         );
+
         self.add_player(to_add);
         let evt_update_room = self.update_room(id.as_ref())?;
         let mut events = Vec::new();

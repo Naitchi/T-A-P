@@ -84,6 +84,7 @@ pub fn send_command_to_serv(
             .map_err(|e| {
                 format!("Error while sending a command to the server: {e}")
             })?;
+        return Ok(());
     }
-    Ok(())
+    return Err("No writer to send a command on.".to_string());
 }

@@ -1,4 +1,4 @@
-use super::{ProtocolError, Room, ServerEvent};
+use super::{ProtocolError, Room, ServerEvent, StatusResult};
 
 #[derive(Debug)]
 pub enum ServerMessage {
@@ -45,14 +45,36 @@ impl ServerMessage {
                     // TODO faire pareil avec une hashmap pour le status quand il sera bon
                     if let Ok([npc, message]) = serde_json::from_str::<[String; 2]>(text) {
                         format!("{npc}: {message}")
+                    } else if let Ok(quests) =
+                        serde_json::from_str::<Vec<(String, String, String)>>(text)
+                    {
+                        quests_message(&quests)
                     } else {
-                        match serde_json::from_str::<Room>(text) {
-                            Ok(room) => room.to_message(),
-                            Err(_) => text.to_string(),
+                        if let Ok(room) = serde_json::from_str::<Room>(text) {
+                            room.to_message()
+                        } else if let Ok(status) =
+                            serde_json::from_str::<StatusResult>(text)
+                        {
+                            status.to_message()
+                        } else {
+                            text.to_string()
                         }
                     }
                 }
             },
         }
     }
+}
+
+fn quests_message(quests: &[(String, String, String)]) -> String {
+    if quests.is_empty() {
+        return "You have no active quest.".to_string();
+    }
+    let lines: Vec<String> = quests
+        .iter()
+        .map(|(name, description, giver)| {
+            format!("- {name} (from {giver}): {description}")
+        })
+        .collect();
+    format!("Your quests:\n{}", lines.join("\n"))
 }

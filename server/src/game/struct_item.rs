@@ -1,12 +1,14 @@
 use std::{collections::HashMap};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 use super::struct_world_config::generate_uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Item {
     #[serde(default = "generate_uuid")]
-    pub id: String,
+    pub id: Uuid,
     pub name: String,
+    #[serde(default)]
     pub description: String,
     pub cost: i32,
     pub item_type: ItemType
@@ -47,9 +49,19 @@ pub struct CurrencyItem {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct ItemEffect {
+    pub name: String,
+    pub stat: String,
+    pub amount: i32,
+    pub turns: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ConsumableItem {
     pub amont: u32,
-    pub stat_mod: HashMap<String, i32>
+    pub stat_mod: HashMap<String, i32>,
+    #[serde(default)]
+    pub effect: Option<ItemEffect>,
 }
 
 pub fn reverse_stats_mod(

@@ -5,8 +5,8 @@ use uuid::Uuid;
 
 use super::struct_item::Item;
 
-pub fn generate_uuid() -> String {
-    Uuid::new_v4().to_string()
+pub fn generate_uuid() -> Uuid {
+    Uuid::new_v4()
 }
 
 #[derive(Debug, Deserialize)]
@@ -22,8 +22,10 @@ pub struct SpawnConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct LocationConfig {
+    #[serde(skip)]
+    pub key: String,
     #[serde(default = "generate_uuid")]
-    pub id: String,
+    pub id: Uuid,
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,
@@ -37,12 +39,19 @@ pub struct NpcStats {
     pub hp: i32,
 
     #[serde(default)]
+    pub speed: Option<i32>,
+
+    #[serde(default)]
     pub inventory: Vec<(String, u32)>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Npc {
+    #[serde(default = "generate_uuid")]
+    pub id: Uuid,
     pub name: String,
+
+    #[serde(default)]
     pub description: String,
 
     #[serde(default)]
@@ -58,7 +67,7 @@ pub struct Npc {
 #[derive(Debug, Deserialize, Clone)]
 pub struct Quest {
     #[serde(default = "generate_uuid")]
-    pub id: String,
+    pub id: Uuid,
     pub name: String,
     pub giver: Option<String>,
     pub description: String,

@@ -1,5 +1,6 @@
 use serde::{Deserialize};
 use shared::protocol::ProtocolError;
+use uuid::Uuid;
 use std::collections::HashMap;
 use crate::game::{struct_world_config::{LocationConfig, SpawnConfig}, struct_world_data::WorldData};
 
@@ -7,13 +8,15 @@ use super::struct_world_config::generate_uuid;
 
 #[derive(Debug, Deserialize)]
 pub struct Location {
-    pub id: String,
+    pub id: Uuid,
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,
     pub seed: Vec<String>,
-    pub items: Vec<String>, // item_id
-    pub spawns: Vec<Spawn>,
+    pub items: Vec<Uuid>, // item_id
+    pub npcs_id: Vec<Uuid>,
+    pub players_name: Vec<String>,
+
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -32,31 +35,28 @@ impl Spawn {
 }
 
 impl Location {
-    pub fn new(lc: &LocationConfig, items_id: Vec<String>) -> Location {
-        let mut spawns: Vec<Spawn> = Vec::new();
-        for s in lc.spawns.clone() {
-            spawns.push(Spawn::new(s));
-        }
-        let id = generate_uuid().to_string();
+    pub fn new(lc: &LocationConfig, items_id: Vec<Uuid>, npcs_id: Vec<Uuid>) -> Location {
+        let id = generate_uuid();
         Location {
             id:id,
             name:lc.name.clone(),
             description:lc.description.clone(),
             exits:lc.exits.clone(),
             seed:lc.seed.clone(),
-            items:items_id.clone(),
-            spawns:spawns
+            items:items_id.copy(),
+            npcs_id: npcs_id,
+            players_name: Vec::new(),
         }
     }
 
 }
 
 impl WorldData {
-    pub fn get_location(&self, location_id: &str) -> Result<&Location, ProtocolError> {
+    pub fn get_location(&self, location_id: &Uuid) -> Result<&Location, ProtocolError> {
         self.locations_state.get(location_id).ok_or(ProtocolError::LocationNotFound)
     }
 
-    pub fn get_mut_location(&mut self, location_id: &str) -> Result<&mut Location, ProtocolError> {
+    pub fn get_mut_location(&mut self, location_id: &Uuid) -> Result<&mut Location, ProtocolError> {
         self.locations_state.get_mut(location_id).ok_or(ProtocolError::LocationNotFound)
     }
 }

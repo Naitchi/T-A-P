@@ -1,6 +1,9 @@
-use crate::app::App;
+use crate::app::{to_options, App, SelectOption};
 use client::net::{init, send_command_to_serv};
-use shared::protocol::ItemView;
+use shared::entity_state::EntityState;
+use shared::protocol::{ItemTypeView, ItemView};
+
+const INVENTORY_TITLE: &str = "the item you want to use: ";
 
 #[derive(Debug, Clone)]
 pub enum Actions {
@@ -67,38 +70,54 @@ impl App {
             Actions::Take => self.fn_take(vec![]),
             Actions::Who => self.fn_who(),
             Actions::Quest => self.fn_quest(vec![]),
-            Actions::Inventory => self.fn_inventory(vec![]), // TODO faire un menu sinde en deux horizontalement, gauche les trucs sur ton equipement a la fallout et a droite la listes de tes items quand on clique sur un item on a le choix entre le desequiper si il est sur nous ou l'equiper , ou de le DROP
+            Actions::Inventory => self.fn_inventory(vec![]),
             Actions::Group => self.fn_group(vec![]),
             Actions::Status => self.fn_status(),
-            Actions::Attack => self.fn_attack(),
+            Actions::Attack => self.fn_attack(vec![]),
             Actions::Quests => self.fn_quests(),
         }
     }
 
-    pub fn fn_attack(&mut self) {
-        self.log("TODO coder cette merde.");
+    pub fn fn_attack(&mut self, ennemie: Vec<String>) {
+        // TODO voir dans le serveur si ils peuvent se target eux meme
+        // TODO juste faire pour qu'on puisse attaquer un joueur dans le back enfaite IKEK
+        let possible_ennemies: Vec<SelectOption> =
+            if let Some(room) = &self.data.room {
+                npc_options(&room.npcs)
+            } else {
+                vec![]
+            };
+
+        // TODO j'affiche directe la liste d'ennemie faire une verif si y'a deja un fight et si y'en a un lui laisser l'option de join ou d'attacker ?
+        if !ennemie.is_empty() {
+            if let Err(e) = send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("ATTACK {}", ennemie[0]),
+            ) {
+                self.log(&e);
+            }
+            self.reset_select_options();
+        } else if !possible_ennemies.is_empty() {
+            self.select.show = true;
+            self.select.options = possible_ennemies;
+            self.select.callback = Some(App::fn_attack);
+            self.select.title = "the personn you want to attack: ".to_string();
+        } else {
+            self.log("No one to attack.");
+        }
+        // TODO mnt je dois mettre attack en OK et envoye une update a tout les joueurs.
         // TODO faire une mok pour quand il clique sur attaque je suis sense lui montrer tout les gens sur la map mais pour l'instant je stock pas donc useless.
         // TODO afficher un Select si il veut join ou attacker
         // soit un input soit une selection de gens/npc dans la salle.
         // Ensuite on affiche le fight comme sur le draw.io.
     }
 
-    pub fn fn_quests(&mut self) {
-        self.log("TODO coder cette merde.");
-        // TODO est ce que j'affiche tout ou est ce que je balance tout dans mes logs ? je sais meme pas si c'est code encore ou pas
-    }
-
     pub fn fn_group(&mut self, args: Vec<String>) {
-        let options = [
-            "CREATE".to_string(),
-            "INVITE".to_string(),
-            "JOIN".to_string(),
-            "LEAVE".to_string(),
-        ];
+        let options = to_options(&["CREATE", "INVITE", "JOIN", "LEAVE"]);
 
         if args.is_empty() {
             self.select.show = true;
-            self.select.options = options.to_vec();
+            self.select.options = options;
             self.select.callback = Some(App::fn_group);
             self.select.title = "the option you want to use: ".to_string();
         } else if args.len() == 1 {
@@ -114,12 +133,14 @@ impl App {
                 }
                 "INVITE" => {
                     self.input.show = true;
-                    self.input.title = " Enter the user you want to invite: ".to_string();
+                    self.input.title =
+                        " Enter the user you want to invite: ".to_string();
                     self.select.show = false;
                 }
                 "JOIN" => {
                     self.input.show = true;
-                    self.input.title = " Enter the group name you want to join: ".to_string();
+                    self.input.title =
+                        " Enter the group name you want to join: ".to_string();
                     self.select.show = false;
                 }
                 _ => self.log("Error invalid option for GROUP."),
@@ -136,67 +157,134 @@ impl App {
     }
 
     pub fn fn_inventory(&mut self, item: Vec<String>) {
-        // TODO il faudrait que quand je traite les donnees je les mets dans le select.
         if !self.select.show && item.is_empty() {
-            if let Err(e) = send_command_to_serv(&mut self.connection.writer, "INVENTORY") {
-                self.log(&e);
-            }
-            self.select.callback = Some(App::fn_inventory);
-            self.select.show = true;
-            self.select.title = "an equipement piece:".to_string();
-            self.select.options = vec!["Daguer".to_string(), "Shield".to_string()];
-        } else if !item.is_empty() {
-            self.popup.title = item[0].to_string();
-            // TODO faire une condition si c'est equiper ou non, faudrait que je vois la struct des objets etc. (pour l'instant je garde comme ca.)
-            self.popup.options = vec![
-                ("Equip".to_string(), App::fn_equip),
-                ("Drop".to_string(), App::fn_drop),
-            ];
+            self.request_inventory();
+        } else if let Some(item_id) = item.first() {
+            let Some(item) = self.inventory_item(item_id) else {
+                return;
+            };
+            self.popup.title = item.name.clone();
+            self.popup.description =
+                Some(item.description.clone()).filter(|text| !text.is_empty());
+            self.popup.options = match &item.item_type {
+                ItemTypeView::Equipement(equipement) if equipement.equiped => {
+                    vec![("Unequip".to_string(), App::fn_use_item)]
+                }
+                ItemTypeView::Equipement(_) => vec![
+                    ("Equip".to_string(), App::fn_use_item),
+                    ("Drop".to_string(), App::fn_drop),
+                ],
+                ItemTypeView::Consumable(_) => vec![
+                    ("Use".to_string(), App::fn_use_item),
+                    ("Drop".to_string(), App::fn_drop),
+                ],
+                _ => vec![("Drop".to_string(), App::fn_drop)],
+            };
         } else {
             self.reset_select_options();
         }
     }
 
+    pub fn open_inventory(&mut self) {
+        let options = self.inventory_options();
+        if options.is_empty() {
+            self.log("Your inventory is empty.");
+            return;
+        }
+        self.select.show = true;
+        self.select.callback = Some(App::fn_inventory);
+        self.select.title = INVENTORY_TITLE.to_string();
+        self.select.options = options;
+        self.select.selected = 0;
+    }
+
+    pub fn refresh_inventory(&mut self) {
+        if !self.select.show
+            || self.select.title != INVENTORY_TITLE
+            || !self.popup.options.is_empty()
+        {
+            return;
+        }
+        let options = self.inventory_options();
+        if options.is_empty() {
+            self.reset_select_options();
+            self.log("Your inventory is empty.");
+            return;
+        }
+        self.select.selected = self.select.selected.min(options.len() - 1);
+        self.select.options = options;
+    }
+
+    fn request_inventory(&mut self) {
+        if let Err(e) =
+            send_command_to_serv(&mut self.connection.writer, "INVENTORY")
+        {
+            self.log(&e);
+        }
+    }
+
+    fn inventory_options(&self) -> Vec<SelectOption> {
+        match &self.data.inventory {
+            Some(inventory) => inventory
+                .items
+                .iter()
+                .map(|item| SelectOption::new(&item_label(item), &item.id))
+                .collect(),
+            None => vec![],
+        }
+    }
+
+    fn inventory_item(&self, item_id: &str) -> Option<ItemView> {
+        self.data
+            .inventory
+            .as_ref()?
+            .items
+            .iter()
+            .find(|item| item.id == item_id)
+            .cloned()
+    }
+
     pub fn fn_drop(&mut self, items: Vec<String>) {
-        if !items.is_empty() {
-            match send_command_to_serv(&mut self.connection.writer, &format!("DROP {}", items[0])) {
-                Ok(_) => (),
+        if let Some(item_id) = items.first() {
+            match send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("DROP {}", item_id),
+            ) {
+                Ok(_) => self.request_inventory(),
                 Err(e) => self.log(&e),
             }
         }
     }
 
-    pub fn fn_equip(&mut self, items: Vec<String>) {
-        if !items.is_empty() {
-            self.log(&format!("{} has been equiped.", items[0]));
+    pub fn fn_use_item(&mut self, items: Vec<String>) {
+        if let Some(item_id) = items.first() {
+            let command =
+                format!("USE {} {}", item_id, self.connection.username);
+            match send_command_to_serv(&mut self.connection.writer, &command) {
+                Ok(_) => self.request_inventory(),
+                Err(e) => self.log(&e),
+            }
         }
-
-        // TODO pour l'instant elle doit pas exister dans le serveur donc je la commente et je renvoie juste un log
-        // if !items.is_empty(){
-        //     match send_command_to_serv(&mut self.connection.writer, &format!("EQUIP {}", items[0])) {
-        //         Ok(_) => return,
-        //         Err(e) => self.log(&e),
-        //     }
-        // }
     }
 
-    pub fn fn_talk(&mut self, name: Vec<String>) {
-        let pnj: Vec<String> = if let Some(room) = &self.data.room {
-            room.npcs.clone()
+    pub fn fn_talk(&mut self, npc_id: Vec<String>) {
+        let npcs: Vec<SelectOption> = if let Some(room) = &self.data.room {
+            npc_options(&room.npcs)
         } else {
             vec![]
         };
 
-        if !name.is_empty() {
-            if let Err(e) =
-                send_command_to_serv(&mut self.connection.writer, &format!("TALK {}", name[0]))
-            {
+        if !npc_id.is_empty() {
+            if let Err(e) = send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("TALK {}", npc_id[0]),
+            ) {
                 self.log(&e);
             }
             self.reset_select_options();
-        } else if !pnj.is_empty() {
+        } else if !npcs.is_empty() {
             self.select.show = true;
-            self.select.options = pnj;
+            self.select.options = npcs;
             self.select.callback = Some(App::fn_talk);
             self.select.title = "the NPC you want to talk to: ".to_string();
         } else {
@@ -205,11 +293,14 @@ impl App {
     }
 
     pub fn fn_move(&mut self, direction: Vec<String>) {
-        let directions: Vec<String> = if let Some(room) = &self.data.room {
-            room.exits.keys().cloned().collect()
+        let directions: Vec<SelectOption> = if let Some(room) = &self.data.room
+        {
+            room.exits
+                .keys()
+                .map(|direction| SelectOption::new(direction, direction))
+                .collect()
         } else {
-            self.log("Error while fecthing direction");
-            return;
+            vec![]
         };
 
         if !direction.is_empty() {
@@ -224,19 +315,16 @@ impl App {
             self.select.show = true;
             self.select.options = directions.to_vec();
             self.select.callback = Some(App::fn_move);
-            self.select.title = "the direction you want to head to: ".to_string();
+            self.select.title =
+                "the direction you want to head to: ".to_string();
         } else {
             self.log("MOVE: There is no escape. You are trapped.");
         }
     }
 
     pub fn fn_chat(&mut self, args: Vec<String>) {
-        let scopes = [
-            "GLOBAL".to_string(),
-            "ROOM".to_string(),
-            "GROUP".to_string(),
-            "PRIVATE".to_string(), // TODO pas encore code dans le back
-        ];
+        // TODO PRIVATE pas encore code dans le back
+        let scopes = to_options(&["GLOBAL", "ROOM", "GROUP", "PRIVATE"]);
 
         if !args.is_empty() {
             if args.len() > 1 {
@@ -254,34 +342,33 @@ impl App {
             }
         } else {
             self.select.show = true;
-            self.select.options = scopes.to_vec();
+            self.select.options = scopes;
             self.select.callback = Some(App::fn_chat);
             self.select.title = "the scope to chat with: ".to_string();
         }
     }
 
-    pub fn fn_take(&mut self, item: Vec<String>) {
-        let items: Vec<ItemView> = if let Some(room) = &self.data.room {
-            room.items.clone()
+    pub fn fn_take(&mut self, item_id: Vec<String>) {
+        let items: Vec<SelectOption> = if let Some(room) = &self.data.room {
+            room.items
+                .iter()
+                .map(|item| SelectOption::new(&item.name, &item.id))
+                .collect()
         } else {
             vec![]
         };
 
-        if !item.is_empty() {
-            match items.iter().find(|i| i.name == item[0]) {
-                Some(i) => {
-                    if let Err(e) =
-                        send_command_to_serv(&mut self.connection.writer, &format!("TAKE {}", i.id))
-                    {
-                        self.log(&e);
-                    }
-                }
-                None => self.log("Error while getting the item, maybe someone took it!"),
+        if !item_id.is_empty() {
+            if let Err(e) = send_command_to_serv(
+                &mut self.connection.writer,
+                &format!("TAKE {}", item_id[0]),
+            ) {
+                self.log(&e);
             }
             self.reset_select_options();
         } else if !items.is_empty() {
             self.select.show = true;
-            self.select.options = items.iter().map(|item| item.name.to_string()).collect();
+            self.select.options = items;
             self.select.callback = Some(App::fn_take);
             self.select.title = "the item you want to take: ".to_string();
         } else {
@@ -291,39 +378,52 @@ impl App {
 
     pub fn fn_look(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "LOOK") {
-            Ok(_) => (),
+            Ok(_) => return,
             Err(e) => self.log(&e),
         }
     }
 
-    pub fn fn_quest(&mut self, name: Vec<String>) {
-        // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-        // Pour l'instant utilisation de donnees en dur
-        let pnj = ["test".to_string()];
+    pub fn fn_quest(&mut self, npc_id: Vec<String>) {
+        if let Some(room) = &self.data.room {
+            let npc: Vec<SelectOption> = npc_options(&room.npcs);
 
-        if !name.is_empty() {
-            // TODO recupere les donnees du monde (soit qu'on a deja soit on demande au serveur)
-            self.log(&format!("{}: I need you to kill X skeleton", name[0]));
-        } else if !pnj.is_empty() {
-            self.select.show = true;
-            self.select.options = pnj.to_vec();
-            self.select.callback = Some(App::fn_quest);
-            self.select.title = "the PNJ you want to talk to: ".to_string();
-        } else {
-            self.log("No PNJ to talk to.");
+            if !npc_id.is_empty() {
+                match send_command_to_serv(
+                    &mut self.connection.writer,
+                    &format!("QUEST {}", npc_id[0]),
+                ) {
+                    Ok(_) => return,
+                    Err(e) => self.log(&e),
+                }
+            } else if !npc.is_empty() {
+                self.select.show = true;
+                self.select.options = npc.to_vec();
+                self.select.callback = Some(App::fn_quest);
+                self.select.title =
+                    "the NPC you want to talk to: ".to_string();
+            } else {
+                self.log("No NPC to talk to.");
+            }
+        };
+    }
+
+    pub fn fn_quests(&mut self) {
+        match send_command_to_serv(&mut self.connection.writer, "QUESTS") {
+            Ok(_) => return,
+            Err(e) => self.log(&e),
         }
     }
 
     pub fn fn_who(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "WHO") {
-            Ok(_) => (),
+            Ok(_) => return,
             Err(e) => self.log(&e),
         }
     }
 
     pub fn fn_status(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "STATUS") {
-            Ok(_) => (),
+            Ok(_) => return,
             Err(e) => self.log(&e),
         }
     }
@@ -335,13 +435,14 @@ impl App {
                 self.input.title = " Enter your Username: ".to_string()
             } else {
                 // TODO lie ca a un .env pour facilite la modification par un utilisateur
-                match init("192.168.122.1:4242") {
+                match init("0.0.0.0:4242") {
                     Ok((writer, event_box)) => {
                         self.connection.writer = Some(writer);
                         self.connection.event_box = Some(event_box);
                     }
                     Err(message) => self.log(&message),
                 }
+                self.connection.username = username;
                 if let Err(e) = send_command_to_serv(
                     &mut self.connection.writer,
                     &format!("CONNECT {}", self.input.value),
@@ -353,4 +454,22 @@ impl App {
             }
         }
     }
+}
+
+pub fn item_label(item: &ItemView) -> String {
+    match &item.item_type {
+        ItemTypeView::Equipement(equipement) if equipement.equiped => {
+            format!("{} (equipped)", item.name)
+        }
+        ItemTypeView::Consumable(consumable) => {
+            format!("{} (x{})", item.name, consumable.amont)
+        }
+        _ => item.name.clone(),
+    }
+}
+
+fn npc_options(npcs: &[EntityState]) -> Vec<SelectOption> {
+    npcs.iter()
+        .map(|npc| SelectOption::new(&npc.name, &npc.id))
+        .collect()
 }

@@ -2,7 +2,7 @@ world:
   locations:
     start:
       name: "entrance"
-      description: "A pont levis with de la pierre"
+      description: "A stone drawbridge"
       exits:
           north: "room_1"
           east: "room_2"
@@ -33,7 +33,7 @@ world:
 
     room_1:
       name: "test1"
-      description: "une sombre salle toute humide avec zombie"
+      description: "A dark and damp room with a zombie"
       exits:
           south: "start"
       items: ["ale", "underware"]
@@ -67,7 +67,7 @@ world:
 
     room_2:
       name: "test2"
-      description: "zone avec un marchant au sol"
+      description: "An area with a merchant on the ground"
       exits:
           west: "start"
       items: []
@@ -139,7 +139,7 @@ world:
 items:
   gold:
     name: "gold"
-    description: "Even in this weird and lost place, this is the current"
+    description: "Even in this weird and lost place, this is the currency"
     cost: 1
     item_type: !Currency
       id: "test"
@@ -178,8 +178,12 @@ items:
     description: "Some rotten flesh, somehow the only food you can get here"
     cost: 2
     item_type: !Consumable
-      stat_mod:
-        hp: -10
+      stat_mod: {}
+      effect:
+        name: "Poison"
+        stat: "hp"
+        amount: -5
+        turns: 5
       amont: 100
 
   
@@ -255,7 +259,7 @@ npcs:
     enemy: false
 
   rock:
-    name: "cogneur"
+    name: "Basher"
     description: "A big rock with strong arms and two legs."
     stats:
         hp: 300
@@ -264,8 +268,8 @@ npcs:
     enemy: true
 
   orc:
-    name: "benoits"
-    description: "A two headed orc, only dressed with a calsif"
+    name: "Benoit"
+    description: "A two headed orc, only wearing underpants"
     stats:
         hp: 100
         inventory: 
