@@ -1,7 +1,7 @@
 use serde::{Deserialize};
 use shared::protocol::ProtocolError;
 use uuid::Uuid;
-use std::{collections::HashMap, fs::exists};
+use std::collections::HashMap;
 use crate::game::{struct_world_config::{LocationConfig, SpawnConfig}, struct_world_data::WorldData};
 
 use super::struct_world_config::generate_uuid;
@@ -43,7 +43,7 @@ impl Location {
             description:lc.description.clone(),
             exits:exits,
             seed:lc.seed.clone(),
-            items:items_id.copy(),
+            items:items_id.clone(),
             npcs_id: npcs_id,
             players_name: Vec::new(),
         }

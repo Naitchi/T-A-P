@@ -28,23 +28,22 @@ pub struct Entity {
     dialogues: Vec<String>,
     stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     dialogue_following: HashMap<String, usize>,
-    active_quests: HashMap<String, Quest>,
+    active_quests: HashMap<Uuid, Quest>,
     finished_quests: HashMap<String, Quest>,
     group: Option<String>,
     character: Characters,
-    equipement: HashMap<String, Option<String>>, // k: bodypart v: item_id
+    equipement: HashMap<String, Option<Uuid>>, // k: bodypart v: item_id
 }
 
 impl Entity {
     pub fn create(
         name: String,
-        id: Uuid,
         // npc_type: String,
         coord: (f32, f32),
-        playable: bool,
         spawn_name: String,
         spawn_id: Uuid,
         is_npc: bool,
+        hp: i32,
     ) -> Entity {
 
         let mut stats = HashMap::new();
@@ -53,6 +52,7 @@ impl Entity {
         stats.insert("speed".to_string(), 10);
         stats.insert("attack".to_string(), 10);
         stats.insert("defense".to_string(), 10);
+        let asset = Characters::PnjHoodCharacter;
         Entity {
             id: Uuid::new_v4(),
             name,
@@ -60,7 +60,7 @@ impl Entity {
             is_npc,
             inventory: Inventory::new(10),
             location: spawn_name,
-            location_id,
+            location_id: spawn_id,
             coord,
             in_fight: false,
             dialogues: vec![],
@@ -80,9 +80,10 @@ impl Entity {
         spawn_id: Uuid,
         coord: (f32, f32),
         spawn_conf: &SpawnConfig,
-        items_conf: HashMap<String, Item>,
+        items_conf: &HashMap<String, Item>,
         items_data: &mut HashMap<Uuid, Item>,
-    ) -> Entity {
+        npc_type: String,
+    ) -> Result<Entity, ProtocolError> {
         let asset = match npc_type.as_str() {
             "old_man" => Characters::PnjOldMan,
             "merchant" => Characters::PnjHoodCharacter,
@@ -101,36 +102,36 @@ impl Entity {
         };
         let mut inventory = Inventory::new(10);
         let mut items = Vec::new();
-        for (key, count) in npc.stats.inventory {
-            let item:&Item = &items_conf.get(&key)
+        for (key, count) in npc.stats.inventory.clone() {
+            let item:&mut Item = &mut items_conf.get(&key)
             .ok_or(ProtocolError::internal("Error item key not found"))?
-            .copy();
+            .clone();
             if let ItemType::Consumable(consum) = &mut item.item_type {
                 consum.amont = count.clone()
             }
             else if let ItemType::Currency(currency) = &mut item.item_type {
                 currency.amont = count.clone() 
             }
-            else if let ItemType::Equipement(equip) = item.item_type.clone() {
-                for i in count.clone() - 1 {
+            else if let ItemType::Equipement(_) = item.item_type.clone() {
+                for _ in 0..count.clone() - 1 {
                     let tmp_item = item.copy();
                     items.push(tmp_item);
                 }
             }
-            else if let ItemType::Special(spe) = item.item_type.clone() {
-                for i in count.clone() - 1 {
+            else if let ItemType::Special(_) = item.item_type.clone() {
+                for _ in 0..count.clone() - 1 {
                     let tmp_item = item.copy();
                     items.push(tmp_item);
                 }
             }
         }
         for i in items {
-            inventory.items.push(i.id.copy());
+            inventory.items.push(i.id.clone());
             items_data.insert(i.id.clone(), i);
         }
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), npc.stats.hp.clone());
-        Entity {
+        let result = Entity {
             id: generate_uuid(),
             name:npc.name.clone(),
             npc_type: spawn_conf.npc_type.clone(),
@@ -148,7 +149,8 @@ impl Entity {
             group: None,
             character: asset,
             equipement:HashMap::new()
-        }
+        };
+        Ok(result)
     }
 
 
@@ -209,7 +211,7 @@ impl Entity {
     pub fn equipement_remove(
         &mut self,
         part: BodyPart,
-    ) ->  Option<String> {
+    ) ->  Option<Uuid> {
         let part = match part {
             BodyPart::Weapon => "Weapon",
             BodyPart::Head => "Head",
@@ -231,7 +233,7 @@ impl Entity {
 
     pub fn equipement_add(
         &mut self,
-        id: String,
+        id: Uuid,
         equipement: &EquipementItem,
     ) -> Result<(), ProtocolError> {
         let part = match equipement.body_part.clone() {

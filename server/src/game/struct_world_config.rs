@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use shared::protocol::ProtocolError;
-use std::collections::HashMap;
+use std::{clone, collections::HashMap};
 use uuid::Uuid;
 
 use super::struct_item::Item;
@@ -34,7 +34,7 @@ pub struct LocationConfig {
     pub spawns: Vec<SpawnConfig>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct NpcStats {
     pub hp: i32,
 
@@ -45,7 +45,7 @@ pub struct NpcStats {
     pub inventory: Vec<(String, u32)>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Npc {
     #[serde(default = "generate_uuid")]
     pub id: Uuid,

@@ -1,6 +1,9 @@
 use std::{collections::HashMap};
 use serde::{Deserialize, Serialize};
+use shared::protocol::ProtocolError;
 use uuid::Uuid;
+use crate::game::struct_world_data::WorldData;
+
 use super::struct_world_config::generate_uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -96,5 +99,17 @@ impl Item {
             item_type: self.item_type.clone()
         };
         copy
+    }
+}
+
+impl WorldData {
+    pub fn get_item(&self, id: &Uuid) -> Result<&Item, ProtocolError> {
+        self.items_state.get(id)
+        .ok_or(ProtocolError::ItemNotFound)
+    }
+
+    pub fn get_mut_item(&mut self, item_id: &Uuid) -> Result<&mut Item, ProtocolError> {
+        self.items_state.get_mut(item_id)
+        .ok_or(ProtocolError::ItemNotFound)
     }
 }

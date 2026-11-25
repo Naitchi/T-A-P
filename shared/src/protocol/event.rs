@@ -332,15 +332,15 @@ impl ServerEvent {
             ["EVT", "ROOM", "PRESENCE", "ENTER", name] => {
                 Some(ServerEvent::RoomEnter(PlayerMoveRoom {
                     player_name: name.to_string(),
-                    from_room: String::new(),
-                    to_room: String::new(),
+                    from_room: Uuid::nil(),
+                    to_room: Some(Uuid::nil()),
                 }))
             }
             ["EVT", "ROOM", "PRESENCE", "LEAVE", name] => {
                 Some(ServerEvent::RoomLeave(PlayerMoveRoom {
                     player_name: name.to_string(),
-                    from_room: String::new(),
-                    to_room: String::new(),
+                    from_room: Uuid::nil(),
+                    to_room: Some(Uuid::nil()),
                 }))
             }
             ["EVT", scope, "CHAT", from, message] => {
