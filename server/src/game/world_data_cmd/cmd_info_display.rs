@@ -12,7 +12,7 @@ impl WorldData {
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         let player = self.get_entity(&command.username)?;
         let room_id = player.get_location_id();
-        let room = self.get_room(&room_id)?;
+        let room = self.get_location(&room_id)?;
         let room_display = fill_walls(&room.seed);
         let mut players: Vec<EntityState> = Vec::new();
         let mut pnj: Vec<EntityState> = Vec::new();

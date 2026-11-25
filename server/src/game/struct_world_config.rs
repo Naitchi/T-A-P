@@ -90,7 +90,7 @@ pub struct WorldConfig {
 #[derive(Debug, Clone)]
 pub struct Inventory {
     pub size: u32,
-    pub items: Vec<String>, // item_id
+    pub items: Vec<Uuid>, // item_id
 }
 
 impl Inventory {
@@ -101,22 +101,22 @@ impl Inventory {
         }
     }
 
-    pub fn check_in(&self, item_id: String) -> bool {
+    pub fn check_in(&self, item_id: Uuid) -> bool {
         if self.items.contains(&item_id) {
             return true;
         }
         return false;
     }
 
-    pub fn add_item(&mut self, item_id: String) {
+    pub fn add_item(&mut self, item_id: Uuid) {
         self.items.push(item_id);
     }
 
-    pub fn remove_item(&mut self, item_id: String) -> Result<String, ProtocolError> {
+    pub fn remove_item(&mut self, item_id: Uuid) -> Result<Uuid, ProtocolError> {
         let item_idx = self
             .items
             .iter()
-            .position(|i| *i == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
+            .position(|i| *i == item_id) 
             .ok_or(ProtocolError::ItemNotInInventory)?;
         let item_id = self.items.remove(item_idx);
         Ok(item_id)

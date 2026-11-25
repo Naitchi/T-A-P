@@ -39,11 +39,6 @@ impl WorldData {
         let player_name = command.username.clone();
         let item_id = Uuid::parse_str(&command.parameters[0])
         .map_err(|_| ProtocolError::InvalidArguments)?;
-        let key_item = self
-        .dict_items_id_key
-        .get(&item_id)
-        .ok_or(ProtocolError::internal("Error dict id_key, key not found by id"))?
-        .clone();
 
         let (mut_player, mut_location) = {
             let player = self.get_entity(&player_name)?;
@@ -59,8 +54,8 @@ impl WorldData {
             let data = self.get_mut_cmd_drop(&player_name)?;
             data
         };
-        let _ =mut_player.get_mut_inventory().remove_item(item_id.copy())?;
-        mut_location.items.push(key_item.clone());
+        let _ = mut_player.get_mut_inventory().remove_item(item_id.copy())?;
+        mut_location.items.push(item_id.copy());
         let location_id = mut_location.id.clone();
         let event_update_room = self.update_room(&location_id)?;
         let mut events = Vec::new();

@@ -11,7 +11,7 @@ pub struct Location {
     pub id: Uuid,
     pub name: String,
     pub description: String,
-    pub exits: HashMap<String, String>,
+    pub exits: HashMap<String, Uuid>,
     pub seed: Vec<String>,
     pub items: Vec<Uuid>, // item_id
     pub npcs_id: Vec<Uuid>,

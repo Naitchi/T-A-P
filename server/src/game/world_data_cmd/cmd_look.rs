@@ -9,8 +9,6 @@ use uuid::Uuid;
 use std::collections::HashMap;
 
 impl WorldData {
-    // TODO fix cmd look with playerstate, items_state, locations_state
-    // DO NOT USE world_config
     pub fn cmd_look(
         &mut self,
         command: &mut Command,
@@ -23,7 +21,7 @@ impl WorldData {
         }
         let player = self.get_entity(&command.username)?;
         let player_loc_id = player.get_location_id();
-        let loc = self.get_room(&player_loc_id)?;
+        let loc = self.get_location(&player_loc_id)?;
         let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
         let players_name = self.get_players_in(&player_loc_id);
         for name in players_name {
@@ -58,6 +56,7 @@ impl WorldData {
             players_in_fight: players_fight,
             npc_descriptions:npc_descriptions,
         };
+        Ok((CommandValue::LookValue(room), None))
         // let entity_player = self.players_state.get(&command.username).unwrap();
         // if self
         //     .world_config

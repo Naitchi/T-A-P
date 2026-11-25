@@ -29,7 +29,7 @@ impl WorldData {
             }
             ServerEvent::RoomEnter(event) => self.evt_move_to_room(event),
             ServerEvent::RoomLeave(event) => {
-                Ok(self.get_room_players(&event.from_room))
+                Ok(self.get_players_in(&event.from_room))
             }
             ServerEvent::UpdateRoom(event) => {
                 let lst_player = event
@@ -68,12 +68,15 @@ impl WorldData {
         &self,
         event: PlayerMoveRoom,
     ) -> Result<Vec<String>, ProtocolError> {
-        let mut to_lst_player = self.get_room_players(&event.to_room);
-        let idx_player = to_lst_player
-            .iter()
-            .position(|p| *p == event.player_name)
-            .ok_or(ProtocolError::internal("Err player are not in next room"))?;
-        to_lst_player.remove(idx_player);
+        let mut to_lst_player = Vec::new();
+        if let Some(next_room_id) = event.to_room.copy() {
+            to_lst_player = self.get_players_in(&next_room_id);
+            let idx_player = to_lst_player
+                .iter()
+                .position(|p| *p == event.player_name)
+                .ok_or(ProtocolError::internal("Err player are not in next room"))?;
+            to_lst_player.remove(idx_player);
+        }
         Ok(to_lst_player)
     }
 

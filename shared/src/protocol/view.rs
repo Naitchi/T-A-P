@@ -9,7 +9,7 @@ pub struct Room {
     pub id: Uuid,
     pub name: String,
     pub description: String,
-    pub exits: HashMap<String, String>,
+    pub exits: HashMap<String, Uuid>,
     pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
     pub items: Vec<ItemView>,
     pub npcs: Vec<EntityState>,

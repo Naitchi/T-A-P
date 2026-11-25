@@ -330,7 +330,7 @@ impl Entity {
         self.coord
     }
 
-    pub fn add_inventory(&mut self, item_id: String) {
+    pub fn add_inventory(&mut self, item_id: Uuid) {
         self.inventory.add_item(item_id);
     }
 

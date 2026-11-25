@@ -12,8 +12,8 @@ impl WorldData {
         let mut events: Vec<ServerEvent> = Vec::new();
         let evt_leave_room = PlayerMoveRoom {
             player_name: command.username.clone(),
-            from_room: player_entity.get_location(),
-            to_room: "None".to_string(), // C'est moche
+            from_room: player_entity.get_location_id(),
+            to_room: None,
         };
         events.push(ServerEvent::RoomLeave(evt_leave_room));
         if !player_entity.get_group().is_none() {

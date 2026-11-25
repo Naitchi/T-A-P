@@ -39,11 +39,7 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let direction = command.parameters[0].clone();
-        let player = self
-            .players_state
-            .get(&command.username)
-            .ok_or(ProtocolError::internal("Err player unknown\n"))?
-            .clone();
+        let player = self.get_entity(&command.username)?;
         let (mut move_x, mut move_y) = (0.0, 0.0);
         let (x, y) = player.get_coord();
         match direction.as_str() {
@@ -54,27 +50,14 @@ impl WorldData {
             _ => (),
         }
         let room_id = &player.get_location_id();
-        let location = self
-            .world_config
-            .world
-            .locations
-            .get(room_id)
-            .ok_or(ProtocolError::internal("Err location unknown\n"))?;
+        let location = self.get_location(room_id)?;
         let walls = fill_walls(&location.seed);
         let (new_x, new_y) = (move_x + x, move_y + y);
         if can_moove(&player, &walls, &direction) {
-            let player_mut = self
-                .players_state
-                .get_mut(&command.username)
-                .ok_or(ProtocolError::internal("Err player unknown\n"))?;
+            let player_mut = self.get_entity_mut(&command.username)?;
 
             player_mut.set_coord((new_x, new_y));
         }
-
-        let player = self
-            .players_state
-            .get(&command.username)
-            .ok_or(ProtocolError::internal("Err player unknown\n"))?;
 
         let (x, y) = player.get_coord();
         Ok((CommandValue::TryMoveValue((x, y)), None))

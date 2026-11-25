@@ -159,11 +159,6 @@ impl WorldData {
         Ok((locations, npcs_state, items_state))
     }
 
-    pub fn get_room(&self, room_id: &Uuid) -> Result<&Location, ProtocolError> {
-        self.locations_state.get(room_id)
-        .ok_or(ProtocolError::LocationNotFound)
-    }
-
     pub fn get_item(&self, item_id: &Uuid) -> Result<&Item, ProtocolError> {
         self.items_state.get(item_id)
         .ok_or(ProtocolError::ItemNotFound)
