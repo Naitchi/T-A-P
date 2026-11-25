@@ -275,6 +275,9 @@ impl Game {
                     self.zoom,
                 );
                 self.draw_interaction_menu_fight();
+                if is_key_pressed(KeyCode::Escape) {
+                    return QUIT;
+                }
             }
         } else {
             draw_dungeon(

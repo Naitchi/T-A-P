@@ -375,6 +375,19 @@ pub fn handle_inventory(
     for (index, (cat, label)) in categories.iter().enumerate() {
         let button_x = panel_x + margin + index as f32 * (button_width + button_spacing);
         let selected_color = if *category == *cat { GRAY } else { DARKGRAY };
+        let ellipsis_width = 30.0 * zoom;
+        let is_last = index == categories.len() - 1;
+        let reserved = if is_last { 0.0 } else { ellipsis_width };
+        if button_x + button_width + reserved > panel_x + panel_width - margin {
+            draw_text(
+                "[...]",
+                button_x,
+                button_y + button_height * 0.7,
+                (FONT_SIZE + 10.0) * zoom,
+                BLACK,
+            );
+            break;
+        }
         if draw_button(
             button_x,
             button_y,
