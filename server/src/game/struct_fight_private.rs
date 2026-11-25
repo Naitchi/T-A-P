@@ -8,7 +8,7 @@ use crate::game::struct_world_data::WorldData;
 pub struct FightPrivate {
     id: Uuid,
     room: String, // room dans laquel se passe le fight
-    room_id: String,
+    room_id: Uuid,
     turn_nb: u32,
     turn_order: Vec<String>,
     player_turn: usize,
@@ -32,7 +32,7 @@ pub struct FightPrivate {
 */
 
 impl FightPrivate {
-    pub fn new_fight(room: String, room_id: String) -> FightPrivate {
+    pub fn new_fight(room: String, room_id: Uuid) -> FightPrivate {
         FightPrivate {
             id: Uuid::new_v4(),
             room,
@@ -89,7 +89,7 @@ impl FightPrivate {
         self.room.clone()
     }
 
-    pub fn room_id(&self) -> String{
+    pub fn room_id(&self) -> Uuid{
         self.room_id.clone()
     }
 

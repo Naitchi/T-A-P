@@ -49,7 +49,7 @@ impl WorldData {
         let players_in_fight = self.get_players_fight(&room_name)?;
         let npc_descriptions = self.npc_descriptions(&pnj_states);
         let room = Room {
-            id: room_id.to_string(),
+            id: room_id.clone(),
             name: location.name.clone(),
             description: location.description.clone(),
             exits: location.exits.clone(),

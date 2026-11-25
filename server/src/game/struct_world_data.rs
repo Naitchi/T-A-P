@@ -150,7 +150,13 @@ impl WorldData {
                 &mut items_state,
                 &mut npcs_state,
             )?;
-            let loc = Location::new(&lc, items_id, npcs_id);
+            let exits: HashMap<String, Uuid> = HashMap::new();
+            for (direction, key_exit) in lc.exits.clone() {
+                let lc_exit = w_config.world.locations.get(&key_exit)
+                .ok_or(ProtocolError::internal("Error location config not found with key"))?;
+                exits.insert(direction.clone(), lc_exit.id.clone());
+            }
+            let loc = Location::new(&lc, items_id, npcs_id, exits);
             for n in npcs {
                 npcs_state.insert(n.get_id(), n);
             }
@@ -324,11 +330,12 @@ impl WorldData {
     }
 
 
-    pub fn fight_id_of(&self, name: &str) -> Option<Uuid> {
+    pub fn fight_id_of(&self, name: &str) -> Result<Uuid, ProtocolError> {
         self.fights_state
             .values()
             .find(|fight| fight.team_of(&name.to_string()).is_some())
             .map(|fight| fight.id())
+            .ok_or(ProtocolError::TargetNotInFight)
     }
 
     pub fn get_player_in_fight(
