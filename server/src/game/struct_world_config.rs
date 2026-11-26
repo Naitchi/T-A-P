@@ -20,6 +20,13 @@ pub struct SpawnConfig {
     pub count: usize,
 }
 
+#[derive(Debug, Deserialize, Clone)]
+pub struct ItemPos {
+    pub id: String,
+    pub x: f32,
+    pub y: f32,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct LocationConfig {
     #[serde(skip)]
@@ -28,7 +35,7 @@ pub struct LocationConfig {
     pub description: String,
     pub exits: HashMap<String, String>,
     pub seed: Vec<String>,
-    pub items: Vec<String>, // item_id
+    pub items: Vec<ItemPos>,
     pub spawns: Vec<SpawnConfig>,
 }
 

@@ -100,6 +100,7 @@ impl View for Item {
             description: self.description.clone(),
             cost: self.cost.clone(),
             item_type: self.item_type.get_view(),
+            pos: self.pos.clone(),
         }
     }
 }

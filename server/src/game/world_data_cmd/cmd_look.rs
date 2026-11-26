@@ -56,8 +56,10 @@ impl WorldData {
                 .clone();
             let mut lst_npcs: Vec<EntityState> = Vec::new();
             for npc_id in npcs_id {
-                let npc_entity = self.pnj_state.get(&npc_id)
-                .ok_or(ProtocolError::internal("Error npc not found"))?;
+                let npc_entity = self
+                    .pnj_state
+                    .get(&npc_id)
+                    .ok_or(ProtocolError::internal("Error npc not found"))?;
                 lst_npcs.push(npc_entity.get_state());
             }
             let exits: HashMap<String, String> = location
@@ -78,16 +80,22 @@ impl WorldData {
             let mut items_view = Vec::new();
             for i in location.items.clone() {
                 let item_id = self
-                .world_config
-                .items.get(&i)
-                .ok_or(ProtocolError::internal(
-                    &format!("Error item not found by key {}\n", i),
-                ))?
-                .id.clone();
-                let item =
-                    self.items.get(&item_id).ok_or(ProtocolError::internal(
-                        &format!("Err item not found by id {}\n", item_id),
-                    ))?;
+                    .world_config
+                    .items
+                    .get(&i.id)
+                    .ok_or(ProtocolError::internal(&format!(
+                        "Error item not found by key {}\n",
+                        i.id
+                    )))?
+                    .id
+                    .clone();
+                let item = self
+                    .items
+                    .get(&item_id)
+                    .ok_or(ProtocolError::internal(&format!(
+                        "Err item not found by id {}\n",
+                        item_id
+                    )))?;
                 items_view.push(item.get_view());
             }
             let walls = fill_walls(&location.seed);

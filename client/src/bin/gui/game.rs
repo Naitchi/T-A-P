@@ -75,9 +75,10 @@ pub struct EntitiesGui {
 
 pub struct WorldGUI {
     pub map_objects: Vec<Vec<Vec<Tile>>>,
-    texture_tile: Texture2D,
-    tile_width: f32,
-    tile_height: f32,
+    pub texture_items: Texture2D,
+    pub texture_tile: Texture2D,
+    pub tile_width: f32,
+    pub tile_height: f32,
     pub items: Vec<ItemView>,
 }
 
@@ -165,6 +166,8 @@ impl Game {
         writer: TcpStream,
         event_box: Option<Receiver<String>>,
     ) -> Game {
+        let texture_items: Texture2D = load_texture("data/assets/items_assets.png").await.unwrap();
+        texture_items.set_filter(FilterMode::Nearest);
         let texture_tile: Texture2D = load_texture("data/assets/tiles_assets.png").await.unwrap();
         texture_tile.set_filter(FilterMode::Nearest);
         let pnj_texture = load_texture("data/assets/pnj_assets.png").await.unwrap();
@@ -206,6 +209,7 @@ impl Game {
         let s_world = WorldGUI {
             map_objects,
             texture_tile,
+            texture_items,
             tile_width,
             tile_height,
             items: vec![],
@@ -301,15 +305,7 @@ impl Game {
                 }
             }
         } else {
-            draw_dungeon(
-                &self.s_world.map_objects,
-                &self.s_world.texture_tile,
-                self.s_world.tile_width,
-                self.s_world.tile_height,
-                &mut self.s_entities.entities,
-                &mut self.s_entities.player,
-                self.zoom,
-            );
+            self.draw_dungeon();
             let map_width = self
                 .s_world
                 .map_objects

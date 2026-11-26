@@ -1,6 +1,6 @@
-use std::{collections::HashMap};
-use serde::{Deserialize, Serialize};
 use super::struct_world_config::generate_uuid;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Item {
@@ -10,7 +10,9 @@ pub struct Item {
     #[serde(default)]
     pub description: String,
     pub cost: i32,
-    pub item_type: ItemType
+    pub item_type: ItemType,
+    #[serde(default)]
+    pub pos: (f32, f32),
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -18,7 +20,7 @@ pub enum ItemType {
     Equipement(EquipementItem),
     Consumable(ConsumableItem),
     Currency(CurrencyItem),
-    Special(QuestItem)
+    Special(QuestItem),
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -63,9 +65,7 @@ pub struct ConsumableItem {
     pub effect: Option<ItemEffect>,
 }
 
-pub fn reverse_stats_mod(
-    stat_mod: &HashMap<String, i32>
-) -> HashMap<String, i32> {
+pub fn reverse_stats_mod(stat_mod: &HashMap<String, i32>) -> HashMap<String, i32> {
     let mut reversed: HashMap<String, i32> = HashMap::new();
     for (k, v) in stat_mod.iter() {
         reversed.insert(k.clone(), -1 * v.clone());
@@ -75,13 +75,13 @@ pub fn reverse_stats_mod(
 
 impl EquipementItem {
     pub fn get_mod_stats(&self) -> HashMap<String, i32> {
-            self.stat_mod.clone()
+        self.stat_mod.clone()
     }
 }
 
-impl ConsumableItem{
+impl ConsumableItem {
     pub fn get_mod_stats(&self) -> HashMap<String, i32> {
-            self.stat_mod.clone()
+        self.stat_mod.clone()
     }
 }
 
@@ -92,7 +92,8 @@ impl Item {
             name: self.name.clone(),
             description: self.description.clone(),
             cost: self.cost.clone(),
-            item_type: self.item_type.clone()
+            item_type: self.item_type.clone(),
+            pos: self.pos.clone(),
         };
         copy
     }

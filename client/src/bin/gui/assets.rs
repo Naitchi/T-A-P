@@ -20,6 +20,18 @@ pub fn stuff_coord(stuff_name: &str) -> (f32, f32) {
     }
 }
 
+pub fn items_coord(stuff_name: &str) -> (f32, f32, f32) {
+    match stuff_name {
+        "gold" => (0.0, 0.0, 0.0),
+        "Frothy Ale" => (1.0, 0.0, 0.0),
+        "Stone of creation" => (2.0, 0.0, 0.0),
+        "Rotten Flesh" => (3.0, 0.0, 0.0),
+        "underware" => (3.0, 3.0, 0.0),
+
+        _ => (0.0, 1.0, 0.0),
+    }
+}
+
 pub fn character_coord(character: &Characters) -> (f32, f32) {
     match character {
         Characters::CharPriest => (0.0, 1.0),

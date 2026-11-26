@@ -2,8 +2,7 @@ use crate::assets::*;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
-use shared::protocol::ItemTypeView::{self, Consumable};
-use shared::protocol::{ItemView, QuestsView};
+use shared::protocol::QuestsView;
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
 use std::time::Instant;
@@ -42,99 +41,6 @@ pub fn draw_asset(
             ..Default::default()
         },
     );
-}
-
-pub fn draw_dungeon(
-    layer: &Vec<Vec<Vec<Tile>>>,
-    texture: &Texture2D,
-    tw: f32,
-    th: f32,
-    entities: &mut Vec<GraphicEntity>,
-    player: &mut GraphicEntity,
-    zoom: f32,
-) {
-    let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
-    let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
-    let mut all_entities: Vec<&GraphicEntity> = Vec::new();
-    for entity in entities.iter() {
-        all_entities.push(entity);
-    }
-    all_entities.push(player);
-    all_entities.sort_by(|a, b| a.pos.1.total_cmp(&b.pos.1));
-
-    for (row, line) in layer.iter().enumerate() {
-        for (col, cell) in line.iter().enumerate() {
-            for tile in cell {
-                if *tile == Tile::Empty {
-                    continue;
-                }
-                let (rotation, flipx, flipy) = rotate_tile(tile);
-                let (x, y, order) = tile_coord(tile);
-                match order {
-                    0.0 => {
-                        draw_asset(
-                            tw,
-                            th,
-                            texture,
-                            (row as f32, col as f32),
-                            (x, y),
-                            (flipx, flipy),
-                            rotation,
-                            zoom,
-                        );
-                    }
-                    1.0 => {
-                        not_printed.push((row, col, x, y, rotation, (flipx, flipy)));
-                    }
-
-                    2.0 => {
-                        always_last.push((row, col, x, y, rotation, (flipx, flipy)));
-                    }
-                    _ => {}
-                }
-            }
-        }
-    }
-    for row in 0..layer.len() {
-        for joueur in all_entities.iter() {
-            let (px, py) = joueur.pos;
-            if py.round() as usize == row {
-                let text = joueur.name.clone();
-                let text_width = measure_text(&text, None, (FONT_SIZE * zoom) as u16, 1.0).width;
-                let text_x = px * tw * zoom + (tw * zoom - text_width) / 2.0;
-                let text_y = py * th * zoom - 5.0;
-
-                draw_text(&text, text_x, text_y, FONT_SIZE * zoom, WHITE);
-                joueur.draw_entity(tw, th, (py, px), zoom);
-            }
-        }
-        for (tile_row, col, x, y, rotation, flip) in not_printed.iter() {
-            if *tile_row == row {
-                draw_asset(
-                    tw,
-                    th,
-                    texture,
-                    (*tile_row as f32, *col as f32),
-                    (*x, *y),
-                    *flip,
-                    *rotation,
-                    zoom,
-                );
-            }
-        }
-    }
-    for (row, col, x, y, rotation, flip) in always_last.iter() {
-        draw_asset(
-            tw,
-            th,
-            texture,
-            (*row as f32, *col as f32),
-            (*x, *y),
-            *flip,
-            *rotation,
-            zoom,
-        );
-    }
 }
 
 pub fn draw_button(

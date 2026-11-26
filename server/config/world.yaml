@@ -7,7 +7,14 @@ world:
           north: "room_1"
           east: "room_2"
           south: "room_3"
-      items: ["ale", "gold", "Stone_of_creation"]
+      items:
+        - id: "ale"
+          x: 1.0
+          y: 1.0
+        
+        - id: "rotten_flesh"
+          x: 5.0
+          y: 1.0
       seed:
         ["W     N1    N1,T       F1   N1,T N2       N2   E        .    .    .    W    N1   N1   N1     N1      N1   E",  
         "W     F7    F8         F7  F3   F6       F4   E        .    .    .    W    F1   F5   F4     F8      F6   E",  
@@ -21,7 +28,7 @@ world:
         "W     N1    N1         F6  N1   N2       N2   E        .    .    .    W    F2   F5   F3     F8      F1   F7   F4   F2   E",
         "W     F3    F1         F4  F7   F5       F2   E        .    .    .    W    F6   F2   F7     F4      F3   F8   F1   F5   E",
         "W     F8    F4         F2  F1   F6       F7   E        .    .    .    W    F3   F8   F5,Sk  F2      F6   F4   F7   F1   E",
-        "W     F5    F7         F1  F3   F2,Pot   F8   N1       N1   N1   N1   N1   F4   F6   F1     F3      F7   F2   F8   F5   E",
+        "W     F5    F7         F1  F3   F2   F8   N1       N1   N1   N1   N1   F4   F6   F1     F3      F7   F2   F8   F5   E",
         "W     F2    F3         F6  F8   F1       F4   F7       F5   F2   F8   F3   F1   F6   F4     F2      F7   F5   F3   F8   E",
         "W     F1    F5         F3  F7   F4       F2   S5       S    S    S    S4   F6   F8   F3     F1      F5   F2   F4   F7   .",
         "W     F7    F4,Chest   F6  F2   F8       F3   E        .    .    .    W    F1   F5   F4     F7      F3   F8   F2   F6   E",
@@ -37,7 +44,7 @@ world:
       description: "A dark and damp room with a zombie"
       exits:
           south: "start"
-      items: ["ale", "underware"]
+      items: []
       seed:
         ["W  N1 N1 N1,T N2 N1       N1     N2 N1 N1 N2 N1 N1,T N1 N2 N1       N1 E",
          "W  F2 F6 F1   F5 F7       F3     E  W  F4 F8 F2 F6   F1 F5 F3       F7 E",

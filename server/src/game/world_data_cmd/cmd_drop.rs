@@ -1,6 +1,9 @@
 use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
-use crate::{game::struct_item::ItemType, protocol::struct_commands::Command};
+use crate::{
+    game::{struct_item::ItemType, struct_world_config::ItemPos},
+    protocol::struct_commands::Command,
+};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 impl WorldData {
@@ -12,7 +15,7 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let item_id = command.parameters[0].clone();
-        let (item, location_id) = {
+        let (item, location_id, (player_x, player_y)) = {
             let player = self.get_entity_mut(&command.username.clone())?;
             if !player.get_inventory().check_in(item_id.clone()) {
                 return Err(ProtocolError::ItemNotInInventory);
@@ -25,7 +28,7 @@ impl WorldData {
             }
             let item_removed = player.get_mut_inventory().remove_item(item_id.clone())?;
 
-            (item_removed, player.get_location_id())
+            (item_removed, player.get_location_id(), player.get_coord())
         };
         let key_item = {
             let key = self
@@ -45,7 +48,12 @@ impl WorldData {
             .get_mut(&location_id)
             .unwrap();
 
-        room.items.push(key_item.clone());
+        let item_dropped = ItemPos {
+            id: key_item,
+            x: player_x,
+            y: player_y,
+        };
+        room.items.push(item_dropped);
         let room_id = self
             .map_location_name_id
             .get(&room.name)
