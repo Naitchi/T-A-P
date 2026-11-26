@@ -40,7 +40,10 @@ pub struct FightResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum FightLogAction {
-    Hit { target: String, damage: i32 },
+    Hit {
+        target: String,
+        damage: i32,
+    },
     Effect {
         target: String,
         effect: String,
@@ -48,8 +51,13 @@ pub enum FightLogAction {
         amount: i32,
         turns: u32,
     },
-    EffectTick { effect: String, amount: i32 },
-    EffectEnded { effect: String },
+    EffectTick {
+        effect: String,
+        amount: i32,
+    },
+    EffectEnded {
+        effect: String,
+    },
     UseItem {
         item: String,
         target: String,
@@ -83,7 +91,10 @@ impl FightLog {
     pub fn to_message(&self) -> String {
         match &self.action {
             FightLogAction::Hit { target, damage } => {
-                format!("{} hits {} for {} damage.", self.actor, target, damage)
+                format!(
+                    "{} hits {} for {} damage.",
+                    self.actor, target, damage
+                )
             }
             FightLogAction::Effect {
                 target,
@@ -106,10 +117,16 @@ impl FightLog {
                 self.actor, effect, target, stat, amount, turns
             ),
             FightLogAction::EffectTick { effect, amount } if *amount < 0 => {
-                format!("{} takes {} damage from {}.", self.actor, -amount, effect)
+                format!(
+                    "{} takes {} damage from {}.",
+                    self.actor, -amount, effect
+                )
             }
             FightLogAction::EffectTick { effect, amount } => {
-                format!("{} recovers {} HP from {}.", self.actor, amount, effect)
+                format!(
+                    "{} recovers {} HP from {}.",
+                    self.actor, amount, effect
+                )
             }
             FightLogAction::EffectEnded { effect } => {
                 format!("{} is no longer affected by {}.", self.actor, effect)
@@ -119,7 +136,12 @@ impl FightLog {
                 target,
                 changes,
             } if *target == self.actor => {
-                format!("{} uses {}{}.", self.actor, item, changes_text(changes))
+                format!(
+                    "{} uses {}{}.",
+                    self.actor,
+                    item,
+                    changes_text(changes)
+                )
             }
             FightLogAction::UseItem {
                 item,
@@ -133,7 +155,12 @@ impl FightLog {
                 changes_text(changes)
             ),
             FightLogAction::Equip { item, changes } => {
-                format!("{} equips {}{}.", self.actor, item, changes_text(changes))
+                format!(
+                    "{} equips {}{}.",
+                    self.actor,
+                    item,
+                    changes_text(changes)
+                )
             }
             FightLogAction::Unequip { item, changes } => format!(
                 "{} unequips {}{}.",
@@ -318,13 +345,19 @@ impl ServerEvent {
             ));
         }
         if let Some(rest) = line.strip_prefix("EVT PLAYER RESPAWN ") {
-            return Some(ServerEvent::Respawn(serde_json::from_str(rest).ok()?));
+            return Some(ServerEvent::Respawn(
+                serde_json::from_str(rest).ok()?,
+            ));
         }
         if let Some(rest) = line.strip_prefix("EVT ITEM USED ") {
-            return Some(ServerEvent::ItemUsed(serde_json::from_str(rest).ok()?));
+            return Some(ServerEvent::ItemUsed(
+                serde_json::from_str(rest).ok()?,
+            ));
         }
         if let Some(rest) = line.strip_prefix("EVT FIGHT LOG ") {
-            return Some(ServerEvent::FightLog(serde_json::from_str(rest).ok()?));
+            return Some(ServerEvent::FightLog(
+                serde_json::from_str(rest).ok()?,
+            ));
         }
         let words: Vec<&str> = line.splitn(5, ' ').collect();
         match words.as_slice() {
@@ -447,20 +480,18 @@ impl ServerEvent {
                 "EVT FIGHT REWARD {}",
                 serde_json::to_string(event)?
             )),
-            ServerEvent::FightLog(event) => Ok(format!(
-                "EVT FIGHT LOG {}",
-                serde_json::to_string(event)?
-            )),
-            ServerEvent::ItemUsed(event) => Ok(format!(
-                "EVT ITEM USED {}",
-                serde_json::to_string(event)?
-            )),
+            ServerEvent::FightLog(event) => {
+                Ok(format!("EVT FIGHT LOG {}", serde_json::to_string(event)?))
+            }
+            ServerEvent::ItemUsed(event) => {
+                Ok(format!("EVT ITEM USED {}", serde_json::to_string(event)?))
+            }
             ServerEvent::Respawn(event) => Ok(format!(
                 "EVT PLAYER RESPAWN {}",
                 serde_json::to_string(event)?
             )), // ServerEvent::Disconnected(event) => {
-              //     let players_name = self.
-              // }
+                //     let players_name = self.
+                // }
         }
     }
 }

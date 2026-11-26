@@ -57,7 +57,11 @@ impl WorldData {
             ItemType::Consumable(consumable) => consumable.effect.clone(),
             _ => None,
         };
-        let changed = if is_equipement { player_name } else { target_id };
+        let changed = if is_equipement {
+            player_name
+        } else {
+            target_id
+        };
         let before = self
             .get_entity(changed)
             .map(|entity| entity.get_stats())
@@ -113,7 +117,8 @@ impl WorldData {
             .ok_or(ProtocolError::ItemNotFound)?
             .clone();
         let player_name = command.username.clone();
-        let (player, target) = self.get_two_entities_mut(&player_name, &target_id)?;
+        let (player, target) =
+            self.get_two_entities_mut(&player_name, &target_id)?;
 
         let result = match item.item_type.clone() {
             ItemType::Equipement(_) => {
@@ -155,11 +160,13 @@ impl WorldData {
                 None => player.apply_mod_stats(&mod_stat)?,
             }
         }
-        let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
+        let mut_item =
+            player.get_mut_inventory().get_mut_item(item_id.clone())?;
         if let ItemType::Consumable(consum) = &mut mut_item.item_type {
             consum.amont -= 1;
             if consum.amont == 0 {
-                let _ = player.get_mut_inventory().remove_item(item_id.clone());
+                let _ =
+                    player.get_mut_inventory().remove_item(item_id.clone());
             }
         }
         let player_state = player.get_state();
@@ -189,7 +196,8 @@ impl WorldData {
                 let _ = player.equipement_add(item_id.clone(), &equipement);
             }
         }
-        let mut_item = player.get_mut_inventory().get_mut_item(item_id.clone())?;
+        let mut_item =
+            player.get_mut_inventory().get_mut_item(item_id.clone())?;
         if let ItemType::Equipement(equipement) = &mut mut_item.item_type {
             equipement.equiped = !equipement.equiped
         }
