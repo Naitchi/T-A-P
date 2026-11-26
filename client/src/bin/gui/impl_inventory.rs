@@ -1,3 +1,6 @@
+use crate::color_def::{
+    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
+};
 use crate::drawing_utils::draw_button;
 use crate::game::{InventoryCategory, InventoryGUI};
 use crate::graphical_entity::GraphicEntity;
@@ -58,7 +61,7 @@ impl InventoryGUI {
             text_x,
             name_y,
             (FONT_SIZE + 5.0) * zoom,
-            BLACK,
+            TEXT_COLOR,
             max_x - buttons_total - gap,
         );
         let buttons_x = text_x + text_width + gap;
@@ -71,9 +74,9 @@ impl InventoryGUI {
             button_height,
             "Use",
             zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
+            BUTTON_HOVER,
+            BUTTON_COLOR,
+            TEXT_COLOR,
         ) {
             commands.push(format!("USE {} {}", item.id, player.id));
         }
@@ -84,9 +87,9 @@ impl InventoryGUI {
             button_height,
             "Drop",
             zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
+            BUTTON_HOVER,
+            BUTTON_COLOR,
+            TEXT_COLOR,
         ) {
             commands.push(format!("DROP {}", item.id));
         }
@@ -96,7 +99,7 @@ impl InventoryGUI {
             panel_x + margin + 10.0 * zoom,
             name_y + line_height,
             FONT_SIZE * zoom,
-            DARKGRAY,
+            TEXT_DIM,
             max_x,
         );
         draw_text_fit(
@@ -104,7 +107,7 @@ impl InventoryGUI {
             panel_x + margin + 10.0 * zoom,
             name_y + line_height * 2.0,
             FONT_SIZE * zoom,
-            BLACK,
+            TEXT_DIM,
             max_x,
         );
         commands
@@ -134,7 +137,7 @@ impl InventoryGUI {
             text_x,
             name_y,
             (FONT_SIZE + 5.0) * zoom,
-            BLACK,
+            TEXT_COLOR,
             max_x - button_width - gap,
         );
         let buttons_x = text_x + text_width + gap;
@@ -147,9 +150,9 @@ impl InventoryGUI {
             button_height,
             "Drop",
             zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
+            BUTTON_HOVER,
+            BUTTON_COLOR,
+            TEXT_COLOR,
         ) {
             commands.push(format!("DROP {}", item.id));
         }
@@ -159,7 +162,7 @@ impl InventoryGUI {
             panel_x + margin + 10.0 * zoom,
             name_y + line_height,
             FONT_SIZE * zoom,
-            DARKGRAY,
+            TEXT_DIM,
             max_x,
         );
         commands
@@ -196,7 +199,7 @@ impl InventoryGUI {
             text_x,
             name_y,
             (FONT_SIZE + 5.0) * zoom,
-            BLACK,
+            TEXT_COLOR,
             max_x - buttons_total - gap,
         );
         let buttons_x = text_x + text_width + gap;
@@ -212,9 +215,9 @@ impl InventoryGUI {
             button_height,
             "Drop",
             zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
+            BUTTON_HOVER,
+            BUTTON_COLOR,
+            TEXT_COLOR,
         ) {
             commands.push(format!("DROP {}", item.id));
         }
@@ -225,9 +228,9 @@ impl InventoryGUI {
             button_height,
             text,
             zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
+            BUTTON_HOVER,
+            BUTTON_COLOR,
+            TEXT_COLOR,
         ) {
             commands.push(format!("USE {} {}", item.id, player.id));
         }
@@ -237,7 +240,7 @@ impl InventoryGUI {
             panel_x + margin + 10.0 * zoom,
             name_y + line_height,
             FONT_SIZE * zoom,
-            DARKGRAY,
+            TEXT_DIM,
             max_x,
         );
         draw_text_fit(
@@ -245,7 +248,7 @@ impl InventoryGUI {
             panel_x + margin + 10.0 * zoom,
             name_y + line_height * 2.0,
             FONT_SIZE * zoom,
-            BLACK,
+            TEXT_DIM,
             max_x,
         );
         commands
@@ -270,7 +273,7 @@ impl InventoryGUI {
             panel_x + margin,
             name_y,
             (FONT_SIZE + 5.0) * zoom,
-            BLACK,
+            TEXT_COLOR,
             max_x,
         );
         draw_text_fit(
@@ -278,7 +281,7 @@ impl InventoryGUI {
             panel_x + margin + 10.0 * zoom,
             name_y + line_height,
             FONT_SIZE * zoom,
-            DARKGRAY,
+            TEXT_DIM,
             max_x,
         );
         draw_text_fit(
@@ -286,7 +289,7 @@ impl InventoryGUI {
             panel_x + margin + 10.0 * zoom,
             name_y + line_height * 2.0,
             FONT_SIZE * zoom,
-            BLACK,
+            TEXT_DIM,
             max_x,
         );
         commands
@@ -385,10 +388,9 @@ impl InventoryGUI {
         let max_width = screen_width();
         let panel_x = 5.0;
         let panel_y = 5.0;
-        let panel_width = max_width / 2.0;
+        let panel_width = max_width;
         let panel_height = max_height - 10.0;
-        let background = Color::new(233.0 / 255.0, 219.0 / 255.0, 194.0 / 255.0, 0.9);
-        draw_rectangle(panel_x, panel_y, panel_width, panel_height, background);
+        draw_rectangle(panel_x, panel_y, panel_width, panel_height, RECT_BACKGROUND);
         let margin = 2.0 * zoom;
         let line_height = 10.0 * zoom;
         let header_y = panel_y + margin + line_height;
@@ -397,7 +399,7 @@ impl InventoryGUI {
             panel_x + margin,
             header_y,
             (FONT_SIZE + 10.0) * zoom,
-            BLACK,
+            TEXT_COLOR,
         );
         let categories = [
             (InventoryCategory::All, "All"),
@@ -413,9 +415,9 @@ impl InventoryGUI {
         for (index, (cat, label)) in categories.iter().enumerate() {
             let button_x = panel_x + margin + index as f32 * (button_width + button_spacing);
             let selected_color = if self.category == *cat {
-                GRAY
+                BUTTON_HOVER
             } else {
-                DARKGRAY
+                BUTTON_COLOR
             };
             let ellipsis_width = 30.0 * zoom;
             let is_last = index == categories.len() - 1;
@@ -426,7 +428,7 @@ impl InventoryGUI {
                     button_x,
                     button_y + button_height * 0.7,
                     (FONT_SIZE + 10.0) * zoom,
-                    BLACK,
+                    TEXT_DIM,
                 );
                 break;
             }
@@ -437,9 +439,9 @@ impl InventoryGUI {
                 button_height,
                 label,
                 zoom,
-                GRAY,
+                BUTTON_HOVER,
                 selected_color,
-                WHITE,
+                TEXT_COLOR,
             ) {
                 if self.category != *cat {
                     self.category = *cat;

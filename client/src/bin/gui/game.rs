@@ -1,4 +1,5 @@
 use crate::assets::*;
+use crate::color_def::{BACKGROUND_COLOR, TEXT_COLOR};
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
 use client::net::ServerListener;
@@ -11,7 +12,6 @@ use shared::tiles_enum::Tile;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
-
 pub struct FightGUI {
     pub fight_scene: Option<Fight>,
     pub target: Option<String>,
@@ -338,8 +338,6 @@ impl Game {
     }
 
     pub async fn run_game(&mut self) -> u8 {
-        let base_width = 1280.0;
-        let base_height = 720.0;
         let mut nb_dots: u32 = 0;
         let mut tick = 0;
         self.send_command("INFO_DISPLAY");
@@ -353,7 +351,7 @@ impl Game {
             // let map_width = cols * self.s_world.tile_width * self.zoom;
             // let map_height = rows * self.s_world.tile_height * self.zoom;
             let mut running = CONTINUE;
-            clear_background(BLACK);
+            clear_background(BACKGROUND_COLOR);
             if self.handle_all_server_lines().is_err() {
                 running = QUIT;
             }
@@ -372,7 +370,7 @@ impl Game {
                     screen_width() / 2.0 - reference_size.width / 2.0,
                     screen_height() / 2.0 + text_size.height / 2.0,
                     font_size,
-                    WHITE,
+                    TEXT_COLOR,
                 );
                 if is_key_down(KeyCode::Escape) {
                     return QUIT;

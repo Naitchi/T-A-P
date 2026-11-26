@@ -1,4 +1,7 @@
 use crate::assets::*;
+use crate::color_def::{
+    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
+};
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
@@ -77,9 +80,8 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
     let panel_y = 5.0;
     let panel_width = max_width / 2.0;
     let panel_height = max_height - 10.0;
-    let background = Color::new(233.0 / 255.0, 219.0 / 255.0, 194.0 / 255.0, 0.9);
-    draw_rectangle(panel_x, panel_y, panel_width, panel_height, background);
-    let text_color = BLACK;
+    draw_rectangle(panel_x, panel_y, panel_width, panel_height, RECT_BACKGROUND);
+    let text_color = TEXT_COLOR;
     let margin = 5.0 * zoom;
     let line_height = 5.0 * zoom;
     let mut y = panel_y + margin + line_height;
@@ -108,7 +110,7 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
             panel_x + margin + 10.0 * zoom,
             y,
             FONT_SIZE * zoom,
-            DARKGRAY,
+            TEXT_DIM,
         );
         y += line_height;
         draw_text(
@@ -116,7 +118,7 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
             panel_x + margin + 10.0 * zoom,
             y,
             FONT_SIZE * zoom,
-            text_color,
+            TEXT_DIM,
         );
         y += line_height + 3.0 * zoom;
     }
@@ -133,7 +135,7 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
         if sendend.elapsed().as_secs() < 5 || !current_message.is_empty() {
             for (i, (text, _time)) in sentences.iter().rev().enumerate() {
                 let y = max_height - 10.0 * zoom - (i + 1) as f32 * line_height;
-                draw_text(text, 20.0 * zoom, y, font_size as f32, WHITE);
+                draw_text(text, 20.0 * zoom, y, font_size as f32, TEXT_COLOR);
             }
         }
     }
@@ -142,7 +144,7 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
         20.0 * zoom,
         max_height - 10.0 * zoom,
         font_size as f32,
-        GRAY,
+        TEXT_DIM,
     );
 }
 
@@ -184,18 +186,12 @@ pub fn draw_hud(
         .min(screen_height() - margin - panel_height)
         .max(0.0);
 
-    draw_rectangle(
-        panel_x,
-        panel_y,
-        panel_width,
-        panel_height,
-        Color::new(0.0, 0.0, 0.0, 0.4),
-    );
+    draw_rectangle(panel_x, panel_y, panel_width, panel_height, BUTTON_COLOR);
 
     for (i, line) in lines.iter().enumerate() {
         let baseline =
             panel_y + padding + (i as f32 + 1.0) * line_height - (line_height - font_size);
-        draw_text(line, panel_x + padding, baseline, font_size, GRAY);
+        draw_text(line, panel_x + padding, baseline, font_size, TEXT_COLOR);
     }
 }
 
@@ -228,7 +224,7 @@ pub fn draw_fight_scene(
         (20.0 * tw * zoom - title_size.width) / 2.0,
         2.0 * th * zoom,
         30.0 * zoom,
-        WHITE,
+        TEXT_COLOR,
     );
     for (i, fighter) in fight.blue.iter().enumerate() {
         let x = 5.0;
@@ -314,9 +310,6 @@ pub fn draw_command_buttons(
         command = format!("{} {}", command, target);
     }
     let text_size = measure_text(text, None, (10.0 * zoom) as u16, 1.0);
-    let hovered_color = DARKGRAY;
-    let button_color = GRAY;
-    let text_color = WHITE;
     if draw_button(
         x,
         y,
@@ -324,9 +317,9 @@ pub fn draw_command_buttons(
         text_size.height,
         text,
         zoom,
-        hovered_color,
-        button_color,
-        text_color,
+        BUTTON_HOVER,
+        BUTTON_COLOR,
+        TEXT_COLOR,
     ) {
         return Some(command);
     }

@@ -1,4 +1,5 @@
 mod assets;
+mod color_def;
 mod command_server;
 mod connect_interface;
 mod draw_dungeon;

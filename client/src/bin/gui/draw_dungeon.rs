@@ -1,5 +1,6 @@
 use crate::{
     assets::{items_coord, rotate_tile, tile_coord},
+    color_def::TEXT_COLOR,
     drawing_utils::draw_asset,
     game::Game,
     graphical_entity::GraphicEntity,
@@ -93,7 +94,7 @@ impl Game {
                     let text_x = px * tw * self.zoom + (tw * self.zoom - text_width) / 2.0;
                     let text_y = py * th * self.zoom - 5.0;
 
-                    draw_text(&text, text_x, text_y, FONT_SIZE * self.zoom, WHITE);
+                    draw_text(&text, text_x, text_y, FONT_SIZE * self.zoom, TEXT_COLOR);
                     joueur.draw_entity(tw, th, (py, px), self.zoom);
                 }
             }

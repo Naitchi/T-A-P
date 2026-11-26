@@ -1,9 +1,8 @@
 use crate::game::Game;
 use client::net::send_command_to_serv;
 use macroquad::prelude::*;
-use shared::protocol::FightLogAction::Fled;
+use shared::protocol::QuestsView;
 use shared::protocol::*;
-use shared::protocol::{ItemView, QuestsView};
 use shared::struct_fight::Fight;
 use shared::struct_fight::Status::{BLUEWIN, REDWIN};
 use shared::struct_info_display::InfoDisplay;

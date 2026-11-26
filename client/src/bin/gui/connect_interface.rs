@@ -1,3 +1,4 @@
+use crate::color_def::{BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, SELECTED_COLOR, TEXT_COLOR};
 use crate::drawing_utils::{draw_asset, draw_button};
 use client::net::{init, send_command_to_serv};
 use macroquad::prelude::*;
@@ -17,7 +18,7 @@ async fn ask_for_name() -> Option<String> {
         let scale_x = screen_width() / base_width;
         let scale_y = screen_height() / base_height;
         let zoom = scale_x.min(scale_y);
-        clear_background(BLACK);
+        clear_background(BACKGROUND_COLOR);
         let title = "TAP";
         let title_size = 64.0 * zoom;
         let title_width = measure_text(title, None, title_size as u16, 1.0).width;
@@ -26,7 +27,7 @@ async fn ask_for_name() -> Option<String> {
             (screen_width() - title_width) / 2.0,
             100.0 * zoom,
             title_size,
-            WHITE,
+            TEXT_COLOR,
         );
         let subtitle = "Enter your pseudo";
         let subtitle_size = 32.0 * zoom;
@@ -36,27 +37,21 @@ async fn ask_for_name() -> Option<String> {
             (screen_width() - subtitle_width) / 2.0,
             170.0 * zoom,
             subtitle_size,
-            WHITE,
+            TEXT_COLOR,
         );
         let input_width = 400.0 * zoom;
         let input_height = 55.0 * zoom;
 
         let input_x = (screen_width() - input_width) / 2.0;
         let input_y = 260.0 * zoom;
-        draw_rectangle(
-            input_x,
-            input_y,
-            input_width,
-            input_height,
-            Color::new(0.15, 0.15, 0.15, 0.8),
-        );
+        draw_rectangle(input_x, input_y, input_width, input_height, BUTTON_COLOR);
         draw_rectangle_lines(
             input_x,
             input_y,
             input_width,
             input_height,
             2.0 * zoom,
-            WHITE,
+            SELECTED_COLOR,
         );
         let username_size = 28.0 * zoom;
         let username_dimensions = measure_text(&username, None, username_size as u16, 1.0);
@@ -65,7 +60,7 @@ async fn ask_for_name() -> Option<String> {
             input_x + 15.0 * zoom,
             input_y + (input_height + username_dimensions.height) / 2.0,
             username_size,
-            YELLOW,
+            TEXT_COLOR,
         );
         if !error_message.is_empty() {
             let error_size = 20.0 * zoom;
@@ -140,7 +135,7 @@ async fn ask_for_character() -> Option<Characters> {
         let scale_x = screen_width() / base_width;
         let scale_y = screen_height() / base_height;
         let zoom = scale_x.min(scale_y) * 2.0;
-        clear_background(BLACK);
+        clear_background(BACKGROUND_COLOR);
         let title = "TAP";
         let title_size = 64.0 * zoom;
         let title_width = measure_text(title, None, title_size as u16, 1.0).width;
@@ -149,7 +144,7 @@ async fn ask_for_character() -> Option<Characters> {
             (screen_width() - title_width) / 2.0,
             100.0 * zoom,
             title_size,
-            WHITE,
+            TEXT_COLOR,
         );
         let subtitle = "Choose your character";
         let subtitle_size = 32.0 * zoom;
@@ -159,7 +154,7 @@ async fn ask_for_character() -> Option<Characters> {
             (screen_width() - subtitle_width) / 2.0,
             170.0 * zoom,
             subtitle_size,
-            WHITE,
+            TEXT_COLOR,
         );
         let sprite_zoom = 2.0 * zoom;
         let character_width = tile_width * sprite_zoom;
@@ -197,9 +192,9 @@ async fn ask_for_character() -> Option<Characters> {
                 button_height,
                 button_text,
                 zoom,
-                DARKGRAY,
-                GRAY,
-                WHITE,
+                BUTTON_HOVER,
+                BUTTON_COLOR,
+                TEXT_COLOR,
             ) {
                 return Some(char_enum.clone());
             }
@@ -213,7 +208,7 @@ async fn ask_for_character() -> Option<Characters> {
 
 async fn show_connection_error(error: &str) -> bool {
     loop {
-        clear_background(BLACK);
+        clear_background(BACKGROUND_COLOR);
         draw_text("Connection to server failed", 50.0, 100.0, 30.0, RED);
         draw_text(error, 50.0, 150.0, 20.0, WHITE);
         draw_text("Escape: quit, Retry: Enter", 50.0, 220.0, 20.0, GRAY);

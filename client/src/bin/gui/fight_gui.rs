@@ -1,3 +1,4 @@
+use crate::color_def::{BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM};
 use crate::game::InventoryCategory;
 use crate::{drawing_utils::*, game::Game};
 use macroquad::prelude::*;
@@ -116,7 +117,7 @@ impl Game {
             min_width + (rect_width - title_size.width) / 2.0,
             min_height + title_size.height,
             font_size,
-            WHITE,
+            TEXT_COLOR,
         );
         let y = min_height + title_size.height;
         if fight.status == WAITING4START {
@@ -147,7 +148,7 @@ impl Game {
                         min_width + (rect_width - text_size.width) / 2.0,
                         next_y + text_size.height,
                         font_size,
-                        WHITE,
+                        TEXT_COLOR,
                     );
                     next_y += text_size.height + spacing;
                     if let Some(command) = draw_command_buttons(
@@ -169,7 +170,7 @@ impl Game {
                         min_width + (rect_width - text_size.width) / 2.0,
                         next_y + text_size.height,
                         font_size,
-                        WHITE,
+                        TEXT_COLOR,
                     );
                     next_y += text_size.height + spacing;
                 }
@@ -186,7 +187,7 @@ impl Game {
                     min_width + (rect_width - text_size.width) / 2.0,
                     y + text_size.height,
                     font_size,
-                    WHITE,
+                    TEXT_COLOR,
                 );
             }
         };
@@ -239,7 +240,7 @@ impl Game {
             min_width + (rect_width - title_size.width) / 2.0,
             min_height + title_size.height,
             10.0 * zoom,
-            BLACK,
+            TEXT_COLOR,
         );
         let content_top = min_height + title_size.height + 5.0 * zoom;
         let content_bottom = min_height + rect_height - margin;
@@ -270,9 +271,9 @@ impl Game {
             }
             let is_selected = self.s_fight.selected_fight_item.as_deref() == Some(item.id.as_str());
             let (hovered_color, button_color, text_color) = if is_selected {
-                (ORANGE, GOLD, BLACK)
+                (ORANGE, GOLD, TEXT_DIM)
             } else {
-                (GRAY, DARKGRAY, BLACK)
+                (BUTTON_HOVER, BUTTON_COLOR, TEXT_DIM)
             };
             let label = match &item.item_type {
                 ItemTypeView::Consumable(c) => format!("{} x{}", item.name, c.amont),
@@ -309,9 +310,9 @@ impl Game {
                         button_height,
                         "Use",
                         zoom,
-                        DARKGRAY,
-                        GRAY,
-                        BLACK,
+                        BUTTON_HOVER,
+                        BUTTON_COLOR,
+                        TEXT_COLOR,
                     ) {
                         if let Some(target) = self.s_fight.target.clone() {
                             self.s_fight.selected_fight_item = None;
@@ -333,9 +334,9 @@ impl Game {
                         button_height,
                         text,
                         zoom,
-                        DARKGRAY,
-                        GRAY,
-                        WHITE,
+                        BUTTON_HOVER,
+                        BUTTON_COLOR,
+                        TEXT_COLOR,
                     ) {
                         self.s_fight.selected_fight_item = None;
                         command_to_send =
@@ -348,7 +349,8 @@ impl Game {
             let bar_x = min_width + rect_width - 2.0 * zoom;
             let bar_height = content_height * (content_height / total_height);
             let bar_y = content_top + (content_height - bar_height) * (scroll / max_scroll);
-            draw_rectangle(bar_x, bar_y, 1.5 * zoom, bar_height, LIGHTGRAY);
+            draw_rectangle(bar_x, bar_y, 1.5 * zoom, bar_height, RECT_BACKGROUND);
+            //COLOR
         }
         if let Some(selected) = &self.s_fight.selected_fight_item {
             if !inventory_tab.iter().any(|item| &item.id == selected) {

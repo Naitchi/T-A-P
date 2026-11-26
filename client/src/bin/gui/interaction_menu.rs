@@ -1,4 +1,7 @@
 use crate::assets::is_a_door;
+use crate::color_def::{
+    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
+};
 use crate::drawing_utils::draw_button;
 use crate::game::InventoryCategory;
 use crate::{game::Game, graphical_entity::GraphicEntity};
@@ -28,7 +31,6 @@ impl Game {
         let min_height = 20.0 * self.zoom;
         let max_width = screen_width();
         let max_height = screen_height();
-        let background = Color::new(233.0 / 255.0, 219.0 / 255.0, 194.0 / 255.0, 0.9);
         let spacing = 10.0 * self.zoom;
         let right_margin = 20.0 * self.zoom;
         let available_width = max_width - min_width - right_margin;
@@ -36,7 +38,13 @@ impl Game {
 
         let rect_width = (available_width - spacing) / 2.0;
         let rect_height = (available_height - spacing) / 2.0;
-        draw_rectangle(min_width, min_height, rect_width, rect_height, background);
+        draw_rectangle(
+            min_width,
+            min_height,
+            rect_width,
+            rect_height,
+            RECT_BACKGROUND,
+        );
         self.fight_action_menu(
             min_width,
             min_height,
@@ -57,7 +65,7 @@ impl Game {
                 min_height,
                 rect_width,
                 rect_height,
-                background,
+                RECT_BACKGROUND,
             );
             self.fight_inventory_menu(
                 min_width + rect_width + spacing,
@@ -79,7 +87,7 @@ impl Game {
                 min_height,
                 rect_width,
                 rect_height,
-                background,
+                RECT_BACKGROUND,
             );
             self.fight_inventory_menu(
                 min_width + rect_width + spacing,
@@ -94,7 +102,7 @@ impl Game {
             min_height + rect_height + spacing,
             rect_width,
             rect_height,
-            background,
+            RECT_BACKGROUND,
         );
         self.fight_stats_menu(min_width, min_height + rect_height + spacing, rect_width);
 
@@ -104,7 +112,7 @@ impl Game {
             min_height + rect_height + spacing,
             rect_width,
             rect_height,
-            background,
+            RECT_BACKGROUND,
         );
         self.fight_logs_menu(
             min_width + rect_width + spacing,
@@ -127,7 +135,7 @@ impl Game {
             min_width + (rect_width - title_size.width) / 2.0,
             min_height + title_size.height,
             10.0 * zoom,
-            BLACK,
+            TEXT_COLOR,
         );
 
         let stats = &self.s_entities.player.stats;
@@ -136,25 +144,25 @@ impl Game {
         if let (Some(hp), Some(hp_max)) = (stats.get("hp"), stats.get("hp_max")) {
             let format = format!("hp: {}/{}", hp, hp_max);
             let text = Self::fit_text(&format, font_size, rect_width);
-            draw_text(&text, min_width + margin, y, font_size, BLACK);
+            draw_text(&text, min_width + margin, y, font_size, TEXT_DIM);
             y += margin + line_height
         }
         if let Some(defense) = stats.get("defense") {
             let format = format!("defense: {}", defense);
             let text = Self::fit_text(&format, font_size, rect_width);
-            draw_text(&text, min_width + margin, y, font_size, BLACK);
+            draw_text(&text, min_width + margin, y, font_size, TEXT_DIM);
             y += margin + line_height
         }
         if let Some(attack) = stats.get("attack") {
             let format = format!("attack: {}", attack);
             let text = Self::fit_text(&format, font_size, rect_width);
-            draw_text(&text, min_width + margin, y, font_size, BLACK);
+            draw_text(&text, min_width + margin, y, font_size, TEXT_DIM);
             y += margin + line_height
         }
         if let Some(speed) = stats.get("speed") {
             let format = format!("speed: {}", speed);
             let text = Self::fit_text(&format, font_size, rect_width);
-            draw_text(&text, min_width + margin, y, font_size, BLACK);
+            draw_text(&text, min_width + margin, y, font_size, TEXT_DIM);
         }
     }
 
@@ -177,7 +185,7 @@ impl Game {
             min_width + (rect_width - title_size.width) / 2.0,
             min_height + title_size.height,
             10.0 * zoom,
-            BLACK,
+            TEXT_COLOR,
         );
 
         let content_top = min_height + title_size.height + margin;
@@ -190,12 +198,11 @@ impl Game {
         for (i, log) in logs[start..].iter().enumerate() {
             let y = content_top + (i as f32 + 1.0) * line_height;
             let text = Self::fit_text(log, font_size, max_text_width);
-            draw_text(&text, min_width + margin, y, font_size, BLACK);
+            draw_text(&text, min_width + margin, y, font_size, TEXT_DIM);
         }
     }
 
     pub fn draw_interaction_menu_dungon(&self) {
-        let mut candidates = 0.0;
         for entity in self.s_entities.entities.iter() {
             if self.dist(entity.pos, self.s_entities.player.pos) <= 1.0 {
                 self.draw_pnj_menu(entity);
@@ -236,9 +243,9 @@ impl Game {
             FONT_SIZE * self.zoom,
             text,
             self.zoom,
-            DARKGRAY,
-            GRAY,
-            WHITE,
+            BUTTON_HOVER,
+            BUTTON_COLOR,
+            TEXT_COLOR,
         ) {
             self.send_command(&format!("OPEN {:?}", (x, y)));
         }
@@ -262,7 +269,15 @@ impl Game {
         }
         placed.push(Rect::new(button_x, button_y, width, height));
         if draw_button(
-            button_x, button_y, width, height, &text, self.zoom, DARKGRAY, GRAY, WHITE,
+            button_x,
+            button_y,
+            width,
+            height,
+            &text,
+            self.zoom,
+            BUTTON_HOVER,
+            BUTTON_HOVER,
+            TEXT_COLOR,
         ) {
             self.send_command(&format!("TAKE {}", item.id));
         }
@@ -286,9 +301,9 @@ impl Game {
                 FONT_SIZE * self.zoom,
                 interaction,
                 self.zoom,
-                DARKGRAY,
-                GRAY,
-                WHITE,
+                BUTTON_HOVER,
+                BUTTON_COLOR,
+                TEXT_COLOR,
             ) {
                 self.send_command(&format!("{} {}", interaction_infos[1], entity.id));
             }
