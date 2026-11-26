@@ -13,7 +13,7 @@ pub struct Room {
     pub items: Vec<ItemView>,
     pub npcs: Vec<EntityState>,
     pub walls: Vec<Vec<Vec<Tile>>>,
-    pub players_in_fight: Vec<String>, // liste des joueurs en combat
+    pub players_in_fight: Vec<String>, // liste des joueurs en attente de combat
     #[serde(default)]
     pub npc_descriptions: HashMap<String, String>,
 }
@@ -97,7 +97,6 @@ impl Room {
     }
 }
 
-
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub enum BodyPartView {
     Weapon(String),
@@ -121,7 +120,6 @@ pub struct EquipementItemView {
     pub stat_mod: HashMap<String, i32>,
 }
 
-
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct ConsumableItemView {
     pub amont: u32,
@@ -135,7 +133,7 @@ pub struct CurrencyItemView {
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct QuestItemView {
-    pub quest_id: String
+    pub quest_id: String,
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
@@ -146,7 +144,6 @@ pub struct ItemView {
     pub description: String,
     pub cost: i32,
     pub item_type: ItemTypeView,
-
     // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
     // #[serde(flatten)]
     // pub details: serde_json::Value, // Consommable, equipement
@@ -168,8 +165,6 @@ pub struct QuestsView {
     pub player_name: String,
     pub quests: Vec<QuestView>,
 }
-
-
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct InventoryView {

@@ -8,6 +8,7 @@ use crate::game::struct_world_config::{LocationConfig, Npc};
 use crate::protocol::struct_commands::{Command, CommandType};
 use rand::Rng;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use shared::struct_fight::Status;
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
 use uuid::Uuid;
@@ -138,8 +139,10 @@ impl WorldData {
                     entity_pnj.add_dialogue(dialogue.to_string())
                 }
                 if let Some(speed) = o_npcs.stats.speed {
-                    entity_pnj
-                        .set_stats(HashMap::from([("speed".to_string(), speed)]));
+                    entity_pnj.set_stats(HashMap::from([(
+                        "speed".to_string(),
+                        speed,
+                    )]));
                 }
                 npcs_entities.push(entity_pnj)
             }
@@ -189,7 +192,9 @@ impl WorldData {
         let lst_fight: Vec<&FightPrivate> = self
             .fights_state
             .values()
-            .filter(|f| f.room() == room_name)
+            .filter(|f| {
+                f.room() == room_name && *f.status() == Status::WAITING4START
+            })
             .collect();
         for f in lst_fight {
             let players = self.get_player_in_fight(&f.id())?;
