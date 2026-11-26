@@ -69,6 +69,20 @@ impl Game {
                 }
             }
         }
+        for item in self.s_world.items.iter() {
+            let (x, y) = item.pos;
+            let (asset_x, asset_y, order) = items_coord(&item.name);
+            draw_asset(
+                tw,
+                th,
+                &self.s_world.texture_items,
+                (y, x),
+                (asset_x, asset_y),
+                (false, false),
+                0.0,
+                self.zoom,
+            );
+        }
         for row in 0..self.s_world.map_objects.len() {
             for joueur in all_entities.iter() {
                 let (px, py) = joueur.pos;
@@ -97,20 +111,6 @@ impl Game {
                     );
                 }
             }
-        }
-        for item in self.s_world.items.iter() {
-            let (x, y) = item.pos;
-            let (asset_x, asset_y, order) = items_coord(&item.name);
-            draw_asset(
-                tw,
-                th,
-                &self.s_world.texture_items,
-                (y, x),
-                (asset_x, asset_y),
-                (false, false),
-                0.0,
-                self.zoom,
-            );
         }
         for (row, col, x, y, rotation, flip, asset) in always_last.iter() {
             draw_asset(

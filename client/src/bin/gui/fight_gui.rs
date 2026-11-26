@@ -358,6 +358,11 @@ impl Game {
         if let Some(command) = command_to_send {
             self.send_fight_command(&command);
         }
+        scroll = scroll.clamp(0.0, max_scroll);
+        match category {
+            InventoryCategory::Equipement => self.s_fight.fight_equipement_scroll = scroll,
+            _ => self.s_fight.fight_consumable_scroll = scroll,
+        }
     }
 
     fn send_fight_command(&mut self, command: &str) {

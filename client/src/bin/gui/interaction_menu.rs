@@ -4,6 +4,7 @@ use crate::game::InventoryCategory;
 use crate::{game::Game, graphical_entity::GraphicEntity};
 use macroquad::prelude::*;
 use shared::const_def::*;
+use shared::protocol::ItemView;
 use shared::struct_fight::Status::WAITING4START;
 
 impl Game {
@@ -194,9 +195,16 @@ impl Game {
     }
 
     pub fn draw_interaction_menu_dungon(&self) {
+        let mut candidates = 0.0;
         for entity in self.s_entities.entities.iter() {
             if self.dist(entity.pos, self.s_entities.player.pos) <= 1.0 {
                 self.draw_pnj_menu(entity);
+            }
+        }
+        let mut placed: Vec<Rect> = Vec::new();
+        for item in self.s_world.items.iter() {
+            if self.dist(self.s_entities.player.pos, item.pos) <= 1.0 {
+                self.draw_item_menu(item, &mut placed);
             }
         }
         let (x, y) = self.s_entities.player.pos;
@@ -233,6 +241,30 @@ impl Game {
             WHITE,
         ) {
             self.send_command(&format!("OPEN {:?}", (x, y)));
+        }
+    }
+
+    fn draw_item_menu(&self, item: &ItemView, placed: &mut Vec<Rect>) {
+        let (x, y) = item.pos;
+        let text = format!("Take {}", item.name);
+        let font_size = FONT_SIZE * self.zoom;
+        let width = measure_text(&text, None, font_size as u16, 1.0).width;
+        let height = font_size;
+        let gap = 2.0 * self.zoom;
+        let button_x = x * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom;
+        let mut button_y = y * PIX_PER_CELL * self.zoom + height;
+        loop {
+            let candidate = Rect::new(button_x, button_y, width, height + gap);
+            match placed.iter().find(|r| r.overlaps(&candidate)) {
+                Some(r) => button_y = r.y + r.h + gap,
+                None => break,
+            }
+        }
+        placed.push(Rect::new(button_x, button_y, width, height));
+        if draw_button(
+            button_x, button_y, width, height, &text, self.zoom, DARKGRAY, GRAY, WHITE,
+        ) {
+            self.send_command(&format!("TAKE {}", item.id));
         }
     }
 
