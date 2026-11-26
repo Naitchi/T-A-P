@@ -1,6 +1,5 @@
 use crate::drawing_utils::*;
 use crate::game::Game;
-use crate::inventory::handle_inventory;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use std::time::Instant;
@@ -155,14 +154,9 @@ impl Game {
             draw_quests(self.s_entities.player.active_quests.clone(), self.zoom);
         }
         if self.s_entities.player.print_inventory {
-            let (commands, scroll_offset, category) = handle_inventory(
-                &mut self.s_entities.player,
-                self.zoom,
-                &mut self.s_inventory.inventory_scroll,
-                &mut self.s_inventory.category,
-            );
-            self.s_inventory.inventory_scroll = scroll_offset;
-            self.s_inventory.category = category;
+            let commands = self
+                .s_inventory
+                .handle_inventory(&mut self.s_entities.player, self.zoom);
             for command in commands.iter() {
                 self.send_command(command);
             }

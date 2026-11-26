@@ -1,7 +1,6 @@
 use crate::assets::*;
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
-use crate::inventory::InventoryCategory;
 use client::net::ServerListener;
 use macroquad::prelude::*;
 use shared::const_def::*;
@@ -28,6 +27,27 @@ impl FightGUI {
         if self.fight_logs.len() > 100 {
             let excess = self.fight_logs.len() - 100;
             self.fight_logs.drain(..excess);
+        }
+    }
+}
+
+#[derive(PartialEq, Clone, Copy)]
+pub enum InventoryCategory {
+    All,
+    Consumable,
+    Currency,
+    Equipement,
+    Special,
+}
+
+impl InventoryCategory {
+    pub fn matches_category(item: &ItemView, category: InventoryCategory) -> bool {
+        match category {
+            InventoryCategory::All => true,
+            InventoryCategory::Consumable => matches!(&item.item_type, ItemTypeView::Consumable(_)),
+            InventoryCategory::Currency => matches!(&item.item_type, ItemTypeView::Currency(_)),
+            InventoryCategory::Equipement => matches!(&item.item_type, ItemTypeView::Equipement(_)),
+            InventoryCategory::Special => matches!(&item.item_type, ItemTypeView::Special(_)),
         }
     }
 }
@@ -101,6 +121,7 @@ impl ServerListener for Game {
             }
             return;
         }
+        println!("{}", line);
         match ServerMessage::from_response(&line) {
             Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
                 self.s_entities.player.update_from_server(&state);

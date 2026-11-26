@@ -1,4 +1,4 @@
-use crate::inventory::{handle_inventory, matches_category, InventoryCategory};
+use crate::game::InventoryCategory;
 use crate::{drawing_utils::*, game::Game};
 use macroquad::prelude::*;
 use shared::const_def::*;
@@ -109,8 +109,8 @@ impl Game {
         let zoom = self.zoom;
         let font_size = 10.0 * zoom;
         let spacing = 3.0 * zoom;
-        let title = "ACTIONS";
-        let title_size = measure_text(title, None, font_size as u16, 1.0);
+        let title = Self::fit_text("ACTIONS", font_size, rect_width);
+        let title_size = measure_text(&title, None, font_size as u16, 1.0);
         draw_text(
             title,
             min_width + (rect_width - title_size.width) / 2.0,
@@ -162,8 +162,8 @@ impl Game {
                     }
                     next_y += measure_text("Attack", None, font_size as u16, 1.0).height + spacing;
                 } else if fight.status == RUNNING {
-                    let text = "Select a target";
-                    let text_size = measure_text(text, None, font_size as u16, 1.0);
+                    let text = Self::fit_text("Select a target", font_size, rect_width);
+                    let text_size = measure_text(&text, None, font_size as u16, 1.0);
                     draw_text(
                         text,
                         min_width + (rect_width - text_size.width) / 2.0,
@@ -206,7 +206,7 @@ impl Game {
             .inventory
             .items
             .iter()
-            .filter(|item| matches_category(item, category))
+            .filter(|item| InventoryCategory::matches_category(item, category))
             .cloned()
             .collect();
         let inventory_tab: Vec<ItemView> = self
@@ -216,8 +216,8 @@ impl Game {
             .items
             .iter()
             .filter(|item| {
-                matches_category(item, InventoryCategory::Consumable)
-                    || matches_category(item, InventoryCategory::Equipement)
+                InventoryCategory::matches_category(item, InventoryCategory::Consumable)
+                    || InventoryCategory::matches_category(item, InventoryCategory::Equipement)
             })
             .cloned()
             .collect();
@@ -225,15 +225,15 @@ impl Game {
         let margin = 2.0 * zoom;
         let spacing = 3.0 * zoom;
         let mut scroll = self.s_fight.fight_consumable_scroll;
-        let mut title = "INVENTORY";
+        let mut title = Self::fit_text("INVENTORY", 10.0 * zoom, rect_width);
         if category == InventoryCategory::Consumable {
-            title = "CONSUMABLE ITEMS"
+            title = Self::fit_text("CONSUMABLE ITEMS", 10.0 * zoom, rect_width);
         }
         if category == InventoryCategory::Equipement {
-            title = "EQUIPEMENTS";
+            title = Self::fit_text("EQUIPEMENTS", 10.0 * zoom, rect_width);
             scroll = self.s_fight.fight_equipement_scroll
         }
-        let title_size = measure_text(title, None, (10.0 * zoom) as u16, 1.0);
+        let title_size = measure_text(&title, None, (10.0 * zoom) as u16, 1.0);
         draw_text(
             title,
             min_width + (rect_width - title_size.width) / 2.0,
@@ -301,7 +301,7 @@ impl Game {
                 };
             }
             if is_selected {
-                if matches_category(item, InventoryCategory::Consumable) {
+                if InventoryCategory::matches_category(item, InventoryCategory::Consumable) {
                     if draw_button(
                         button_x + name_width + spacing,
                         button_y,

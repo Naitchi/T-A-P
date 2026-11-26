@@ -5,9 +5,9 @@ mod drawing_utils;
 mod fight_gui;
 mod game;
 mod graphical_entity;
+mod impl_inventory;
 mod input_player;
 mod interaction_menu;
-mod inventory;
 
 use crate::connect_interface::*;
 use crate::game::Game;

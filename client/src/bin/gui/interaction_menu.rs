@@ -1,12 +1,27 @@
 use crate::assets::is_a_door;
 use crate::drawing_utils::draw_button;
-use crate::inventory::InventoryCategory;
+use crate::game::InventoryCategory;
 use crate::{game::Game, graphical_entity::GraphicEntity};
 use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::struct_fight::Status::WAITING4START;
 
 impl Game {
+    pub fn fit_text(text: &str, font_size: f32, max_width: f32) -> String {
+        if measure_text(text, None, font_size as u16, 1.0).width <= max_width {
+            return text.to_string();
+        }
+        let mut chars: Vec<char> = text.chars().collect();
+        while !chars.is_empty() {
+            chars.pop();
+            let candidate: String = chars.iter().collect::<String>() + "...";
+            if measure_text(&candidate, None, font_size as u16, 1.0).width <= max_width {
+                return candidate;
+            }
+        }
+        String::new()
+    }
+
     pub fn draw_interaction_menu_fight(&mut self) {
         let min_width = 18.0 * PIX_PER_CELL * self.zoom;
         let min_height = 20.0 * self.zoom;
@@ -20,7 +35,6 @@ impl Game {
 
         let rect_width = (available_width - spacing) / 2.0;
         let rect_height = (available_height - spacing) / 2.0;
-        // Haut gauche
         draw_rectangle(min_width, min_height, rect_width, rect_height, background);
         self.fight_action_menu(
             min_width,
@@ -105,8 +119,8 @@ impl Game {
         let line_height = font_size * 1.4;
         let margin = 3.0 * zoom;
 
-        let title = "STATS";
-        let title_size = measure_text(title, None, (10.0 * zoom) as u16, 1.0);
+        let title = Self::fit_text("STATS", font_size, rect_width);
+        let title_size = measure_text(&title, None, (10.0 * zoom) as u16, 1.0);
         draw_text(
             title,
             min_width + (rect_width - title_size.width) / 2.0,
@@ -119,22 +133,26 @@ impl Game {
         let mut y = min_height + title_size.height + margin + line_height;
 
         if let (Some(hp), Some(hp_max)) = (stats.get("hp"), stats.get("hp_max")) {
-            let text = format!("hp: {}/{}", hp, hp_max);
+            let format = format!("hp: {}/{}", hp, hp_max);
+            let text = Self::fit_text(&format, font_size, rect_width);
             draw_text(&text, min_width + margin, y, font_size, BLACK);
             y += margin + line_height
         }
         if let Some(defense) = stats.get("defense") {
-            let text = format!("defense: {}", defense);
+            let format = format!("defense: {}", defense);
+            let text = Self::fit_text(&format, font_size, rect_width);
             draw_text(&text, min_width + margin, y, font_size, BLACK);
             y += margin + line_height
         }
         if let Some(attack) = stats.get("attack") {
-            let text = format!("attack: {}", attack);
+            let format = format!("attack: {}", attack);
+            let text = Self::fit_text(&format, font_size, rect_width);
             draw_text(&text, min_width + margin, y, font_size, BLACK);
             y += margin + line_height
         }
         if let Some(speed) = stats.get("speed") {
-            let text = format!("speed: {}", speed);
+            let format = format!("speed: {}", speed);
+            let text = Self::fit_text(&format, font_size, rect_width);
             draw_text(&text, min_width + margin, y, font_size, BLACK);
         }
     }
@@ -151,8 +169,8 @@ impl Game {
         let line_height = font_size * 1.4;
         let margin = 3.0 * zoom;
 
-        let title = "LOGS";
-        let title_size = measure_text(title, None, (10.0 * zoom) as u16, 1.0);
+        let title = Self::fit_text("LOGS", font_size, rect_width);
+        let title_size = measure_text(&title, None, (10.0 * zoom) as u16, 1.0);
         draw_text(
             title,
             min_width + (rect_width - title_size.width) / 2.0,
@@ -173,21 +191,6 @@ impl Game {
             let text = Self::fit_text(log, font_size, max_text_width);
             draw_text(&text, min_width + margin, y, font_size, BLACK);
         }
-    }
-
-    fn fit_text(text: &str, font_size: f32, max_width: f32) -> String {
-        if measure_text(text, None, font_size as u16, 1.0).width <= max_width {
-            return text.to_string();
-        }
-        let mut chars: Vec<char> = text.chars().collect();
-        while !chars.is_empty() {
-            chars.pop();
-            let candidate: String = chars.iter().collect::<String>() + "...";
-            if measure_text(&candidate, None, font_size as u16, 1.0).width <= max_width {
-                return candidate;
-            }
-        }
-        String::new()
     }
 
     pub fn draw_interaction_menu_dungon(&self) {
