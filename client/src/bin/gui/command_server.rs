@@ -94,19 +94,21 @@ impl Game {
     }
 
     pub fn interpret_room(&mut self, room: Room) {
+        println!("room: {:#?}", room);
         self.send_command("WHO");
         self.s_entities.entities.clear();
         self.s_entities.players.clear();
         self.s_entities.npcs.clear();
-        self.s_entities.players_in_room = room.players_coord.len() as u32;
-        if let Some((_, coord)) = room
-            .players_coord
+        self.s_entities.players_in_room = room.players.len() as u32;
+        if let Some(entity) = room
+            .players
             .iter()
-            .find(|(name, _)| *name == self.s_entities.player.name)
+            .find(|entity| entity.name == self.s_entities.player.name)
         {
-            self.s_entities.player.pos = *coord;
+            self.s_entities.player.pos = entity.coord;
         }
         self.s_entities.npcs = room.npcs;
+        self.s_entities.players = room.players;
         self.s_entities.player.location = room.name;
         self.s_world.items = room.items;
         self.update_map(room.walls);

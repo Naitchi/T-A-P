@@ -1,3 +1,4 @@
+use crate::game::struct_player::Entity;
 use crate::game::{struct_world_data::WorldData, trait_view::View};
 use crate::utils::utiles_assets::fill_walls;
 use shared::entity_state::EntityState;
@@ -55,11 +56,19 @@ impl WorldData {
             view.pos = (i.x, i.y);
             items_view.push(view);
         }
-        let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
+        let mut players_names: Vec<String> = Vec::new();
         for name in lst_player {
             let entity_player = self.get_entity(&name)?;
-            let coord = entity_player.get_coord();
-            players_coord.push((name.clone(), coord));
+            players_names.push(name.clone());
+        }
+        let mut players_states: Vec<EntityState> = Vec::new();
+        for id in players_names {
+            let npc_entity = self
+                .players_state
+                .get(&id)
+                .ok_or(ProtocolError::internal("Error npc not found"))?;
+            let state = npc_entity.get_state();
+            players_states.push(state);
         }
         let mut pnj_states: Vec<EntityState> = Vec::new();
         for id in npcs_id {
@@ -78,7 +87,7 @@ impl WorldData {
             name: room_name,
             description: location.description.clone(),
             exits: location.exits.clone(),
-            players_coord,
+            players: players_states,
             items: items_view,
             npcs: pnj_states,
             walls: location.map.clone(),

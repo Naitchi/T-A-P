@@ -267,14 +267,21 @@ impl Game {
 
     fn add_new_entities(&mut self) {
         let player_name = &self.s_entities.player.name;
-        let candidates = self.s_entities.npcs.iter().chain(
+        let candidates_npcs = self.s_entities.npcs.iter().chain(
             self.s_entities
                 .players
                 .iter()
                 .filter(|p| &p.name != player_name),
         );
 
-        for state in candidates {
+        let candidates_players = self.s_entities.players.iter().chain(
+            self.s_entities
+                .players
+                .iter()
+                .filter(|p| &p.name != player_name),
+        );
+
+        for state in candidates_npcs.chain(candidates_players) {
             if self
                 .s_entities
                 .entities

@@ -99,11 +99,11 @@ impl WorldData {
                 items_view.push(item.get_view());
             }
             let walls = fill_walls(&location.seed);
-            let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
+            let mut players: Vec<EntityState> = Vec::new();
             let players_name = self.get_room_players(&room_name);
             for name in players_name {
                 let entity_player = self.get_entity(&name)?;
-                players_coord.push((name.clone(), entity_player.get_coord()));
+                players.push(entity_player.get_state());
             }
             let players_fight = self.get_players_fight(&room_name)?;
             let npc_descriptions = self.npc_descriptions(&lst_npcs);
@@ -112,7 +112,7 @@ impl WorldData {
                 name: room_name,
                 description: location.description.clone(),
                 exits,
-                players_coord,
+                players,
                 items: items_view,
                 npcs: lst_npcs,
                 walls,

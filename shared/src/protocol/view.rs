@@ -9,7 +9,7 @@ pub struct Room {
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,
-    pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
+    pub players: Vec<EntityState>, //Player_name, coord
     pub items: Vec<ItemView>,
     pub npcs: Vec<EntityState>,
     pub walls: Vec<Vec<Vec<Tile>>>,
@@ -67,9 +67,9 @@ impl Room {
             }
         }
         let others: Vec<&str> = self
-            .players_coord
+            .players
             .iter()
-            .map(|(name, _)| name.as_str())
+            .map(|entity| entity.name.as_str())
             .filter(|name| *name != viewer)
             .collect();
         match others.len() {
