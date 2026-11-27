@@ -67,7 +67,6 @@ pub enum FightAction {
     Item(String),
 }
 
-// TODO faire pour que il y ai plus de couleurs dans les logs ?
 #[derive(Debug, Default)]
 pub struct Logs {
     pub lines: Vec<String>,
