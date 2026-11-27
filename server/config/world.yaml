@@ -17,6 +17,23 @@ world:
         - id: "shield"
           x: 9.0
           y: 5.0
+        
+        
+        - id: "boots"
+          x: 5.0
+          y: 5.0
+        
+        - id: "gloves"
+          x: 5.0
+          y: 5.0
+        
+        - id: "chest"
+          x: 5.0
+          y: 5.0
+        
+        - id: "helmet"
+          x: 5.0
+          y: 5.0
       seed:
         [".   .   .   .   .   .   .   .   .   .   .   .   .   .   WD  PI  WU  WU ",
          ".   .   .   .   .   .   .   .   .   .   .   .   .   .   WD  PI  WU  WU ",
@@ -210,6 +227,46 @@ items:
       stat_mod:
         attack: 5
         defense: 5
+  
+  helmet:
+    name: "helmet"
+    description: "A nice helmet"
+    cost: 50
+    item_type: !Equipement
+      equiped: false
+      body_part: Head
+      stat_mod:
+        defense: 5
+  
+  boots:
+    name: "boots"
+    description: "Some nice boots"
+    cost: 50
+    item_type: !Equipement
+      equiped: false
+      body_part: Legs
+      stat_mod:
+        defense: 1
+  
+  gloves:
+    name: "gloves"
+    description: "Some nice gloves"
+    cost: 50
+    item_type: !Equipement
+      equiped: false
+      body_part: Arms
+      stat_mod:
+        defense: 2
+
+  chest:
+    name: "chest"
+    description: "a beautiful chest"
+    cost: 50
+    item_type: !Equipement
+      equiped: false
+      body_part: Arms
+      stat_mod:
+        defense: 8
   
   potion:
     name: "potion"
