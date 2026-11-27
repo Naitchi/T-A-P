@@ -88,7 +88,6 @@ impl App {
                 vec![]
             };
 
-        // TODO j'affiche directe la liste d'ennemie faire une verif si y'a deja un fight et si y'en a un lui laisser l'option de join ou d'attacker ?
         if !ennemie.is_empty() {
             if let Err(e) = send_command_to_serv(
                 &mut self.connection.writer,
@@ -105,11 +104,6 @@ impl App {
         } else {
             self.log("No one to attack.");
         }
-        // TODO mnt je dois mettre attack en OK et envoye une update a tout les joueurs.
-        // TODO faire une mok pour quand il clique sur attaque je suis sense lui montrer tout les gens sur la map mais pour l'instant je stock pas donc useless.
-        // TODO afficher un Select si il veut join ou attacker
-        // soit un input soit une selection de gens/npc dans la salle.
-        // Ensuite on affiche le fight comme sur le draw.io.
     }
 
     pub fn fn_group(&mut self, args: Vec<String>) {
