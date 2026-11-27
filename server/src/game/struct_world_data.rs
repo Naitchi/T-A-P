@@ -57,14 +57,13 @@ impl WorldData {
             let y: i32 = rng.gen_range(110..=440);
             generated_coord.insert((x, y));
         }
-        let coords_f32: Vec<(f32, f32)> = generated_coord
-            .iter()
-            .map(|&(x, y)| (x as f32 / 100.0, y as f32 / 100.0))
-            .collect();
-
         let mut location_state = HashMap::new();
         for loc_config in world_config.world.locations.values() {
+<<<<<<< Updated upstream
             let npcs_entities = WorldData::init_pnj(loc_config, &world_config.npcs, &coords_f32)?;
+=======
+            let npcs_entities = WorldData::init_pnj(loc_config, &world_config.npcs)?;
+>>>>>>> Stashed changes
             for n in npcs_entities.clone() {
                 pnj_state.insert(n.get_id(), n);
             }
@@ -106,11 +105,10 @@ impl WorldData {
     pub fn init_pnj(
         location: &LocationConfig,
         npcs: &HashMap<String, Npc>,
-        coords: &Vec<(f32, f32)>,
     ) -> Result<Vec<Entity>, ProtocolError> {
-        let mut gen_coords = coords.iter().cycle();
         let mut npcs_entities: Vec<Entity> = Vec::new();
         for spawn_conf in location.spawns.clone() {
+<<<<<<< Updated upstream
             for _ in [1..spawn_conf.count] {
                 let o_npcs = npcs
                     .get(&spawn_conf.npc_type)
@@ -135,7 +133,29 @@ impl WorldData {
                     entity_pnj.set_stats(HashMap::from([("speed".to_string(), speed)]));
                 }
                 npcs_entities.push(entity_pnj)
+=======
+            let o_npcs = npcs
+                .get(&spawn_conf.npc_type)
+                .ok_or(ProtocolError::internal("Err npcs type unknown"))?;
+            let coord = (spawn_conf.x, spawn_conf.y);
+            let mut entity_pnj = Entity::create(
+                o_npcs.name.clone(),
+                spawn_conf.npc_type.clone(),
+                coord.clone(),
+                false,
+                o_npcs.stats.hp,
+                location.name.clone(),
+                location.key.clone(),
+                true,
+            );
+            for dialogue in o_npcs.dialogue.iter() {
+                entity_pnj.add_dialogue(dialogue.to_string())
+>>>>>>> Stashed changes
             }
+            if let Some(speed) = o_npcs.stats.speed {
+                entity_pnj.set_stats(HashMap::from([("speed".to_string(), speed)]));
+            }
+            npcs_entities.push(entity_pnj)
         }
         Ok(npcs_entities)
     }
@@ -170,6 +190,7 @@ impl WorldData {
                 WorldData::cmd_info_display as FnCmdResult,
             ),
             (CommandType::Use, WorldData::cmd_use as FnCmdResult),
+            (CommandType::Open, WorldData::cmd_open as FnCmdResult),
         ]);
         dict
     }

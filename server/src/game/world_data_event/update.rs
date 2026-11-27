@@ -71,7 +71,6 @@ impl WorldData {
             pnj_states.push(state);
         }
 
-        let walls = fill_walls(&location.seed);
         let players_in_fight = self.get_players_fight(&room_name)?;
         let npc_descriptions = self.npc_descriptions(&pnj_states);
         let room = Room {
@@ -82,7 +81,7 @@ impl WorldData {
             players_coord,
             items: items_view,
             npcs: pnj_states,
-            walls,
+            walls: location.map.clone(),
             players_in_fight,
             npc_descriptions,
         };

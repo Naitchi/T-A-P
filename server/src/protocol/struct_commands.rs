@@ -19,9 +19,10 @@ pub enum CommandType {
     TryMove,
     CheckCoord,
     Use,
+    Open,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Command {
     pub command_type: CommandType,
     pub parameters: Vec<String>,
