@@ -242,6 +242,10 @@ impl Entity {
         self.location.clone()
     }
 
+    pub fn get_kills(&self) -> Vec<String> {
+        self.kills.clone()
+    }
+
     pub fn set_location(&mut self, location_name: &str, location_id: &str) {
         self.location = location_name.to_string();
         self.location_id = location_id.to_string()

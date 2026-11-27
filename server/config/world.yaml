@@ -5,7 +5,14 @@ world:
       description: "A stone drawbridge"
       exits:
           east: "trone"
-      items: []
+      items:
+        - id: "sword"
+          x: 13.0
+          y: 5.0 
+        
+        - id: "axe"
+          x: 10.0
+          y: 5.0 
       seed:
         [".   .   .   .   .   .   .   .   .   .   .   .   .   .   WD  PI  WU  WU ",
          ".   .   .   .   .   .   .   .   .   .   .   .   .   .   WD  PI  WU  WU ",
@@ -69,6 +76,9 @@ world:
         - npc_type: "nacked_man"
           x: 7.0
           y: 12.0
+        - npc_type: "rock"
+          x: 1.0
+          y: 4.0
 
     orc:
       name: "Dark Corridor"
@@ -166,6 +176,25 @@ items:
       body_part: Legs
       stat_mod:
         defense: -10
+  
+  sword:
+    name: "sword"
+    description: "A beautiful sword"
+    cost: 50
+    item_type: !Equipement
+      equiped: false
+      body_part: Weapon
+      stat_mod:
+        attack: 10  
+  axe:
+    name: "axe"
+    description: "A beautiful axe"
+    cost: 50
+    item_type: !Equipement
+      equiped: false
+      body_part: Weapon
+      stat_mod:
+        attack: 300
   
   potion:
     name: "potion"

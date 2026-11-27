@@ -61,6 +61,20 @@ pub fn character_coord(character: &Characters) -> (f32, f32) {
     }
 }
 
+pub fn switch_character(character: Characters) -> Characters {
+    match character {
+        Characters::CharPriest => Characters::CharPriestFight,
+        Characters::CharGreenKnight => Characters::CharGreenKnightFight,
+        Characters::CharRedKnight => Characters::CharRedKnightFight,
+        Characters::CharBlueKnight => Characters::CharBlueKnightFight,
+        Characters::CharPriestFight => Characters::CharPriest,
+        Characters::CharGreenKnightFight => Characters::CharGreenKnight,
+        Characters::CharRedKnightFight => Characters::CharRedKnight,
+        Characters::CharBlueKnightFight => Characters::CharBlueKnight,
+        _ => character,
+    }
+}
+
 pub fn character_type(character: &Characters) -> bool {
     match character {
         Characters::CharPriest

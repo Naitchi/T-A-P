@@ -1,8 +1,10 @@
 use std::collections::HashMap;
 
-use crate::assets::stuff_coord;
+use crate::assets::{character_coord, stuff_coord, switch_character};
 use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
+use shared::characters_enum::Characters;
+use shared::protocol::BodyPartView::Weapon;
 use shared::protocol::{ItemTypeView, QuestsView};
 use shared::{entity_state::EntityState, protocol::InventoryView};
 
@@ -12,7 +14,7 @@ pub struct GraphicEntity {
     pub id: String,
     asset: Texture2D,
     stuff: Vec<(String, (Texture2D, (f32, f32)))>,
-    asset_coord: (f32, f32),
+    character: Characters,
 
     // from server
     pub pos: (f32, f32),
@@ -35,7 +37,7 @@ impl GraphicEntity {
         id: String,
         asset: Texture2D,
         stuff: Vec<(String, (Texture2D, (f32, f32)))>,
-        asset_coord: (f32, f32),
+        character: Characters,
         pos: (f32, f32),
         flip: bool,
         stats: HashMap<String, i32>,
@@ -48,7 +50,7 @@ impl GraphicEntity {
             id: id.clone(),
             asset,
             stuff,
-            asset_coord,
+            character,
             pos,
             flip,
             stats,
@@ -110,24 +112,33 @@ impl GraphicEntity {
                             equipement.equiped,
                             stuff_texture.clone(),
                             stuff_coord(&item.name),
+                            equipement.body_part,
                         ))
                     }
                     _ => {}
                 }
             }
         }
-        if let Some((item_id, equiped, texture, coord)) = opt_stuff {
+        if let Some((item_id, equiped, texture, coord, body_part)) = opt_stuff {
             if equiped {
                 self.remove_from_stuff(&item_id);
+                match body_part {
+                    Weapon(_) => self.character = switch_character(self.character.clone()),
+                    _ => {}
+                }
             } else {
                 self.add_stuff((texture, coord), item_id);
+                match body_part {
+                    Weapon(_) => self.character = switch_character(self.character.clone()),
+                    _ => {}
+                }
             }
         }
     }
 
     pub fn draw_entity(&self, tw: f32, th: f32, pos_map: (f32, f32), zoom: f32) {
         let mut assets_to_print: Vec<(Texture2D, (f32, f32))> =
-            vec![(self.asset.clone(), self.asset_coord)];
+            vec![(self.asset.clone(), character_coord(&self.character))];
         for (_, datas) in self.stuff.iter() {
             assets_to_print.push(datas.clone());
         }

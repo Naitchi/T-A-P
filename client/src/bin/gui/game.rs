@@ -242,7 +242,7 @@ impl Game {
             player_state.id.clone(),
             texture,
             stuff,
-            character_coord(&player_state.character),
+            player_state.character.clone(),
             player_state.coord,
             false,
             player_state.stats.clone(),
