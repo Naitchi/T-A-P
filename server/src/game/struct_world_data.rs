@@ -7,6 +7,7 @@ use crate::game::struct_location::Location;
 use crate::game::struct_world_config::{LocationConfig, Npc};
 use crate::protocol::struct_commands::{Command, CommandType};
 use rand::Rng;
+use shared::characters_enum::Characters;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
@@ -117,6 +118,7 @@ impl WorldData {
                 location.name.clone(),
                 location.key.clone(),
                 true,
+                Characters::PnjHoodCharacter,
             );
             for dialogue in o_npcs.dialogue.iter() {
                 entity_pnj.add_dialogue(dialogue.to_string())

@@ -69,6 +69,7 @@ pub struct EntitiesGui {
     pub players: Vec<EntityState>,
     pub stuff_texture: Texture2D,
     pnj_texture: Texture2D,
+    player_texture: Texture2D,
     players_connected: u32,
     pub players_in_room: u32,
 }
@@ -200,6 +201,7 @@ impl Game {
             npcs: vec![],
             players: vec![],
             pnj_texture,
+            player_texture,
             players_connected: 0,
             players_in_room: 0,
             stuff_texture,
@@ -290,7 +292,14 @@ impl Game {
             {
                 continue;
             }
-            let entity = Game::create_entity(state, vec![], self.s_entities.pnj_texture.clone());
+            let is_player = character_type(&state.character);
+            let texture: Texture2D;
+            if !is_player {
+                texture = self.s_entities.pnj_texture.clone()
+            } else {
+                texture = self.s_entities.player_texture.clone()
+            }
+            let entity = Game::create_entity(state, vec![], texture);
             self.s_entities.entities.push(entity);
         }
     }
@@ -355,8 +364,6 @@ impl Game {
                 tick = 0;
             }
             self.update_zoom();
-            // let map_width = cols * self.s_world.tile_width * self.zoom;
-            // let map_height = rows * self.s_world.tile_height * self.zoom;
             let mut running = CONTINUE;
             clear_background(BACKGROUND_COLOR);
             if self.handle_all_server_lines().is_err() {

@@ -20,7 +20,6 @@ pub struct Entity {
     location_id: String,
     coord: (f32, f32),
     in_fight: bool,
-
     dialogues: Vec<String>,
     stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     dialogue_following: HashMap<String, usize>,
@@ -29,6 +28,7 @@ pub struct Entity {
     group: Option<String>,
     character: Characters,
     equipement: HashMap<String, String>, // k: bodypart v: item_id
+    kills: Vec<String>,
 }
 
 impl Entity {
@@ -41,25 +41,31 @@ impl Entity {
         spawn_name: String,
         location_id: String,
         is_npc: bool,
+        character: Characters,
     ) -> Entity {
-        let asset = match id.as_str() {
-            "old_man" => Characters::PnjOldMan,
-            "merchant" => Characters::PnjHoodCharacter,
-            "priest" => Characters::PnjPriest,
-            "skull" => Characters::PnjBlueSkull,
-            "death" => Characters::PnjSquelettonSickle,
-            "zombie" => Characters::PnjZombie,
-            "cat" => Characters::PnjCat,
-            "knight" => Characters::PnjKnightStick,
-            "orc" => Characters::PnjOrc,
-            "prisoner" => Characters::PnjPrisoner,
-            "rock" => Characters::PnjRockHitter,
-            "vampire" => Characters::PnjVampire,
-            "nacked_man" => Characters::PnjNackedGuy,
-            "soldier1" => Characters::PnjKnightStick,
-            "soldier2" => Characters::PnjKnightStick,
-            _ => Characters::PnjHoodCharacter,
-        };
+        let asset: Characters;
+        if is_npc {
+            asset = match id.as_str() {
+                "old_man" => Characters::PnjOldMan,
+                "merchant" => Characters::PnjHoodCharacter,
+                "priest" => Characters::PnjPriest,
+                "skull" => Characters::PnjBlueSkull,
+                "death" => Characters::PnjSquelettonSickle,
+                "zombie" => Characters::PnjZombie,
+                "cat" => Characters::PnjCat,
+                "knight" => Characters::PnjKnightStick,
+                "orc" => Characters::PnjOrc,
+                "prisoner" => Characters::PnjPrisoner,
+                "rock" => Characters::PnjRockHitter,
+                "vampire" => Characters::PnjVampire,
+                "nacked_man" => Characters::PnjNackedGuy,
+                "soldier1" => Characters::PnjKnightStick,
+                "soldier2" => Characters::PnjKnightStick,
+                _ => Characters::PnjHoodCharacter,
+            };
+        } else {
+            asset = character;
+        }
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), hp);
         stats.insert("hp_max".to_string(), hp);
@@ -84,6 +90,7 @@ impl Entity {
             group: None,
             character: asset,
             equipement: HashMap::new(),
+            kills: vec![],
         }
     }
 
@@ -254,6 +261,10 @@ impl Entity {
 
     pub fn add_inventory(&mut self, item: Item) {
         self.inventory.add_item(item);
+    }
+
+    pub fn add_kill(&mut self, enemy: String) {
+        self.kills.push(enemy);
     }
 
     pub fn drop_inventory(&mut self, item_id: String) -> Result<Item, ProtocolError> {

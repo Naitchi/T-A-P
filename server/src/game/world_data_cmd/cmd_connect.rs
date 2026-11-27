@@ -1,21 +1,30 @@
 use super::super::struct_player::Entity;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use shared::{
+    characters_enum::Characters,
+    protocol::{CommandValue, ProtocolError, ServerEvent},
+};
 
 impl WorldData {
     pub fn cmd_connect(
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 1 {
+        if command.parameters.len() < 1 || command.parameters.len() > 2 {
+            println!("HERE");
             return Err(ProtocolError::InvalidArguments);
         }
         if self.players_state.contains_key(&command.parameters[0]) {
             eprint!("{}", format!("{:?}", self.players_state));
             return Err(ProtocolError::NameInUse);
         }
-        let spawn_coord: (f32, f32) = (1.0, 4.0);
+        println!("{:#?}", command.parameters.get(1));
+        let character: Characters = match command.parameters.get(1) {
+            Some(raw) => serde_json::from_str(raw).map_err(|_| ProtocolError::InvalidArguments)?,
+            None => Characters::PnjBlueSkull,
+        };
+        let spawn_coord: (f32, f32) = (3.0, 5.0);
         let spawn_name: String = self
             .world_config
             .world
@@ -35,6 +44,7 @@ impl WorldData {
             spawn_name,
             "start".to_string(),
             false,
+            character,
         );
 
         self.add_player(to_add);

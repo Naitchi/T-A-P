@@ -2,20 +2,20 @@ use super::struct_player::Entity;
 
 pub fn pnj_behaviour(entity: &mut Entity, player: &Entity) -> String {
     match entity.get_name().as_str() {
-        "Vald" => vamp_behaviour(entity, player),
+        "Rodolph" => rodolph_behaviour(entity, player),
         _ => entity.talk(player.get_name()),
     }
 }
 
 // TODO
-fn vamp_behaviour(entity: &mut Entity, player: &Entity) -> String {
+fn rodolph_behaviour(entity: &mut Entity, player: &Entity) -> String {
     let inv = player.get_inventory();
     for item in inv.items.clone() {
-        if item.name == "ale" {
-            return format!("NOOOO {} GET THIS ALE AWAY FROM ME", player.get_name());
-        }
-        if item.name == "Potion" {
-            return format!("PLEASE {} GIVE THIS POTION TO ME", player.get_name());
+        if item.name == "underware" {
+            return format!(
+                "Oooooh {}, Nice slibard, i wish i had the same",
+                player.get_name()
+            );
         }
     }
     entity.talk(player.get_name())

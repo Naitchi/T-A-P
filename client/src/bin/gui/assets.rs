@@ -61,6 +61,20 @@ pub fn character_coord(character: &Characters) -> (f32, f32) {
     }
 }
 
+pub fn character_type(character: &Characters) -> bool {
+    match character {
+        Characters::CharPriest
+        | Characters::CharGreenKnight
+        | Characters::CharRedKnight
+        | Characters::CharBlueKnight
+        | Characters::CharPriestFight
+        | Characters::CharGreenKnightFight
+        | Characters::CharRedKnightFight
+        | Characters::CharBlueKnightFight => true,
+        _ => false,
+    }
+}
+
 pub fn rotate_tile(tile: &Tile) -> (f32, bool, bool) {
     match tile {
         Tile::Doorrev => (0.0, true, false),

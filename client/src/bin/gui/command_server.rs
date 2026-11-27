@@ -108,7 +108,7 @@ impl Game {
             self.s_entities.player.pos = entity.coord;
         }
         self.s_entities.npcs = room.npcs;
-        self.s_entities.players = room.players;
+        self.s_entities.players = room.players; //Think to remove player from this list
         self.s_entities.player.location = room.name;
         self.s_world.items = room.items;
         self.update_map(room.walls);
