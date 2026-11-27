@@ -246,43 +246,8 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
-<<<<<<< Updated upstream
-=======
         ) {
             self.send_command(&format!("OPEN {} {}", x, y));
-        }
-    }
-
-    fn draw_item_menu(&self, item: &ItemView, placed: &mut Vec<Rect>) {
-        let (x, y) = item.pos;
-        let text = format!("Take {}", item.name);
-        let font_size = FONT_SIZE * self.zoom;
-        let width = measure_text(&text, None, font_size as u16, 1.0).width;
-        let height = font_size;
-        let gap = 2.0 * self.zoom;
-        let button_x = x * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom;
-        let mut button_y = y * PIX_PER_CELL * self.zoom + height;
-        loop {
-            let candidate = Rect::new(button_x, button_y, width, height + gap);
-            match placed.iter().find(|r| r.overlaps(&candidate)) {
-                Some(r) => button_y = r.y + r.h + gap,
-                None => break,
-            }
-        }
-        placed.push(Rect::new(button_x, button_y, width, height));
-        if draw_button(
-            button_x,
-            button_y,
-            width,
-            height,
-            &text,
-            self.zoom,
-            BUTTON_HOVER,
-            BUTTON_HOVER,
-            TEXT_COLOR,
->>>>>>> Stashed changes
-        ) {
-            self.send_command(&format!("TAKE {}", item.id));
         }
     }
 

@@ -28,13 +28,6 @@ pub struct ItemPos {
     pub y: f32,
 }
 
-#[derive(Debug, Deserialize, Clone)]
-pub struct ItemPos {
-    pub id: String,
-    pub x: f32,
-    pub y: f32,
-}
-
 #[derive(Debug, Deserialize)]
 pub struct LocationConfig {
     #[serde(skip)]

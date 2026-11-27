@@ -59,11 +59,7 @@ impl WorldData {
         }
         let mut location_state = HashMap::new();
         for loc_config in world_config.world.locations.values() {
-<<<<<<< Updated upstream
-            let npcs_entities = WorldData::init_pnj(loc_config, &world_config.npcs, &coords_f32)?;
-=======
             let npcs_entities = WorldData::init_pnj(loc_config, &world_config.npcs)?;
->>>>>>> Stashed changes
             for n in npcs_entities.clone() {
                 pnj_state.insert(n.get_id(), n);
             }
@@ -108,32 +104,6 @@ impl WorldData {
     ) -> Result<Vec<Entity>, ProtocolError> {
         let mut npcs_entities: Vec<Entity> = Vec::new();
         for spawn_conf in location.spawns.clone() {
-<<<<<<< Updated upstream
-            for _ in [1..spawn_conf.count] {
-                let o_npcs = npcs
-                    .get(&spawn_conf.npc_type)
-                    .ok_or(ProtocolError::internal("Err npcs type unknown"))?;
-                let coord = gen_coords.next().ok_or(ProtocolError::internal(
-                    "Err with coords generator, there is no coord",
-                ))?;
-                let mut entity_pnj = Entity::create(
-                    o_npcs.name.clone(),
-                    spawn_conf.npc_type.clone(),
-                    coord.clone(),
-                    false,
-                    o_npcs.stats.hp,
-                    location.name.clone(),
-                    location.key.clone(),
-                    true,
-                );
-                for dialogue in o_npcs.dialogue.iter() {
-                    entity_pnj.add_dialogue(dialogue.to_string())
-                }
-                if let Some(speed) = o_npcs.stats.speed {
-                    entity_pnj.set_stats(HashMap::from([("speed".to_string(), speed)]));
-                }
-                npcs_entities.push(entity_pnj)
-=======
             let o_npcs = npcs
                 .get(&spawn_conf.npc_type)
                 .ok_or(ProtocolError::internal("Err npcs type unknown"))?;
@@ -150,7 +120,6 @@ impl WorldData {
             );
             for dialogue in o_npcs.dialogue.iter() {
                 entity_pnj.add_dialogue(dialogue.to_string())
->>>>>>> Stashed changes
             }
             if let Some(speed) = o_npcs.stats.speed {
                 entity_pnj.set_stats(HashMap::from([("speed".to_string(), speed)]));
