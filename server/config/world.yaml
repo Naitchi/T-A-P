@@ -8,11 +8,15 @@ world:
       items:
         - id: "sword"
           x: 13.0
-          y: 5.0 
+          y: 8.0 
         
         - id: "axe"
           x: 10.0
           y: 5.0 
+        
+        - id: "shield"
+          x: 9.0
+          y: 5.0
       seed:
         [".   .   .   .   .   .   .   .   .   .   .   .   .   .   WD  PI  WU  WU ",
          ".   .   .   .   .   .   .   .   .   .   .   .   .   .   WD  PI  WU  WU ",
@@ -185,7 +189,7 @@ items:
       equiped: false
       body_part: Weapon
       stat_mod:
-        attack: 10  
+        attack: 50
   axe:
     name: "axe"
     description: "A beautiful axe"
@@ -194,7 +198,18 @@ items:
       equiped: false
       body_part: Weapon
       stat_mod:
-        attack: 300
+        attack: 10
+  
+  shield:
+    name: "shield"
+    description: "A wood shield"
+    cost: 50
+    item_type: !Equipement
+      equiped: false
+      body_part: Weapon
+      stat_mod:
+        attack: 5
+        defense: 5
   
   potion:
     name: "potion"

@@ -28,6 +28,9 @@ pub fn items_coord(stuff_name: &str) -> (f32, f32, f32) {
         "Rotten Flesh" => (3.0, 0.0, 0.0),
         "underware" => (3.0, 1.0, 0.0),
         "potion" => (2.0, 1.0, 0.0),
+        "axe" => (0.0, 1.0, 0.0),
+        "sword" => (1.0, 1.0, 0.0),
+        "shield" => (0.0, 2.0, 0.0),
 
         _ => (0.0, 1.0, 0.0),
     }
