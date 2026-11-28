@@ -2,9 +2,8 @@ use serde::{Deserialize};
 use shared::protocol::ProtocolError;
 use uuid::Uuid;
 use std::collections::HashMap;
-use crate::game::{struct_world_config::{LocationConfig, SpawnConfig}, struct_world_data::WorldData};
+use crate::game::{struct_world_config::{LocationConfig}, struct_world_data::WorldData};
 
-use super::struct_world_config::generate_uuid;
 
 #[derive(Debug, Deserialize)]
 pub struct Location {
@@ -25,14 +24,14 @@ pub struct Spawn{
     pub count: usize,
 }
 
-impl Spawn {
-    fn new(spawn_conf: SpawnConfig) -> Spawn {
-        Spawn {
-            npc_type: spawn_conf.npc_type.clone(),
-            count: spawn_conf.count.clone()
-        }
-    }
-}
+// impl Spawn {
+//     fn new(spawn_conf: SpawnConfig) -> Spawn {
+//         Spawn {
+//             npc_type: spawn_conf.npc_type.clone(),
+//             count: spawn_conf.count.clone()
+//         }
+//     }
+// }
 
 impl Location {
     pub fn new(lc: &LocationConfig, items_id: Vec<Uuid>, npcs_id: Vec<Uuid>, exits: HashMap<String, Uuid>) -> Location {

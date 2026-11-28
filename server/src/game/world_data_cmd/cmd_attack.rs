@@ -114,7 +114,7 @@ impl WorldData {
         let event = ServerEvent::InitFight(player_init_fight);
         events.push(event);
         let info_client = self.get_info_for_client(&fight)?;
-        self.store_or_finish(fight);
+        self.store_or_finish(fight)?;
         return Ok((CommandValue::FightValue(info_client), Some(events)));
     }
 
@@ -197,7 +197,7 @@ impl WorldData {
             player_mut.set_fighting(true);
         }
         let info = self.get_info_for_client(&fight)?;
-        self.store_or_finish(fight);
+        self.store_or_finish(fight)?;
         joined?;
         let mut events = Vec::new();
         let event = ServerEvent::JoinFight(PlayerJoinFight {
@@ -223,7 +223,7 @@ impl WorldData {
             .remove(&fight_id)
             .ok_or(ProtocolError::internal("Err fight unknown"))?;
         if *fight.status() != Status::WAITING4START {
-            self.store_or_finish(fight);
+            self.store_or_finish(fight)?;
             return Err(ProtocolError::FightAlreadyStarted);
         }
         if fight.is_ready(&player_name) != ready {
