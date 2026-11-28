@@ -5,8 +5,6 @@ use shared::protocol::{
 };
 
 impl WorldData {
-    // TODO pour l'instant c'est une version basique pour moi il faudrai rajouter les stats ou un truc comme ca on verra
-    // Et pourquoi pas faire le jeu en hardcore en mode tu tombe tu respawn plus mais je crois que le sujet nous empeche de faire ca. apres ca pourrait etre un mode en plus.
 
     pub fn cmd_status(
         &mut self,

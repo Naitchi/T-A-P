@@ -22,7 +22,6 @@ pub struct ItemUse {
     pub effect: Option<ItemEffect>,
 }
 
-// cmd_use => USE id_item id_target
 
 impl WorldData {
     pub fn cmd_use(
@@ -64,7 +63,11 @@ impl WorldData {
             ItemType::Consumable(consumable) => consumable.effect.clone(),
             _ => None,
         };
-        let changed = if is_equipement { player_name } else { target_id };
+        let changed = if is_equipement {
+            player_name
+        } else {
+            target_id
+        };
         let before = self
             .get_entity(changed)
             .map(|entity| entity.get_stats())
@@ -116,44 +119,11 @@ impl WorldData {
         let result = match command.parameters[0].as_str() {
             "CONSUM" => self.cmd_use_consumable(command),
             "EQUIP" => self.cmd_use_equipement(command),
-            _ => return Err(ProtocolError::InvalidArguments)
+            _ => return Err(ProtocolError::ItemNotUsable)
         };
         result
     }
-    //     &mut self,
-    //     command: &Command,
-    // ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-    //     let item_id = command.parameters[0].clone();
-    //     let target_id = command.parameters[1].clone();
-    //     let item = self
-    //         .items
-    //         .get(&item_id)
-    //         .ok_or(ProtocolError::ItemNotFound)?
-    //         .clone();
-    //     let player_name = command.username.clone();
-    //     let (player, target) = self.get_two_entities_mut(&player_name, &target_id)?;
-
-    //     let result = match item.item_type.clone() {
-    //         ItemType::Equipement(_) => {
-    //             if target_id != player_name {
-    //                 return Err(ProtocolError::InvalidTarget);
-    //             }
-    //             self.cmd_use_equipement(&mut command)
-    //         }
-    //         ItemType::Consumable(_) => {
-    //             if let Some(ref targ) = target {
-    //                 if targ.get_location_id() != player.get_location_id() {
-    //                     return Err(ProtocolError::TargetNotFound);
-    //                 }
-    //             }
-    //             self.cmd_use_consumable(&mut command)
-    //         }
-    //         _ => return Err(ProtocolError::ItemNotUsable),
-    //     }?;
-    //     Ok(result)
-    // }
-
-
+  
     // TODO: Verifier la quantite et tout ce qui s'en suit
     pub fn cmd_use_consumable(
         &mut self,
@@ -167,6 +137,9 @@ impl WorldData {
         if let ItemType::Consumable(consum) = &mut item.item_type {
             let mod_stat = consum.get_mod_stats();
             if let Some(targ) = target {
+                if targ.get_location_id() != player.get_location_id() {
+                    return  Err(ProtocolError::TargetNotFound)
+                }
                 targ.apply_mod_stats(&mod_stat);
                 let target_state = targ.get_state();
                 let event_t = ServerEvent::UpdatePlayerState(target_state);
@@ -186,45 +159,16 @@ impl WorldData {
         let response = format!("{}", item.id.clone());
         Ok((CommandValue::UseValue(response), Some(events)))
     }
-    //     &mut self,
-    //     command: &Command
-    // ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-    //     let (player, target, item) = self.get_mut_cmd_use_consum(
-    //         &command.username,
-    //         &command.parameters[2],
-    //         &command.parameters[1]
-    //     )?;
-    //     let mut events: Vec<ServerEvent> = Vec::new();
-    //     if let ItemType::Consumable(consum) = &mut item.item_type.clone() {
-    //         let mod_stat = consum.get_mod_stats();
-    //         if let Some(targ) = target {
-    //             targ.apply_mod_stats(&mod_stat);
-    //             let target_state = targ.get_state();
-    //             let event_t = ServerEvent::UpdatePlayerState(target_state);
-    //             events.push(event_t);
-    //         }
-    //         else {
-    //             player.apply_mod_stats(&mod_stat);
-    //         }
-    //         consum.amont -= 1;
-    //         if consum.amont < 1 {
-    //             let item_id = item.id.clone();
-    //             let _ = player.get_mut_inventory().remove_item(item_id);
-    //             self.items_state.remove(&item_id);
-    //         }
-    //     }
-    //     let player_state = player.get_state();
-    //     let event_p = ServerEvent::UpdatePlayerState(player_state);
-    //     events.push(event_p);
-    //     let response = format!("{}", item.id.clone());
-    //     Ok((CommandValue::UseValue(response), Some(events)))
-    // }
 
     pub fn cmd_use_equipement(
         &mut self,
         command: &Command
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        let (player, item, old_item) = self.get_mut_cmd_use_equip(&command.username, &command.parameters[1])?;
+        let (
+            player,
+            item,
+            old_item
+        ) = self.get_mut_cmd_use_equip(&command.username, &command.parameters[1])?;
         if let ItemType::Equipement(equipement) = &mut item.item_type {
             let mod_stat = equipement.get_mod_stats();
             equipement.equiped = !equipement.equiped;
@@ -326,9 +270,9 @@ impl WorldData {
         let old_item = equipements.get(&str_body_part)
         .ok_or(ProtocolError::internal("Error body part unknown"))?;
         if let Some(old_item_id) = old_item {
-            let old_item_id_uuid = Uuid::parse_str(old_item_id)
-            .map_err(|e| ProtocolError::internal(&format!("Error during Uuid::parse_str {}", e)))?;
-            let [item, old_item] = items_state.get_disjoint_mut([&item_id_uuid, &old_item_id_uuid]);
+            // let old_item_id_uuid = Uuid::parse_str(old_item_id)
+            // .map_err(|e| ProtocolError::internal(&format!("Error during Uuid::parse_str {}", e)))?;
+            let [item, old_item] = items_state.get_disjoint_mut([&item_id_uuid, &old_item_id]);
             if let Some(i) = item {
                 let mut_player = players_state.get_mut(player_name)
                 .ok_or(ProtocolError::PlayerNotFound)?;
