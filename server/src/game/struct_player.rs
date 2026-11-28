@@ -377,4 +377,10 @@ impl Entity {
             self.group = Some(group_name.to_string())
         }
     }
+
+    pub fn restore_hp(&mut self) {
+        if let Some(hp_max) = self.stats.get("hp_max").copied() {
+            self.stats.insert("hp".to_string(), hp_max);
+        }
+    }
 }

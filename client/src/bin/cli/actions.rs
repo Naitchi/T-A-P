@@ -78,32 +78,59 @@ impl App {
         }
     }
 
-    pub fn fn_attack(&mut self, ennemie: Vec<String>) {
-        // TODO voir dans le serveur si ils peuvent se target eux meme
-        // TODO juste faire pour qu'on puisse attaquer un joueur dans le back enfaite IKEK
-        let possible_ennemies: Vec<SelectOption> =
-            if let Some(room) = &self.data.room {
-                npc_options(&room.npcs)
-            } else {
-                vec![]
-            };
-
-        if !ennemie.is_empty() {
-            if let Err(e) = send_command_to_serv(
-                &mut self.connection.writer,
-                &format!("ATTACK {}", ennemie[0]),
-            ) {
-                self.log(&e);
-            }
+    pub fn fn_attack(&mut self, args: Vec<String>) {
+        let Some(room) = self.data.room.clone() else {
+            self.log("Error while fetching room: No room.");
             self.reset_select_options();
-        } else if !possible_ennemies.is_empty() {
-            self.select.show = true;
-            self.select.options = possible_ennemies;
-            self.select.callback = Some(App::fn_attack);
-            self.select.title = "the personn you want to attack: ".to_string();
-        } else {
-            self.log("No one to attack.");
+            return;
+        };
+        let ennemies = npc_options(&room.npcs);
+        let joinable: Vec<SelectOption> = room
+            .players_in_fight
+            .iter()
+            .filter(|name| **name != self.connection.username)
+            .map(|name| SelectOption::new(name, &format!("JOIN {}", name)))
+            .collect();
+
+        match args.first().map(String::as_str) {
+            None if !joinable.is_empty() => self.open_attack_select(
+                "what you want to do: ",
+                to_options(&["Attack", "Join"]),
+            ),
+            None | Some("Attack") if ennemies.is_empty() => {
+                self.log("No one to attack.");
+                self.reset_select_options();
+            }
+            None | Some("Attack") => self.open_attack_select(
+                "the personn you want to attack: ",
+                ennemies,
+            ),
+            Some("Join") if joinable.is_empty() => {
+                self.log("No fight to join.");
+                self.reset_select_options();
+            }
+            Some("Join") => self.open_attack_select(
+                "the player whose fight you want to join: ",
+                joinable,
+            ),
+            Some(target) => {
+                if let Err(e) = send_command_to_serv(
+                    &mut self.connection.writer,
+                    &format!("ATTACK {}", target),
+                ) {
+                    self.log(&e);
+                }
+                self.reset_select_options();
+            }
         }
+    }
+
+    fn open_attack_select(&mut self, title: &str, options: Vec<SelectOption>) {
+        self.select.show = true;
+        self.select.selected = 0;
+        self.select.options = options;
+        self.select.callback = Some(App::fn_attack);
+        self.select.title = title.to_string();
     }
 
     pub fn fn_group(&mut self, args: Vec<String>) {
@@ -464,6 +491,7 @@ pub fn item_label(item: &ItemView) -> String {
 
 fn npc_options(npcs: &[EntityState]) -> Vec<SelectOption> {
     npcs.iter()
+        .filter(|npc| !npc.is_fighting)
         .map(|npc| SelectOption::new(&npc.name, &npc.id))
         .collect()
 }
