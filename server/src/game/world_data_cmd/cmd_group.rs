@@ -1,7 +1,7 @@
 use super::super::struct_group::Group;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::ProtocolError;
+use shared::protocol::{ProtocolError};
 use shared::protocol::{
     CommandValue, GroupInvite, GroupJoin, GroupLeave, GroupUpdateLeader, ServerEvent,
 };
@@ -14,7 +14,6 @@ impl WorldData {
         if command.parameters.is_empty() || command.parameters.len() > 3 {
             return Err(ProtocolError::InvalidArguments);
         }
-        println!("{}", format!("{:?}", command.parameters));
         let result = match command.parameters[0].to_uppercase().as_str() {
             "CREATE" => self.cmd_group_create(command),
             "INVITE" => self.cmd_group_invite(command),
@@ -35,18 +34,20 @@ impl WorldData {
         if command.parameters.len() != 1 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let player = self
-            .players_state
-            .get_mut(&command.username)
-            .ok_or(ProtocolError::internal("Err username unknown\n"))?;
-        let group_name = &player
-            .get_group()
-            .ok_or(ProtocolError::NotInGroup)?
-            .to_string();
-        let group = self
-            .groups_state
-            .get_mut(group_name)
-            .ok_or(ProtocolError::internal("Err group unknown\n"))?;
+        let WorldData {
+            players_state,
+            groups_state,
+            ..
+        } = self;
+        let player = players_state.get_mut(&command.username)
+        .ok_or(ProtocolError::PlayerNotFound)?;
+        let tmp_group_name = player.get_group();
+        if tmp_group_name.is_none(){
+            return Err(ProtocolError::NotInGroup)
+        }
+        let group_name = tmp_group_name.unwrap();
+        let group = groups_state.get_mut(&group_name)
+        .ok_or(ProtocolError::GroupNotFound)?;
         let index = group
             .members
             .iter()
@@ -61,10 +62,9 @@ impl WorldData {
         });
         events.push(event);
         if group.members.is_empty() {
-            self.groups_state.remove(group_name);
+            self.groups_state.remove(&group_name);
             return Ok((CommandValue::GroupLeaveValue, None));
-        } else if !group.members.contains(group_name) {
-            println!("group members = {:#?}", group.members.clone());
+        } else if !group.members.contains(&group_name) {
             let new_leader = group.members[0].clone();
             group.leader = new_leader.clone();
             group.group_name = new_leader.clone();
@@ -85,7 +85,7 @@ impl WorldData {
             });
             let group = self
                 .groups_state
-                .remove(group_name)
+                .remove(&group_name)
                 .ok_or(ProtocolError::internal("Error group unknown for remove\n"))?;
             self.groups_state.insert(group.group_name.clone(), group);
             events.push(event);
@@ -149,7 +149,7 @@ impl WorldData {
         if target_group.is_none() {
             let group = self
                 .groups_state
-                .get_mut(group_name)
+                .get_mut(&group_name)
                 .ok_or("Err group unknown.\n")
                 .unwrap();
             group.invitations.push(target.get_name());
@@ -198,4 +198,19 @@ impl WorldData {
         }
         Ok((CommandValue::GroupCreateValue(group_name), None))
     }
+
+    // pub fn get_mut_cmd_group_leave(&mut self, player_name: String) -> Result<(&mut Entity, &mut Group), ProtocolError>{
+    //     let WorldData {
+    //         players_state,
+    //         groups_state,
+    //         ..
+    //     } = self;
+    //     let player = players_state.get_mut(&player_name)
+    //     .ok_or(ProtocolError::PlayerNotFound)?;
+    //     let group_name = player.get_group()
+    //     .ok_or(ProtocolError::NotInGroup)?;
+    //     let group = groups_state.get_mut(group_name)
+    //     .ok_or(ProtocolError::GroupNotFound)?;
+    //     Ok((player, group))
+    // }
 }

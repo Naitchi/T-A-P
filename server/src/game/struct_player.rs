@@ -419,8 +419,8 @@ impl Entity {
     //     }
     // }
 
-    pub fn get_group(&self) -> Option<&String> {
-        self.group.as_ref()
+    pub fn get_group(&self) -> Option<String> {
+        self.group.clone()
     }
 
     pub fn set_group(&mut self, group_name: &str) {

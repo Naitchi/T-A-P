@@ -42,7 +42,7 @@ impl WorldData {
             player.get_group().ok_or(ProtocolError::NotInGroup)?;
         let group = self
             .groups_state
-            .get(group_name)
+            .get(&group_name)
             .ok_or(ProtocolError::NotInGroup)?;
         for name in group.members.clone() {
             println!("{}", name);
