@@ -59,7 +59,6 @@ impl WorldData {
             player_mut.set_coord((new_x, new_y));
         }
 
-        let (x, y) = player.get_coord();
-        Ok((CommandValue::TryMoveValue((x, y)), None))
+        Ok((CommandValue::TryMoveValue((new_x, new_y)), None))
     }
 }

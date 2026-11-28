@@ -1,10 +1,10 @@
 use crate::game::struct_item::{
     BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem,
 };
-use crate::game::struct_world_config::{Inventory, Quest};
+use crate::game::struct_world_config::{Quest};
 use shared::protocol::{
-    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, InventoryView,
-    ItemTypeView, ItemView, QuestItemView, QuestView, Room
+    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView,
+    ItemTypeView, ItemView, QuestItemView, QuestView
 };
 
 pub trait View {
@@ -16,7 +16,7 @@ impl View for Quest {
     type StructView = QuestView;
     fn get_view(&self) -> QuestView {
         QuestView {
-            id: self.id.copy(),
+            id: self.id.clone(),
             name: self.name.clone(),
             giver: self.giver.clone().unwrap(),
             description: self.description.clone(),
@@ -95,7 +95,7 @@ impl View for Item {
     type StructView = ItemView;
     fn get_view(&self) -> ItemView {
         ItemView {
-            id: self.id.copy(),
+            id: self.id.clone(),
             name: self.name.clone(),
             description: self.description.clone(),
             cost: self.cost.clone(),
@@ -104,18 +104,18 @@ impl View for Item {
     }
 }
 
-impl View for Inventory {
-    type StructView = InventoryView;
-    fn get_view(&self) -> InventoryView {
-        let mut items_view = Vec::new();
-        for i in self.items.clone() {
-            let item_view = i.get_view();
-            items_view.push(item_view);
-        }
-        InventoryView {
-            size: self.size,
-            items: items_view,
-        }
-    }
-}
+// impl View for Inventory {
+//     type StructView = InventoryView;
+//     fn get_view(&self) -> InventoryView {
+//         let mut items_view = Vec::new();
+//         for i in self.items.clone() {
+//             let item_view = i.get_view();
+//             items_view.push(item_view);
+//         }
+//         InventoryView {
+//             size: self.size,
+//             items: items_view,
+//         }
+//     }
+// }
 

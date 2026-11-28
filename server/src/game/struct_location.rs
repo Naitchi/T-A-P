@@ -36,9 +36,8 @@ impl Spawn {
 
 impl Location {
     pub fn new(lc: &LocationConfig, items_id: Vec<Uuid>, npcs_id: Vec<Uuid>, exits: HashMap<String, Uuid>) -> Location {
-        let id = generate_uuid();
         Location {
-            id:id,
+            id:lc.id.clone(),
             name:lc.name.clone(),
             description:lc.description.clone(),
             exits:exits,

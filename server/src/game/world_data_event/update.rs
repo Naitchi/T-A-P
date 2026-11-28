@@ -1,4 +1,5 @@
 use crate::game::{struct_world_data::WorldData, trait_view::View};
+use crate::game::struct_location::Location;
 use shared::entity_state::EntityState;
 use shared::protocol::{ProtocolError, Room, ServerEvent, UpdateInventory};
 use uuid::Uuid;
@@ -11,18 +12,18 @@ impl WorldData {
         let fight_private = self.fights_state
         .get(fight_id)
         .ok_or(ProtocolError::internal(format!("Err fight unknown fight_id = {}\n", fight_id).as_ref()))?;
-        let fight = self.get_info_for_client(fight_private);
+        let fight = self.get_info_for_client(fight_private)?;
         let event = ServerEvent::UpdateFight(fight);
         Ok(event)
     }
 
     pub fn update_room(&self, room_id: &Uuid) -> Result<ServerEvent, ProtocolError> {
         let location: &Location = self.get_location(room_id)?;
-        let lst_player = self.get_room_players(room_id);
+        let lst_player = self.get_players_in(room_id);
         let mut items_view = Vec::new();
         for i in location.items.clone() {
             let item = self
-                .items
+                .items_state
                 .get(&i)
                 .ok_or(ProtocolError::internal(&format!(
                     "Err item not found by id {}",
@@ -39,14 +40,12 @@ impl WorldData {
         let npcs_id = location.npcs_id.clone(); 
         let mut pnj_states: Vec<EntityState> = Vec::new();
         for id in npcs_id {
-            let npc_entity = self.pnj_state.get(&id)
-            .ok_or(ProtocolError::internal("Error npc not found"))?;
-            let state = npc_entity.get_state();
+            let state = self.get_entity_state(String::from(id.clone()).as_str())?;
             pnj_states.push(state);
         }
 
         let walls = fill_walls(&location.seed);
-        let players_in_fight = self.get_players_fight(&room_name)?;
+        let players_in_fight = self.get_players_fight(room_id)?;
         let npc_descriptions = self.npc_descriptions(&pnj_states);
         let room = Room {
             id: room_id.clone(),
@@ -69,7 +68,8 @@ impl WorldData {
             .players_state
             .get(player_name)
             .ok_or(ProtocolError::internal("Err player unknown.\n"))?;
-        let inventory_view = entity_player.get_inventory().get_view();
+        // let inventory_view = entity_player.get_inventory().get_view();
+        let inventory_view = self.get_inventory_view(entity_player.get_inventory())?;
         let update_inv = UpdateInventory {
             player_name: entity_player.get_name(),
             inventory_view,
@@ -81,10 +81,10 @@ impl WorldData {
     pub fn npc_descriptions(&self, npcs: &[EntityState]) -> HashMap<String, String> {
         npcs.iter()
             .filter_map(|state| {
-                let entity = self.get_entity(&state.id).ok()?;
+                let entity = self.get_entity(String::from(state.id).as_str()).ok()?;
                 let definition =
                     self.world_config.npcs.get(&entity.get_npc_type())?;
-                Some((state.id.clone(), definition.description.clone()))
+                Some((String::from(state.id.clone()), definition.description.clone()))
             })
             .collect()
     }

@@ -24,15 +24,12 @@ impl WorldData {
             .npcs_id
             .clone();
         for name in players_in {
-            let p = self.get_entity(&name)?;
-            players.push(p.get_state());
+            let state = self.get_entity_state(name.as_str())?;
+            players.push(state);
         }
         for npc_id in npcs_id {
-            let p = self
-                .pnj_state
-                .get(&npc_id)
-                .ok_or(ProtocolError::internal("Error npc not found"))?;
-            pnj.push(p.get_state());
+            let state = self.get_entity_state(String::from(npc_id).as_str())?;
+            pnj.push(state);
         }
         let info_display = InfoDisplay {
             room: room_display,

@@ -1,5 +1,5 @@
 use super::super::struct_world_data::WorldData;
-use crate::protocol::struct_commands::Command;
+use crate::{protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent};
 
 // TODO HERE WIP
@@ -20,11 +20,11 @@ impl WorldData {
 
             (player.get_location_id(), player.get_coord())
         };
+
         let actual_room = self
         .get_location(&actual_room_id)?;
         let next_room_id = actual_room.exits.get(&direction)
         .ok_or(ProtocolError::NoExit)?;
-        let actual_room_name = actual_room.name.clone();
         let next_room = self
         .get_location(next_room_id)?;
         let next_room_name = next_room.name.clone();
@@ -40,14 +40,7 @@ impl WorldData {
             "west" => (longest_line.split_whitespace().count() as f32 - 1.0, y),
             _ => unreachable!(),
         };
-        {
-            let player = self
-            .get_entity_mut(&command.username)?;
-
-            player.set_location(&next_room_name, &next_room_id);
-            player.set_coord(new_pos);
-        }
-        let next_room_id_str = String::From(next_room_id.copy());
+        let next_room_id_str = String::from(next_room_id.clone());
         let result = CommandValue::MoveValue(next_room_id_str);
         let mut events = Vec::new();
         events.push(ServerEvent::RoomEnter(PlayerMoveRoom {
@@ -55,13 +48,24 @@ impl WorldData {
             from_room: actual_room_id,
             to_room: Some(next_room_id.clone()),
         }));
-        let evt_update_room = self.update_room(&next_room_id)?;
         events.push(ServerEvent::RoomLeave(PlayerMoveRoom {
             player_name: command.username.clone(),
             from_room: actual_room_id,
             to_room: Some(next_room_id.clone()),
         }));
+        let tmp = next_room_id.clone();
+        let player = self
+        .get_entity_mut(&command.username)?;
+
+        player.set_location(&next_room_name, &tmp);
+        player.set_coord(new_pos);
+        let evt_update_room = self.update_room(&tmp)?;
         events.push(evt_update_room);
+
         Ok((result, Some(events)))
     }
+
+    // pub fn get_mut_cmd_move(&mut self) -> Result<&mut Entity, >{
+
+    // }
 }

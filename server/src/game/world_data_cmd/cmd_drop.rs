@@ -42,7 +42,7 @@ impl WorldData {
 
         let (mut_player, mut_location) = {
             let player = self.get_entity(&player_name)?;
-            if !player.get_inventory().check_in(item_id.copy()) {
+            if !player.get_inventory().check_in(item_id.clone()) {
                 return Err(ProtocolError::ItemNotInInventory);
             };
             let item = self.get_item(&item_id)?;
@@ -54,8 +54,8 @@ impl WorldData {
             let data = self.get_mut_cmd_drop(&player_name)?;
             data
         };
-        let _ = mut_player.get_mut_inventory().remove_item(item_id.copy())?;
-        mut_location.items.push(item_id.copy());
+        let _ = mut_player.get_mut_inventory().remove_item(item_id.clone())?;
+        mut_location.items.push(item_id.clone());
         let location_id = mut_location.id.clone();
         let event_update_room = self.update_room(&location_id)?;
         let mut events = Vec::new();

@@ -1,6 +1,6 @@
 use super::super::struct_player::Entity;
 use super::super::struct_world_data::WorldData;
-use crate::{game::struct_world_config::generate_uuid, protocol::struct_commands::Command};
+use crate::{protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 impl WorldData {
@@ -21,17 +21,16 @@ impl WorldData {
         .find(|(_, loc)| loc.name == "entrance")
         .ok_or(ProtocolError::internal("Location start not found"))?;
         let id = id_tmp.clone();
+
         let loc = loc_tmp;
         let player_name: String = command.parameters[0].clone();
-        let player_id = generate_uuid();
         let to_add: Entity = Entity::create(
             player_name.clone(),
-            player_id,
             spawn_coord,
-            true,
             loc.name.clone(),
-            loc.id.copy(),
-            false
+            loc.id.clone(),
+            false,
+            100,
         );
 
         self.add_player(to_add);

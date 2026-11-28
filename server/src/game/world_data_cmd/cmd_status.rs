@@ -24,7 +24,7 @@ impl WorldData {
         } else {
             "healthy"
         };
-        let p_state = player.get_state();
+        let p_state = self.get_entity_state(&command.username)?;
         let events = vec![ServerEvent::UpdatePlayerState(p_state)];
         Ok((
             CommandValue::StatusValue(StatusResult {

@@ -31,7 +31,7 @@ impl WorldData {
             }
         }
         if self.players_state.contains_key(&command.username) {
-            events.extend(self.remove_player(command.username.clone()));
+            events.extend(self.remove_player(command.username.clone())?);
         }
         if let Ok(event) = self.update_room(&room_id) {
             events.push(event);

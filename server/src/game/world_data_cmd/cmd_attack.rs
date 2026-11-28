@@ -5,6 +5,7 @@ use super::super::struct_world_config::Npc;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
 use rand::Rng;
+use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
 use shared::protocol::{
     AttackResult, CommandValue, FightLog, FightLogAction, FightResult,
@@ -58,11 +59,18 @@ impl WorldData {
         Ok((value, Some(events)))
     }
 
-    pub fn get_info_for_client(&self, fight: &FightPrivate) -> Fight {
-        let states_of = |team: &Vec<String>| {
+    pub fn get_info_for_client(&self, fight: &FightPrivate) -> Result<Fight, ProtocolError> {
+        let states_of = |team: &Vec<String>| -> Result<Vec<EntityState>, ProtocolError> {
             team.iter()
                 .filter_map(|name| self.get_entity(name).ok())
-                .map(|entity| entity.get_state())
+                .map(|entity| -> Result<EntityState, ProtocolError> {
+                    if entity.is_npc(){
+                        self.get_entity_state(String::from(entity.get_id()).as_str())
+                    }
+                    else {
+                        self.get_entity_state(&entity.get_name().as_str())
+                    }
+                })
                 .collect()
         };
         let result = Fight {
@@ -70,11 +78,11 @@ impl WorldData {
             status: fight.status().clone(),
             turn_nb: fight.turn_nb().clone(),
             player_turn: fight.current_player().cloned(),
-            red: states_of(&fight.red()),
-            blue: states_of(&fight.blue()),
+            red: states_of(&fight.red())?,
+            blue: states_of(&fight.blue())?,
             effects: fight.effects().clone(),
         };
-        result
+        Ok(result)
     }
 
     fn cmd_attack_init(
@@ -105,7 +113,7 @@ impl WorldData {
         let mut events: Vec<ServerEvent> = Vec::new();
         let event = ServerEvent::InitFight(player_init_fight);
         events.push(event);
-        let info_client = self.get_info_for_client(&fight);
+        let info_client = self.get_info_for_client(&fight)?;
         self.store_or_finish(fight);
         return Ok((CommandValue::FightValue(info_client), Some(events)));
     }
@@ -188,7 +196,7 @@ impl WorldData {
             let player_mut = self.get_entity_mut(&player_name)?;
             player_mut.set_fighting(true);
         }
-        let info = self.get_info_for_client(&fight);
+        let info = self.get_info_for_client(&fight)?;
         self.store_or_finish(fight);
         joined?;
         let mut events = Vec::new();
@@ -222,7 +230,7 @@ impl WorldData {
             fight.switch_ready(&player_name);
         }
         let started = self.try_start(&mut fight);
-        let info = self.get_info_for_client(&fight);
+        let info = self.get_info_for_client(&fight)?;
         let end_events = self.store_or_finish(fight)?;
         started?;
         Ok((CommandValue::FightValue(info), Some(end_events)))
@@ -370,7 +378,6 @@ impl WorldData {
         npc_id: &Uuid,
     ) -> Result<(), ProtocolError> {
         let player = self.get_entity(player_name)?;
-        // println!("debug keys pnj states {:#?}", self.pnj_state.keys());
         let npc_id_str = String::from(npc_id.clone());
         let npc = self.get_entity(&npc_id_str)?;
         if npc.get_location_id() != player.get_location_id() {
@@ -695,7 +702,7 @@ impl WorldData {
             }
             return Ok(events);
         } else if fight.is_over() {
-            events.push(ServerEvent::UpdateFight(self.get_info_for_client(&fight)));
+            events.push(ServerEvent::UpdateFight(self.get_info_for_client(&fight)?));
             let winner = match fight.status() {
                 Status::BLUEWIN => Team::Blue,
                 _ => Team::Red,

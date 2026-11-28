@@ -1,13 +1,10 @@
 use std::collections::HashMap;
-use std::hash::Hash;
-use std::os::linux::raw::stat;
-
 use crate::game::struct_item::{
-    BodyPart, EquipementItem, Item, ItemType, reverse_stats_mod,
+    BodyPart, EquipementItem, Item, ItemType
 };
 use crate::game::struct_world_config::{Npc, SpawnConfig, generate_uuid};
-use crate::game::{struct_world_config::Quest, trait_view::View};
-use shared::{characters_enum::Characters, entity_state::EntityState};
+use crate::game::{struct_world_config::Quest};
+use shared::{characters_enum::Characters};
 use shared::protocol::ProtocolError;
 use uuid::Uuid;
 
@@ -53,6 +50,12 @@ impl Entity {
         stats.insert("attack".to_string(), 10);
         stats.insert("defense".to_string(), 10);
         let asset = Characters::PnjHoodCharacter;
+        let equipement = HashMap::from([
+            ("Legs".to_string(), None),
+            ("Arms".to_string(), None),
+            ("Chest".to_string(), None),
+            ("Head".to_string(), None),
+            ("Weapon".to_string(), None)]);
         Entity {
             id: Uuid::new_v4(),
             name,
@@ -70,7 +73,7 @@ impl Entity {
             finished_quests: HashMap::new(),
             group: None,
             character: asset,
-            equipement: HashMap::new(),
+            equipement: equipement,
         }
     }
 
@@ -163,6 +166,10 @@ impl Entity {
         self.npc_type.clone()
     }
 
+    pub fn get_character(&self) -> Characters{
+        self.character.clone()
+    }
+
     pub fn is_npc(&self) -> bool {
         self.is_npc.clone()
     }
@@ -222,11 +229,6 @@ impl Entity {
         if let Some(equipement_id) = self.equipement.remove(part) {
             self.equipement.insert(part.to_string(), None);
             return equipement_id
-            // let item = self.inventory.get_item(equipement_id.clone())?;
-            // if let ItemType::Equipement(equipement) = item.item_type.clone() {
-                // let mod_stats = &equipement.clone().get_mod_stats();
-                // let new_stats = reverse_stats_mod(mod_stats);
-                // let _ = self.apply_mod_stats(&new_stats)?;
         }
         return None
     }
@@ -244,7 +246,6 @@ impl Entity {
             BodyPart::Arms => "Arms",
         };
         self.equipement.insert(part.to_string(), Some(id.clone()));
-        let _ = self.apply_mod_stats(&equipement.stat_mod)?;
 
         Ok(())
     }
@@ -401,22 +402,22 @@ impl Entity {
         self.coord.1 += y2;
     }
 
-    pub fn get_state(&self) -> EntityState {
-        EntityState {
-            name: self.name.clone(),
-            id: if self.is_npc {
-                self.id.to_string()
-            } else {
-                self.name.clone()
-            },
-            coord: self.coord,
-            stats: self.get_stats(),
-            location: self.location.clone(),
-            inventory: self.get_inventory().get_view(),
-            is_fighting: self.is_fighting(),
-            character: self.character.clone(),
-        }
-    }
+    // pub fn get_state(&self) -> EntityState {
+    //     EntityState {
+    //         name: self.name.clone(),
+    //         id: if self.is_npc {
+    //             self.id.to_string()
+    //         } else {
+    //             self.name.clone()
+    //         },
+    //         coord: self.coord,
+    //         stats: self.get_stats(),
+    //         location: self.location.clone(),
+    //         inventory: self.get_inventory().get_view(),
+    //         is_fighting: self.is_fighting(),
+    //         character: self.character.clone(),
+    //     }
+    // }
 
     pub fn get_group(&self) -> Option<&String> {
         self.group.as_ref()

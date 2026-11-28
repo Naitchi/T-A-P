@@ -1,5 +1,5 @@
 use super::super::struct_world_data::WorldData;
-use crate::{game::trait_view::View, protocol::struct_commands::Command};
+use crate::{protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 impl WorldData {
@@ -18,8 +18,9 @@ impl WorldData {
             );
             return Err(ProtocolError::InternalError(txt));
         };
+        let inventory_view = self.get_inventory_view(player.get_inventory())?;
         Ok((
-            CommandValue::InventoryValue(player.get_inventory().get_view()),
+            CommandValue::InventoryValue(inventory_view),
             None,
         ))
     }

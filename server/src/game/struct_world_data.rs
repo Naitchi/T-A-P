@@ -3,14 +3,15 @@ use super::struct_player::Entity;
 use super::struct_world_config::{Quest, WorldConfig};
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
-use crate::game::struct_item::{BodyPart, ItemType};
+use crate::game::struct_item::{BodyPart};
 use crate::game::struct_location::Location;
-use crate::game::struct_world_config::{LocationConfig, Npc, generate_uuid};
+use crate::game::struct_world_config::{LocationConfig, Npc, Inventory};
+use crate::game::trait_view::View;
 use crate::protocol::struct_commands::{Command, CommandType};
 use rand::Rng;
-use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use shared::entity_state::EntityState;
+use shared::protocol::{CommandValue, InventoryView, ProtocolError, ServerEvent};
 use std::collections::{HashMap, HashSet};
-use std::hash::Hash;
 use std::result::Result;
 use uuid::Uuid;
 
@@ -157,7 +158,7 @@ impl WorldData {
                 exits.insert(direction.clone(), lc_exit.id.clone());
             }
             let loc = Location::new(&lc, items_id, npcs_id, exits);
-            locations.insert(lc.id.clone(), loc);
+            locations.insert(loc.id.clone(), loc);
         }
         Ok((locations, npcs_state, items_state))
     }
@@ -175,7 +176,7 @@ impl WorldData {
                 CommandType::Inventory,
                 WorldData::cmd_inventory as FnCmdResult,
             ),
-            (CommandType::Talk, WorldData::cmd_talk as FnCmdResult),
+            // (CommandType::Talk, WorldData::cmd_talk as FnCmdResult), // TODO
             (CommandType::Attack, WorldData::cmd_connect as FnCmdResult),
             (CommandType::Status, WorldData::cmd_status as FnCmdResult),
             (CommandType::Quest, WorldData::cmd_quest as FnCmdResult),
@@ -305,11 +306,11 @@ impl WorldData {
     ) -> String
     {
         let str_body_part = match body_part {
-            BodyPart::Arms => "arms",
-            BodyPart::Chest => "chest",
-            BodyPart::Head => "head",
-            BodyPart::Legs => "legs",
-            BodyPart::Weapon => "weapon"
+            BodyPart::Arms => "Arms",
+            BodyPart::Chest => "Chest",
+            BodyPart::Head => "Head",
+            BodyPart::Legs => "Legs",
+            BodyPart::Weapon => "Weapon"
             
         };
         str_body_part.to_string()
@@ -366,6 +367,46 @@ impl WorldData {
         let mut test = quest_infos.clone();
         test.giver = Some(npc.name.clone());
         Ok((test, quest_id.clone()))
+    }
+
+    pub fn get_items(&self, items: Vec<Uuid>) -> Result<Vec<&Item>, ProtocolError> {
+        let mut result = Vec::new();
+        for id in items {
+            let item = self.get_item(&id)?;
+            result.push(item);
+        }
+        Ok(result)
+    }
+
+    pub fn get_inventory_view(&self, inventory: &Inventory) -> Result<InventoryView, ProtocolError> {
+        let items = self.get_items(inventory.items.clone())?;
+        let mut items_view = Vec::new();
+        for i in items {
+            let view = i.get_view();
+            items_view.push(view);
+        }
+        let inv_view = InventoryView {
+            size: inventory.size.clone(),
+            items: items_view,
+        };
+        Ok(inv_view)
+    }
+
+    pub fn get_entity_state(&self, entity_name_id: &str) -> Result<EntityState, ProtocolError> {
+        let entity = self.get_entity(entity_name_id)?;
+        let inventory_view = self.get_inventory_view(entity.get_inventory())?;
+        let entity_state = EntityState {
+            name:entity.get_name(),
+            id: entity.get_id(),
+            coord: entity.get_coord(),
+            stats: entity.get_stats(),
+            location: entity.get_location(),
+            inventory: inventory_view,
+            is_fighting: entity.is_fighting(),
+            character: entity.get_character()
+        };
+        Ok(entity_state)
+
     }
 
 

@@ -28,7 +28,7 @@ fn join_and(words: &[&str]) -> String {
 }
 
 impl Room {
-    pub fn get_id_by_name(&self, name: &str) -> Option<String> {
+    pub fn get_id_by_name(&self, name: &str) -> Option<Uuid> {
         let rslt: Vec<&EntityState> =
             self.npcs.iter().filter(|npc| npc.name == name).collect();
 
@@ -62,7 +62,8 @@ impl Room {
             text.push_str("\nYou also see:");
             for npc in &self.npcs {
                 text.push_str(&format!("\n - {}", npc.name));
-                if let Some(description) = self.npc_descriptions.get(&npc.id) {
+                let npc_id_string = String::from(npc.id);
+                if let Some(description) = self.npc_descriptions.get(&npc_id_string) {
                     if !description.is_empty() {
                         text.push_str(&format!(": {}", description));
                     }
@@ -141,7 +142,7 @@ pub struct QuestItemView {
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct ItemView {
-    pub id: String,
+    pub id: Uuid,
     pub name: String,
     #[serde(default)]
     pub description: String,
@@ -156,7 +157,7 @@ pub struct ItemView {
 #[derive(Debug, Serialize, Clone, Deserialize)]
 
 pub struct QuestView {
-    pub id: String,
+    pub id: Uuid,
     pub name: String,
     pub giver: String,
     pub description: String,
