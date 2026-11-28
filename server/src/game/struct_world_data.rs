@@ -176,7 +176,7 @@ impl WorldData {
                 CommandType::Inventory,
                 WorldData::cmd_inventory as FnCmdResult,
             ),
-            // (CommandType::Talk, WorldData::cmd_talk as FnCmdResult), // TODO
+            (CommandType::Talk, WorldData::cmd_talk as FnCmdResult), // TODO
             (CommandType::Attack, WorldData::cmd_connect as FnCmdResult),
             (CommandType::Status, WorldData::cmd_status as FnCmdResult),
             (CommandType::Quest, WorldData::cmd_quest as FnCmdResult),

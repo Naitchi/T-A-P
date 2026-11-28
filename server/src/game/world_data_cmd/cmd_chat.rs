@@ -12,7 +12,7 @@ impl WorldData {
         if command.parameters.len() != 2 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let result = match command.parameters[0].as_str() {
+        let result = match command.parameters[0].to_uppercase().as_str() {
             "GLOBAL" => self.cmd_chat_global(command),
             "ROOM" => self.cmd_chat_room(command),
             "GROUP" => self.cmd_chat_group(command),

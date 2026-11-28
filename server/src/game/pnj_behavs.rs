@@ -1,11 +1,11 @@
-// use super::struct_player::Entity;
+use super::struct_player::Entity;
 
-// pub fn pnj_behaviour(entity: &mut Entity, player: &Entity) -> String {
-//     match entity.get_name().as_str() {
-//         "Vald" => vamp_behaviour(entity, player),
-//         _ => entity.talk(player.get_name()),
-//     }
-// }
+pub fn pnj_behaviour(entity: &mut Entity, player: &Entity) -> String {
+    match entity.get_name().as_str() {
+        // "Vald" => vamp_behaviour(entity, player),
+        _ => entity.talk(player.get_name()),
+    }
+}
 
 // // TODO
 // fn vamp_behaviour(entity: &mut Entity, player: &Entity, ale_id: String, potion_id: String) -> String {
