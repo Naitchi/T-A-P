@@ -9,7 +9,7 @@ use crate::game::struct_item::Item;
 
 
 // USE CONSUM consumable_id target_id
-// USE EQUIP equipement_id
+// USE EQUIP equipement_id target_id
 
 use crate::game::struct_item::{ItemEffect};
 use shared::protocol::{
@@ -177,6 +177,9 @@ impl WorldData {
         &mut self,
         command: &Command
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
+        if command.parameters[1] != command.parameters[2] {
+            return Err(ProtocolError::InvalidTarget)
+        }
         let (
             player,
             item,
@@ -185,17 +188,25 @@ impl WorldData {
         if let ItemType::Equipement(equipement) = &mut item.item_type {
             let mod_stat = equipement.get_mod_stats();
             equipement.equiped = !equipement.equiped;
-            if let Some(old_i) = old_item {
+            if !equipement.equiped {
+                println!("debug 1");
+                let _ = player.equipement_remove(equipement.body_part.clone());
+                let mod_stat = equipement.get_mod_stats();
+                let reverse_mod= reverse_stats_mod(&mod_stat);
+                let _ = player.apply_mod_stats(&reverse_mod)?;
+            }
+            else if let Some(old_i) = old_item {
+                println!("debug 2");
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 if let ItemType::Equipement(old_equip) = &mut old_i.item_type {
                     old_equip.equiped = !old_equip.equiped;
                     let reverse_old_mod = reverse_stats_mod(&old_equip.get_mod_stats());
                     let _ = player.apply_mod_stats(&reverse_old_mod)?;
-
-                    let _ = player.apply_mod_stats(&mod_stat)?;
                 }
+                let _ = player.apply_mod_stats(&mod_stat)?;
             }
             else {
+                println!("debug 3");
                 if let ItemType::Equipement(equip) = item.item_type.clone() {
                     let _ = player.equipement_add(item.id.clone(), &equip)?;
                     let _ = player.apply_mod_stats(&mod_stat)?;
@@ -282,11 +293,13 @@ impl WorldData {
         let item = items_state.get(&item_id_uuid)
         .ok_or(ProtocolError::ItemNotFound)?;
         let equipements = player.get_equipement();
-        let old_item: &Option<Uuid>;
+        let mut old_item: Option<Uuid> = None;
         if let ItemType::Equipement(equip) = item.item_type.clone() {
-            let str_body_part = Self::body_part_to_str(equip.body_part);
-            old_item = equipements.get(&str_body_part)
-            .ok_or(ProtocolError::internal("Body part unknown"))?;
+            if !equip.equiped {
+                let str_body_part = Self::body_part_to_str(equip.body_part);
+                old_item = *equipements.get(&str_body_part)
+                .ok_or(ProtocolError::internal("Body part unknown"))?;
+            }
         }
         else {
             return Err(ProtocolError::InvalidArguments)
