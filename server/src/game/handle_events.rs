@@ -60,9 +60,11 @@ impl WorldData {
             }
             ServerEvent::Respawn(event) => Ok(vec![event.player_name]),
             ServerEvent::UpdatePlayerState(event) => Ok(vec![event.name.clone()]),
+            ServerEvent::UpdatePlayerMovement(event) => Ok(event.players_in_room)
         }?;
         Ok((format!("{}\n", message), recipients))
     }
+
 
     fn evt_move_to_room(
         &self,

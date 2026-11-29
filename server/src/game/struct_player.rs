@@ -183,9 +183,13 @@ impl Entity {
         Ok(result)
     }
 
-    pub fn get_movement(&mut self) -> Option<&EntityMovement> {
+    pub fn get_movement(&self) -> Option<&EntityMovement> {
         let mov = self.movement.as_ref();
         mov
+    }
+
+    pub fn set_movement(&mut self, mov: Option<EntityMovement>) {
+        self.movement = mov
     }
 
     pub fn get_mut_movement(&mut self) -> Option<&mut EntityMovement> {

@@ -32,6 +32,7 @@ pub fn game_loop_thread(
             // .take(max_cmd_per_loop) par securité on peut limiter le nombre de cmd
 
             let username = command.username.clone();
+            println!("debug {:#?}", command);
 
             let cmd_result = world.handle_command(&mut command);
 
@@ -84,11 +85,16 @@ pub fn game_loop_thread(
         while count_late >= fix_delta
             && updates < MAX_STEPS
         {
-            {
-                let mut world = world_data.lock().unwrap();
-                world.update_player_movement(fix_delta);
+            if let Ok(events) = world.update_players_movement(fix_delta){
+                for event in events {
+                    if let Ok((line_event, recipients)) = world.encode_event(event) {
+                        for player in recipients.iter() {
+                            let _ = connections
+                                .send_event_result(player, line_event.clone());
+                        }
+                    }
+                }
             }
-
             count_late -= fix_delta;
             updates += 1;
         }

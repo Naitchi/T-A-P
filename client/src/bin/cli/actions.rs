@@ -222,7 +222,7 @@ impl App {
             Some(inventory) => inventory
                 .items
                 .iter()
-                .map(|item| SelectOption::new(&item_label(item), &item.id))
+                .map(|item| SelectOption::new(&item_label(item), String::from(item.id).as_str()))
                 .collect(),
             None => vec![],
         }
@@ -234,7 +234,7 @@ impl App {
             .as_ref()?
             .items
             .iter()
-            .find(|item| item.id == item_id)
+            .find(|item| String::from(item.id).as_str() == item_id)
             .cloned()
     }
 
@@ -346,7 +346,7 @@ impl App {
         let items: Vec<SelectOption> = if let Some(room) = &self.data.room {
             room.items
                 .iter()
-                .map(|item| SelectOption::new(&item.name, &item.id))
+                .map(|item| SelectOption::new(&item.name, String::from(item.id).as_str()))
                 .collect()
         } else {
             vec![]
@@ -464,6 +464,6 @@ pub fn item_label(item: &ItemView) -> String {
 
 fn npc_options(npcs: &[EntityState]) -> Vec<SelectOption> {
     npcs.iter()
-        .map(|npc| SelectOption::new(&npc.name, &npc.id))
+        .map(|npc| SelectOption::new(&npc.name, String::from(npc.id).as_str()))
         .collect()
 }

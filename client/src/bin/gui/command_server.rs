@@ -176,6 +176,7 @@ impl Game {
         let (new_x, new_y) = (
             move_x * delta_time * PLAYER_SPEED + x,
             move_y * delta_time * PLAYER_SPEED + y);
+        self.player.pos = (new_x, new_y);
         // END TEST JSAM
 
 
@@ -191,14 +192,17 @@ impl Game {
         } else if new_y.round() >= self.map_objects.len() as f32 {
             self.change_room("MOVE south");
             self.send_command("INFO_DISPLAY");
-        } else {
-            self.send_command(&format!("TRY_MOVE {}", dir));
+        } else if let Some(ref last_dir) = self.last_movement {
+            if *last_dir != dir.to_string() {
+                self.send_command(&format!("TRY_MOVE START {}", dir));
+            }
             // if self.move_timer >= self.move_cooldown {
             //     self.move_timer = 0.0;
             //     // self.send_command(&format!("TRY_MOVE {:?}", (new_x, new_y)));
             // }
             // self.player.pos = (new_x, new_y);
         }
+
     }
 
     fn change_room(&mut self, command: &str) {

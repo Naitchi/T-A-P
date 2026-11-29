@@ -69,7 +69,7 @@ impl App {
                     .filter_map(|item| match &item.item_type {
                         ItemTypeView::Consumable(_)
                         | ItemTypeView::Equipement(_) => {
-                            Some(SelectOption::new(&item_label(item), &item.id))
+                            Some(SelectOption::new(&item_label(item), String::from(item.id).as_str()))
                         }
                         _ => None,
                     })
@@ -221,7 +221,8 @@ impl App {
     fn is_equipement(&self, item_id: &str) -> bool {
         self.data.inventory.as_ref().is_some_and(|inventory| {
             inventory.items.iter().any(|item| {
-                item.id == item_id
+                let to_compare = String::from(item.id.clone());
+                to_compare == item_id.to_string()
                     && matches!(item.item_type, ItemTypeView::Equipement(_))
             })
         })
@@ -263,7 +264,8 @@ impl App {
             Team::Blue => fight.blue.get(option).cloned(),
             Team::Red => fight.red.get(option).cloned(),
         } {
-            self.fight_use_action(fight_action.clone(), target.id);
+            let target_id_string = String::from(target.id.clone());
+            self.fight_use_action(fight_action.clone(), target_id_string);
             self.go_to_step(Step::WaitTurn);
         }
     }

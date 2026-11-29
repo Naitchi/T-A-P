@@ -21,7 +21,7 @@ pub enum CommandType {
     Use,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Command {
     pub command_type: CommandType,
     pub parameters: Vec<String>,

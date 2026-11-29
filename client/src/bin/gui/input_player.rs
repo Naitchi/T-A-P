@@ -118,7 +118,8 @@ impl Game {
             None => {
                 if self.last_movement.is_some() {
                     self.last_movement = None;
-                    self.send_command("TRY_MOVE END");
+                    println!("debug test");
+                    self.send_command("TRY_MOVE STOP");
                 }
             }
         }

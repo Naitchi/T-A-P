@@ -41,7 +41,7 @@ pub fn run_server() -> Result<(), ProtocolError> {
                 thread::spawn(move || {
                     if let Err(error) = handle_connection(stream, connections.clone(), clone_tx_box)
                     {
-                        eprintln!("Client handler error: {error}");
+                        eprintln!("Client handler error: {:#?}", error);
                     }
                 });
             }
@@ -62,20 +62,26 @@ pub fn handle_connection(
     stream: TcpStream,
     client_connections: Arc<Mutex<ClientConnections>>,
     server_box_tx: mpsc::Sender<Command>,
-) -> std::io::Result<()> {
-    let address = stream.peer_addr()?;
+) -> Result<(), ProtocolError> {
+    let address = stream.peer_addr()
+    .map_err(|e| ProtocolError::internal("Error stream.peer_addr"))?;
     println!("Client connected: {:?}", address);
 
     // transmitter and receiver
     let (tx, rx) = mpsc::channel::<String>();
     let mut tmp_id = Uuid::new_v4().to_string();
+
+    println!("Debug server response");
     let mut conn = client_connections
         .lock()
         .map_err(|e| ProtocolError::internal(&e.to_string()))
         .unwrap();
+    println!("Debug server response");
+
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
-    let writer_stream: TcpStream = stream.try_clone()?;
+    let writer_stream: TcpStream = stream.try_clone()
+    .map_err(|e| ProtocolError::internal("Error try clone stream"))?;
 
     // receive msg from rx and send it to TcpStream
     let quit = Arc::new(AtomicBool::new(false));
@@ -103,8 +109,9 @@ pub fn handle_connection(
     }
     let reader_stream = stream.try_clone().inspect_err(|_| {
         send_error(&tx, &ProtocolError::ConnectionFailed);
-    })?;
-    reader_stream.set_read_timeout(Some(Duration::from_millis(100)))?;
+    }).map_err(|e|ProtocolError::internal("Error try clone stream"))?;
+    reader_stream.set_read_timeout(Some(Duration::from_millis(100)))
+    .map_err(|e|ProtocolError::internal("Error set read timeout"))?;
 
     let mut reader = BufReader::new(reader_stream);
 
@@ -192,7 +199,8 @@ pub fn handle_connection(
     }
 
     println!("Client disconnected");
-    stream.shutdown(Shutdown::Both)?;
+    stream.shutdown(Shutdown::Both)
+    .map_err(|e|ProtocolError::internal("Error durung stream.shutdown"))?;
 
     Ok(())
 }
