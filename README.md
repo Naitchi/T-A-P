@@ -601,7 +601,7 @@ Also check `TAKE` and `DROP` on the Stone of creation (a copy stays in the room,
 
 ## Resources
 
-- [RFC 42TAP](protocol-rfc.html): the protocol specification for this project.
+- RFC 42TAP: the protocol specification for this project.
 - [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), [RFC 5234 (ABNF)](https://www.rfc-editor.org/rfc/rfc5234), [RFC 3629 (UTF-8)](https://www.rfc-editor.org/rfc/rfc3629).
 - [The Rust Programming Language](https://doc.rust-lang.org/book/), especially the
   chapter on concurrency (threads, `mpsc` channels, `Arc<Mutex>`) and the final project
