@@ -30,7 +30,8 @@ pub enum CommandValue {
     StatusValue(StatusResult),
     FightValue(Fight),
     InfoDisplayValue(InfoDisplay),
-    TryMoveValue((f32, f32)),
+    // TryMoveValue((f32, f32)),
+    TryMoveValue(String),
     UseValue(String),
 }
 
@@ -62,7 +63,8 @@ impl CommandValue {
             CommandValue::AttackValue(value) => Self::ok_json(value),
             CommandValue::StatusValue(value) => Self::ok_json(value),
             CommandValue::FightValue(value) => Self::ok_json(value),
-            CommandValue::TryMoveValue((x, y)) => Ok(format!("try_move={},{}", x, y)),
+            // CommandValue::TryMoveValue((x, y)) => Ok(format!("try_move={},{}", x, y)),
+            CommandValue::TryMoveValue(value) => Ok(value.to_string()),
             CommandValue::TalkValue(value1, value2) => Self::ok_json(&(value1, value2)),
             CommandValue::InfoDisplayValue(value) => Self::ok_json(value),
             CommandValue::UseValue(value) => Ok(format!("OK USE {}", value)),

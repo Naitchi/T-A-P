@@ -32,6 +32,7 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         _ => return Err(ProtocolError::InvalidCommand),
     };
 
+    // TODO centraliser toutes les verifications nb argument ici
     let mut parameters = Vec::new();
     if command_type == CommandType::Chat {
         if vec_line.len() < 3 {

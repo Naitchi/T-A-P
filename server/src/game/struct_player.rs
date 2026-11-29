@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 use crate::game::struct_item::{
     BodyPart, EquipementItem, Item, ItemType
 };
@@ -9,6 +10,22 @@ use shared::protocol::ProtocolError;
 use uuid::Uuid;
 
 use super::struct_world_config::Inventory;
+
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+#[derive(Debug, Clone)]
+pub struct EntityMovement {
+    pub direction: Option<Direction>,
+    pub last_move: Instant,
+    pub move_cooldown: Duration,
+}
 
 #[derive(Debug, Clone)]
 pub struct Entity {
@@ -30,6 +47,7 @@ pub struct Entity {
     group: Option<String>,
     character: Characters,
     equipement: HashMap<String, Option<Uuid>>, // k: bodypart v: item_id
+    movement: Option<EntityMovement>
 }
 
 impl Entity {
@@ -56,6 +74,13 @@ impl Entity {
             ("Chest".to_string(), None),
             ("Head".to_string(), None),
             ("Weapon".to_string(), None)]);
+        let move_cooldown =  Duration::from_millis(200);
+        let last_move = Instant::now();
+        let movement = EntityMovement {
+            direction: None,
+            last_move: last_move,
+            move_cooldown: move_cooldown,
+        };
         Entity {
             id: Uuid::new_v4(),
             name,
@@ -74,6 +99,7 @@ impl Entity {
             group: None,
             character: asset,
             equipement: equipement,
+            movement: Some(movement),
         }
     }
 
@@ -151,12 +177,21 @@ impl Entity {
             finished_quests:HashMap::new(),
             group: None,
             character: asset,
-            equipement:HashMap::new()
+            equipement:HashMap::new(),
+            movement: None
         };
         Ok(result)
     }
 
+    pub fn get_movement(&mut self) -> Option<&EntityMovement> {
+        let mov = self.movement.as_ref();
+        mov
+    }
 
+    pub fn get_mut_movement(&mut self) -> Option<&mut EntityMovement> {
+        let mov = self.movement.as_mut();
+        mov
+    }
 
     pub fn get_id(&self) -> Uuid {
         self.id

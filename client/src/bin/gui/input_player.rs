@@ -76,18 +76,56 @@ impl Game {
             self.current_message.push('>');
             while let Some(_) = get_char_pressed() {}
         }
+
+
+        // TEST JSAM
+        // if is_key_down(KeyCode::W) {
+        //     self.move_room("N");
+        // }
+        // if is_key_down(KeyCode::A) {
+        //     self.move_room("W");
+        // }
+        // if is_key_down(KeyCode::S) {
+        //     self.move_room("S");
+        // }
+        // if is_key_down(KeyCode::D) {
+        //     self.move_room("E");
+        // }
+        let mut direction: Option<&str> = None;
+
         if is_key_down(KeyCode::W) {
+            direction = Some("N");
             self.move_room("N");
-        }
-        if is_key_down(KeyCode::A) {
+        } else if is_key_down(KeyCode::A) {
+            direction = Some("W");
             self.move_room("W");
-        }
-        if is_key_down(KeyCode::S) {
+        } else if is_key_down(KeyCode::S) {
+            direction = Some("S");
             self.move_room("S");
-        }
-        if is_key_down(KeyCode::D) {
+        } else if is_key_down(KeyCode::D) {
+            direction = Some("E");
             self.move_room("E");
         }
+        match direction {
+            Some(dir) => {
+                if self.last_movement.as_deref() != Some(dir) {
+                    self.last_movement = Some(dir.to_string());
+
+                    self.send_command(&format!("TRY_MOVE START {}", dir));
+                }
+            }
+
+            None => {
+                if self.last_movement.is_some() {
+                    self.last_movement = None;
+                    self.send_command("TRY_MOVE END");
+                }
+            }
+        }
+        // END TEST JSAM
+
+
+
         if is_key_pressed(KeyCode::I) {
             self.player.rev_print_inventory()
         }
@@ -126,7 +164,8 @@ impl Game {
         if is_key_pressed(KeyCode::G) {
             let mut grabbing: Vec<String> = vec![];
             for item in self.items.iter() {
-                grabbing.push(item.id.clone());
+                let id_string = String::from(item.id.clone());
+                grabbing.push(id_string);
             }
             for item_id in grabbing.iter() {
                 let te = item_id.trim_matches('"');

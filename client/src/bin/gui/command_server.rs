@@ -5,6 +5,7 @@ use shared::protocol::*;
 use shared::protocol::{ItemView, QuestsView};
 use shared::struct_fight::Fight;
 use shared::struct_info_display::InfoDisplay;
+use shared::const_def::PLAYER_SPEED;
 
 use std::time::Instant;
 
@@ -95,11 +96,12 @@ impl Game {
     pub fn interpret_fight(&mut self, fight: Fight) {
         let mut indexes: Vec<(usize, usize)> = vec![];
         for (index_fight, red) in fight.red.iter().enumerate() {
-            if self.player.id == red.id {
+            let red_id_string= String::from(red.id.clone());
+            if self.player.id == red_id_string {
                 self.player.update_from_server(red);
             } else {
                 for (index_entities, entities) in self.entities.iter().enumerate() {
-                    if red.id == entities.id {
+                    if red_id_string == entities.id {
                         indexes.push((index_fight, index_entities))
                     }
                 }
@@ -110,11 +112,12 @@ impl Game {
         }
         indexes = vec![];
         for (index_fight, blue) in fight.blue.iter().enumerate() {
-            if self.player.id == blue.id {
+            let blue_id_string = String::from(blue.id.clone());
+            if self.player.id == blue_id_string {
                 self.player.update_from_server(blue);
             } else {
                 for (index_entities, entities) in self.entities.iter().enumerate() {
-                    if blue.id == entities.id {
+                    if blue_id_string == entities.id {
                         indexes.push((index_fight, index_entities))
                     }
                 }
@@ -127,28 +130,55 @@ impl Game {
     }
 
     pub fn move_room(&mut self, dir: &str) {
+        let delta_time = get_frame_time();
         self.move_timer += get_frame_time();
 
+        // TEST JSAM
+        // let (x, y) = self.player.pos;
+        // let mut move_x = 0.0;
+        // let mut move_y = 0.0;
+        // match dir {
+        //     "N" => move_y = -0.1,
+        //     "S" => move_y = 0.1,
+        //     "E" => {
+        //         self.player.flip = false;
+        //         move_x = 0.1
+        //     }
+        //     "W" => {
+        //         self.player.flip = true;
+        //         move_x = -0.1
+        //     }
+        //     _ => (),
+        // }
+        // if self.map_objects.len() <= 0 {
+        //     return;
+        // }
+        // let (new_x, new_y) = (move_x + x, move_y + y);
         let (x, y) = self.player.pos;
         let mut move_x = 0.0;
         let mut move_y = 0.0;
         match dir {
-            "N" => move_y = -0.1,
-            "S" => move_y = 0.1,
+            "N" => move_y = -1.0,
+            "S" => move_y = 1.0,
             "E" => {
                 self.player.flip = false;
-                move_x = 0.1
+                move_x = 1.0
             }
             "W" => {
                 self.player.flip = true;
-                move_x = -0.1
+                move_x = -1.0
             }
             _ => (),
         }
         if self.map_objects.len() <= 0 {
             return;
-        }
-        let (new_x, new_y) = (move_x + x, move_y + y);
+        }       
+        let (new_x, new_y) = (
+            move_x * delta_time * PLAYER_SPEED + x,
+            move_y * delta_time * PLAYER_SPEED + y);
+        // END TEST JSAM
+
+
         if new_x < 0.0 {
             self.change_room("MOVE west");
             self.send_command("INFO_DISPLAY");

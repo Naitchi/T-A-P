@@ -49,7 +49,7 @@ impl WorldData {
             let chat_msg = ChatMessage {
                 from: from.clone(),
                 to: name.clone(),
-                scope: scope.clone(),
+                scope: scope.to_uppercase().clone(),
                 message: message.clone(),
             };
             let event = ServerEvent::Chat(chat_msg);

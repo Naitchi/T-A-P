@@ -3,6 +3,7 @@ use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
 use crate::inventory::InventoryCategory;
 use client::net::ServerListener;
+use macroquad::audio::play_sound;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
@@ -38,6 +39,7 @@ pub struct Game {
     pnj_texture: Texture2D,
     pub stuff_texture: Texture2D,
     pub category: InventoryCategory,
+    pub last_movement: Option<String>,
 }
 
 impl ServerListener for Game {
@@ -137,6 +139,7 @@ impl Game {
             pnj_texture,
             stuff_texture,
             category: InventoryCategory::All,
+            last_movement: None,
         }
     }
 
@@ -147,7 +150,8 @@ impl Game {
     ) -> GraphicEntity {
         let player: GraphicEntity = GraphicEntity::new(
             player_state.name.clone(),
-            player_state.id.clone(),
+            // player_state.id.clone(),
+            String::from(player_state.id.clone()),
             texture,
             stuff,
             character_coord(&player_state.character),

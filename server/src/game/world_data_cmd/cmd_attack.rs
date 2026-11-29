@@ -589,7 +589,7 @@ impl WorldData {
             .sum();
         base + bonus
     }
-// WIP HERE JSAM
+
     fn add_effect(
         &self,
         fight: &mut FightPrivate,
