@@ -682,6 +682,7 @@ impl WorldData {
             npc.set_location("", "");
             if let Some(location) = self.location_state.get_mut(&room_id) {
                 location.npcs_id.retain(|id| *id != npc_id);
+                location.dead_npcs_id.push(npc_id);
             }
         }
         Ok(())

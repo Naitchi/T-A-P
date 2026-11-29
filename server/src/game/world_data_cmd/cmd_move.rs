@@ -56,6 +56,7 @@ impl WorldData {
             "west" => (longest_line.split_whitespace().count() as f32 - 1.0, y),
             _ => unreachable!(),
         };
+        self.respawn_dead_npcs(&next_room_id);
         {
             let player = self
                 .players_state

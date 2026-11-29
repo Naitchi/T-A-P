@@ -147,6 +147,7 @@ impl WorldData {
             .ok_or(ProtocolError::internal("Err no start location"))?
             .name
             .clone();
+        self.respawn_dead_npcs("start");
         let player = self.get_entity_mut(name)?;
         let old_room_id = player.get_location_id();
         player.respawn(&spawn_name, "start")?;
@@ -165,5 +166,27 @@ impl WorldData {
             events.push(event);
         }
         Ok(events)
+    }
+
+    pub fn respawn_dead_npcs(&mut self, room_id: &str) {
+        let Some(location) = self.location_state.get(room_id) else {
+            return;
+        };
+        let room_name = location.name.clone();
+        if !self.get_room_players(&room_name).is_empty() {
+            return;
+        }
+        let Some(location) = self.location_state.get_mut(room_id) else {
+            return;
+        };
+        let dead_npcs_id = location.dead_npcs_id.clone();
+        location.dead_npcs_id.clear();
+        for npc_id in dead_npcs_id {
+            if let Some(npc) = self.pnj_state.get_mut(&npc_id) {
+                npc.restore_hp();
+                npc.set_location(&room_name, room_id);
+                location.npcs_id.push(npc_id);
+            }
+        }
     }
 }

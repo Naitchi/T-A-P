@@ -86,6 +86,7 @@ impl WorldData {
                 seed: loc_config.seed.clone(),
                 items: loc_config.items.clone(),
                 npcs_id: npcs_id,
+                dead_npcs_id: Vec::new(),
             };
             location_state.insert(loc_config.key.clone(), o_location);
         }

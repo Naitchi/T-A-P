@@ -8,5 +8,6 @@ pub struct Location {
     pub exits: HashMap<String, String>,
     pub seed: Vec<String>,
     pub items: Vec<String>,
-    pub npcs_id: Vec<Uuid>
+    pub npcs_id: Vec<Uuid>,
+    pub dead_npcs_id: Vec<Uuid>,
 }

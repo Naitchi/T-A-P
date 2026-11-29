@@ -37,6 +37,7 @@ impl WorldData {
             false,
         );
 
+        self.respawn_dead_npcs("start");
         self.add_player(to_add);
         let evt_update_room = self.update_room("start")?;
         let mut events = Vec::new();
