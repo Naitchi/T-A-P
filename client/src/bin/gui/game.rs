@@ -125,7 +125,6 @@ impl ServerListener for Game {
             }
             return;
         }
-        println!("{line}");
         match ServerMessage::from_response(&line) {
             Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
                 if let Some(p) = self.s_entities.player_mut() {
@@ -300,9 +299,7 @@ impl Game {
             } else {
                 self.s_entities.pnj_texture.clone()
             };
-            println!("ICI \n{:#?} FIN STATE \n\n", state);
             let entity = Game::create_entity(state, vec![], texture);
-            println!("ICI \n{:#?} FIN ENTITY \n\n", entity);
             self.s_entities.entities.push(entity);
         }
     }
