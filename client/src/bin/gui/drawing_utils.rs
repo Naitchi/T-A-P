@@ -1,9 +1,11 @@
 use crate::assets::*;
+use crate::color_def::{
+    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
+};
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
-use shared::protocol::ItemTypeView::{self, Consumable};
-use shared::protocol::{ItemView, QuestsView};
+use shared::protocol::QuestsView;
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
 use std::time::Instant;
@@ -44,99 +46,6 @@ pub fn draw_asset(
     );
 }
 
-pub fn draw_dungeon(
-    layer: &Vec<Vec<Vec<Tile>>>,
-    texture: &Texture2D,
-    tw: f32,
-    th: f32,
-    entities: &mut Vec<GraphicEntity>,
-    player: &mut GraphicEntity,
-    zoom: f32,
-) {
-    let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
-    let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool))> = vec![];
-    let mut all_entities: Vec<&GraphicEntity> = Vec::new();
-    for entity in entities.iter() {
-        all_entities.push(entity);
-    }
-    all_entities.push(player);
-    all_entities.sort_by(|a, b| a.pos.1.total_cmp(&b.pos.1));
-
-    for (row, line) in layer.iter().enumerate() {
-        for (col, cell) in line.iter().enumerate() {
-            for tile in cell {
-                if *tile == Tile::Empty {
-                    continue;
-                }
-                let (rotation, flipx, flipy) = rotate_tile(tile);
-                let (x, y, order) = tile_coord(tile);
-                match order {
-                    0.0 => {
-                        draw_asset(
-                            tw,
-                            th,
-                            texture,
-                            (row as f32, col as f32),
-                            (x, y),
-                            (flipx, flipy),
-                            rotation,
-                            zoom,
-                        );
-                    }
-                    1.0 => {
-                        not_printed.push((row, col, x, y, rotation, (flipx, flipy)));
-                    }
-
-                    2.0 => {
-                        always_last.push((row, col, x, y, rotation, (flipx, flipy)));
-                    }
-                    _ => {}
-                }
-            }
-        }
-    }
-    for row in 0..layer.len() {
-        for joueur in all_entities.iter() {
-            let (px, py) = joueur.pos;
-            if py.round() as usize == row {
-                let text = joueur.name.clone();
-                let text_width = measure_text(&text, None, (FONT_SIZE * zoom) as u16, 1.0).width;
-                let text_x = px * tw * zoom + (tw * zoom - text_width) / 2.0;
-                let text_y = py * th * zoom - 5.0;
-
-                draw_text(&text, text_x, text_y, FONT_SIZE * zoom, WHITE);
-                joueur.draw_entity(tw, th, (py, px), zoom);
-            }
-        }
-        for (tile_row, col, x, y, rotation, flip) in not_printed.iter() {
-            if *tile_row == row {
-                draw_asset(
-                    tw,
-                    th,
-                    texture,
-                    (*tile_row as f32, *col as f32),
-                    (*x, *y),
-                    *flip,
-                    *rotation,
-                    zoom,
-                );
-            }
-        }
-    }
-    for (row, col, x, y, rotation, flip) in always_last.iter() {
-        draw_asset(
-            tw,
-            th,
-            texture,
-            (*row as f32, *col as f32),
-            (*x, *y),
-            *flip,
-            *rotation,
-            zoom,
-        );
-    }
-}
-
 pub fn draw_button(
     x: f32,
     y: f32,
@@ -171,9 +80,8 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
     let panel_y = 5.0;
     let panel_width = max_width / 2.0;
     let panel_height = max_height - 10.0;
-    let background = Color::new(233.0 / 255.0, 219.0 / 255.0, 194.0 / 255.0, 0.9);
-    draw_rectangle(panel_x, panel_y, panel_width, panel_height, background);
-    let text_color = BLACK;
+    draw_rectangle(panel_x, panel_y, panel_width, panel_height, RECT_BACKGROUND);
+    let text_color = TEXT_COLOR;
     let margin = 5.0 * zoom;
     let line_height = 5.0 * zoom;
     let mut y = panel_y + margin + line_height;
@@ -202,7 +110,7 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
             panel_x + margin + 10.0 * zoom,
             y,
             FONT_SIZE * zoom,
-            DARKGRAY,
+            TEXT_DIM,
         );
         y += line_height;
         draw_text(
@@ -210,7 +118,7 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
             panel_x + margin + 10.0 * zoom,
             y,
             FONT_SIZE * zoom,
-            text_color,
+            TEXT_DIM,
         );
         y += line_height + 3.0 * zoom;
     }
@@ -227,7 +135,7 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
         if sendend.elapsed().as_secs() < 5 || !current_message.is_empty() {
             for (i, (text, _time)) in sentences.iter().rev().enumerate() {
                 let y = max_height - 10.0 * zoom - (i + 1) as f32 * line_height;
-                draw_text(text, 20.0 * zoom, y, font_size as f32, WHITE);
+                draw_text(text, 20.0 * zoom, y, font_size as f32, TEXT_COLOR);
             }
         }
     }
@@ -236,7 +144,7 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
         20.0 * zoom,
         max_height - 10.0 * zoom,
         font_size as f32,
-        GRAY,
+        TEXT_DIM,
     );
 }
 
@@ -278,23 +186,17 @@ pub fn draw_hud(
         .min(screen_height() - margin - panel_height)
         .max(0.0);
 
-    draw_rectangle(
-        panel_x,
-        panel_y,
-        panel_width,
-        panel_height,
-        Color::new(0.0, 0.0, 0.0, 0.4),
-    );
+    draw_rectangle(panel_x, panel_y, panel_width, panel_height, BUTTON_COLOR);
 
     for (i, line) in lines.iter().enumerate() {
         let baseline =
             panel_y + padding + (i as f32 + 1.0) * line_height - (line_height - font_size);
-        draw_text(line, panel_x + padding, baseline, font_size, GRAY);
+        draw_text(line, panel_x + padding, baseline, font_size, TEXT_COLOR);
     }
 }
 
 fn draw_health_bar(x: f32, y: f32, width: f32, height: f32, hp: i32, max_hp: i32, zoom: f32) {
-    let ratio = ((hp / max_hp) as f32).clamp(0.0, 1.0);
+    let ratio = hp as f32 / max_hp as f32;
     draw_rectangle(x, y, width * zoom, height * zoom, DARKGRAY);
     let color = if ratio > 0.6 {
         GREEN
@@ -322,20 +224,21 @@ pub fn draw_fight_scene(
         (20.0 * tw * zoom - title_size.width) / 2.0,
         2.0 * th * zoom,
         30.0 * zoom,
-        WHITE,
+        TEXT_COLOR,
     );
     for (i, fighter) in fight.blue.iter().enumerate() {
         let x = 5.0;
         let y = 5.0 + i as f32 * 2.0;
-
+        let hp = fighter.stats.get("hp").copied().unwrap_or(0);
+        let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
         if fighter.name == player.name {
             draw_health_bar(
                 x * PIX_PER_CELL * zoom,
                 (y * PIX_PER_CELL - 10.0) * zoom,
                 tw,
                 2.0 * zoom,
-                player.stats["hp"],
-                player.stats["hp_max"],
+                hp,
+                hp_max,
                 zoom,
             );
             player.draw_entity(tw, th, (y, x), zoom);
@@ -349,8 +252,8 @@ pub fn draw_fight_scene(
                 (y * PIX_PER_CELL - 10.0) * zoom,
                 tw,
                 2.0 * zoom,
-                entity.stats["hp"],
-                entity.stats["hp_max"],
+                hp,
+                hp_max,
                 zoom,
             );
             entity.draw_entity(tw, th, (y, x), zoom);
@@ -360,6 +263,8 @@ pub fn draw_fight_scene(
     for (i, fighter) in fight.red.iter().enumerate() {
         let x = 15.0;
         let y = 5.0 + i as f32 * 2.0;
+        let hp = fighter.stats.get("hp").copied().unwrap_or(0);
+        let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
 
         if fighter.name == player.name {
             draw_health_bar(
@@ -367,8 +272,8 @@ pub fn draw_fight_scene(
                 (y * PIX_PER_CELL - 10.0) * zoom,
                 tw,
                 2.0 * zoom,
-                player.stats["hp"],
-                player.stats["hp_max"],
+                hp,
+                hp_max,
                 zoom,
             );
             player.draw_entity(tw, th, (y, x), zoom);
@@ -382,8 +287,8 @@ pub fn draw_fight_scene(
                 (y * PIX_PER_CELL - 10.0) * zoom,
                 tw,
                 2.0 * zoom,
-                entity.stats["hp"],
-                entity.stats["hp_max"],
+                hp,
+                hp_max,
                 zoom,
             );
             entity.draw_entity(tw, th, (y, x), zoom);
@@ -396,7 +301,7 @@ pub fn draw_command_buttons(
     x: f32,
     y: f32,
     zoom: f32,
-    target_opt: Option<String>,
+    target_opt: Option<&str>,
     text: &str,
     command: &str,
 ) -> Option<String> {
@@ -405,9 +310,6 @@ pub fn draw_command_buttons(
         command = format!("{} {}", command, target);
     }
     let text_size = measure_text(text, None, (10.0 * zoom) as u16, 1.0);
-    let hovered_color = DARKGRAY;
-    let button_color = GRAY;
-    let text_color = WHITE;
     if draw_button(
         x,
         y,
@@ -415,9 +317,9 @@ pub fn draw_command_buttons(
         text_size.height,
         text,
         zoom,
-        hovered_color,
-        button_color,
-        text_color,
+        BUTTON_HOVER,
+        BUTTON_COLOR,
+        TEXT_COLOR,
     ) {
         return Some(command);
     }

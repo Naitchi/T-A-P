@@ -1,6 +1,5 @@
 use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use crate::utils::utiles_assets::fill_walls;
 use shared::entity_state::EntityState;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use shared::struct_info_display::InfoDisplay;
@@ -22,7 +21,6 @@ impl WorldData {
             .locations
             .get(room_key)
             .ok_or(ProtocolError::internal("Err location unknown \n"))?;
-        let room_display = fill_walls(&room.seed);
         let mut players: Vec<EntityState> = Vec::new();
         let mut pnj: Vec<EntityState> = Vec::new();
         let players_in = self.get_room_players(&room_name);
@@ -44,7 +42,7 @@ impl WorldData {
             pnj.push(p.get_state());
         }
         let info_display = InfoDisplay {
-            room: room_display,
+            room: room.map.clone(),
             players,
             pnj,
         };

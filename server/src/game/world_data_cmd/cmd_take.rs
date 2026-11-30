@@ -30,7 +30,7 @@ impl WorldData {
         let item_idx_room = room
             .items
             .iter()
-            .position(|i| i == item_key)
+            .position(|i| i.id == *item_key)
             .ok_or(ProtocolError::ItemNotFound)?;
         let item = self
             .items
