@@ -133,6 +133,9 @@ impl ServerListener for Game {
                 self.s_entities.player.flip = true;
                 self.interpret_fight(fight);
             }
+            Some(ServerMessage::Event(ServerEvent::UpdatePlayerMovement(update_move))) => {
+                self.interpret_movement(update_move);
+            }
             Some(ServerMessage::Event(ServerEvent::RoomLeave(player))) => {
                 self.interpret_leave(player);
             }

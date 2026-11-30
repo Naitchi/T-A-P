@@ -14,7 +14,7 @@ impl Game {
     pub fn interpret_fight_log(&mut self, fight_log: FightLog) {
         match fight_log.action {
             FightLogAction::Fled => self.leave_fight(),
-            _ => println!("FIGHT_LOG {:#?} FIN", fight_log),
+            _ => {}
         }
     }
 
@@ -62,7 +62,6 @@ impl Game {
         let Some(interaction) = message.to_message() else {
             return;
         };
-
         if let Ok(_) = serde_json::from_str::<InfoDisplay>(&interaction) {
             return;
         }
@@ -75,12 +74,7 @@ impl Game {
         if interaction.starts_with("Status: ") {
             return;
         }
-        if let Some(rest) = interaction.strip_prefix("try_move=") {
-            if let Some((x, y)) = rest.split_once(',') {
-                if let (Ok(x), Ok(y)) = (x.parse::<f32>(), y.parse::<f32>()) {
-                    self.s_entities.player.pos = (x, y);
-                }
-            }
+        if let Some(_) = interaction.strip_prefix("TRY_MOVE ") {
             return;
         }
         if let Some(item_id) = interaction.strip_prefix("USE ") {
@@ -95,7 +89,6 @@ impl Game {
     }
 
     pub fn interpret_room(&mut self, room: Room) {
-        println!("room: {:#?}", room);
         self.send_command("WHO");
         self.s_entities.entities.clear();
         self.s_entities.players.clear();
@@ -124,6 +117,17 @@ impl Game {
             .entities
             .retain(|e| e.name != player.player_name);
         self.s_entities.players_in_room = self.s_entities.players_in_room.saturating_sub(1);
+    }
+
+    pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
+        if update_move.player_name == self.s_entities.player.name {
+            self.s_entities.player.pos = update_move.player_coord
+        }
+        for entity in self.s_entities.entities.iter_mut() {
+            if entity.name == update_move.player_name {
+                entity.update_pos(update_move.player_coord);
+            }
+        }
     }
 
     pub fn interpret_fight(&mut self, fight: Fight) {
@@ -191,19 +195,13 @@ impl Game {
         // }
         // let (new_x, new_y) = (move_x + x, move_y + y);
         let (x, y) = self.s_entities.player.pos;
-        let mut move_x = 0.0;
-        let mut move_y = 0.0;
         for key in dir.chars() {
             match key {
-                'N' => move_y = -1.0,
-                'S' => move_y = 1.0,
                 'E' => {
                     self.s_entities.player.flip = false;
-                    move_x = 1.0
                 }
                 'W' => {
                     self.s_entities.player.flip = true;
-                    move_x = -1.0
                 }
                 _ => (),
             }
@@ -212,23 +210,16 @@ impl Game {
         if self.s_world.map_objects.len() <= 0 {
             return;
         }
-        let (new_x, new_y) = (
-            move_x * delta_time * PLAYER_SPEED + x,
-            move_y * delta_time * PLAYER_SPEED + y,
-        );
-        self.s_entities.player.pos = (new_x, new_y);
-        // END TEST JSAM
-
-        if new_x < 0.0 {
+        if x < 0.0 {
             self.change_room("MOVE west");
             self.send_command("INFO_DISPLAY");
-        } else if new_x.round() >= self.s_world.map_objects[0].len() as f32 {
+        } else if x.round() >= self.s_world.map_objects[0].len() as f32 {
             self.change_room("MOVE east");
             self.send_command("INFO_DISPLAY");
-        } else if new_y < 0.0 {
+        } else if y < 0.0 {
             self.change_room("MOVE north");
             self.send_command("INFO_DISPLAY");
-        } else if new_y.round() >= self.s_world.map_objects.len() as f32 {
+        } else if y.round() >= self.s_world.map_objects.len() as f32 {
             self.change_room("MOVE south");
             self.send_command("INFO_DISPLAY");
         } else {
@@ -241,7 +232,6 @@ impl Game {
             } else {
                 self.last_movement = Some(dir.to_string());
                 self.send_command(&format!("TRY_MOVE START {}", dir));
-                
             }
         }
     }

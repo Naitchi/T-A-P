@@ -17,4 +17,5 @@ pub struct EntityState {
     pub inventory: InventoryView,
     pub is_fighting: bool,
     pub character: Characters,
+    pub flip: bool,
 }

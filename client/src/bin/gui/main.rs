@@ -43,7 +43,6 @@ impl App {
     }
     async fn run(self) {
         let asset_player: Characters = self.player_char;
-        // TODO GET ENTITY_STATE DEPUIS LE SERV
         let player_state = EntityState {
             name: self.player_name.clone(),
             // id: self.player_name.clone(),
@@ -57,6 +56,7 @@ impl App {
             },
             is_fighting: false,
             character: asset_player.clone(),
+            flip: false,
         };
         let map_objects: Vec<Vec<Vec<Tile>>> = vec![
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
@@ -64,6 +64,7 @@ impl App {
         ];
         let mut game: Game =
             Game::init(player_state, map_objects, self.writer, self.event_box).await;
+        // Game::init(self.player_name, map_objects, self.writer, self.event_box).await;
         game.run_game().await;
     }
 }

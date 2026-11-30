@@ -16,6 +16,10 @@ pub enum Direction {
     Down,
     Left,
     Right,
+    UpRight,
+    UpLeft,
+    DownRight,
+    DownLeft,
 }
 
 #[derive(Debug, Clone)]
@@ -46,6 +50,7 @@ pub struct Entity {
     equipement: HashMap<String, Option<Uuid>>, // k: bodypart v: item_id
     movement: Option<EntityMovement>,
     kills: Vec<String>,
+    flip: bool,
 }
 
 impl Entity {
@@ -57,7 +62,7 @@ impl Entity {
         spawn_id: Uuid,
         is_npc: bool,
         hp: i32,
-        character: Characters
+        character: Characters,
     ) -> Entity {
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), hp);
@@ -98,7 +103,8 @@ impl Entity {
             character: character,
             equipement: equipement,
             movement: Some(movement),
-            kills: vec![]
+            kills: vec![],
+            flip: false,
         }
     }
 
@@ -177,6 +183,7 @@ impl Entity {
             equipement: HashMap::new(),
             kills: vec![],
             movement: None,
+            flip: false,
         };
         Ok(result)
     }
@@ -201,6 +208,10 @@ impl Entity {
 
     pub fn get_npc_type(&self) -> String {
         self.npc_type.clone()
+    }
+
+    pub fn get_flip(&self) -> bool {
+        self.flip.clone()
     }
 
     pub fn get_character(&self) -> Characters {
@@ -316,6 +327,10 @@ impl Entity {
 
     pub fn set_fighting(&mut self, in_fight: bool) {
         self.in_fight = in_fight
+    }
+
+    pub fn set_flip(&mut self, flip: bool) {
+        self.flip = flip
     }
 
     pub fn respawn(

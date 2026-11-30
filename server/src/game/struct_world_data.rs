@@ -72,25 +72,24 @@ impl WorldData {
     ) -> Result<Vec<Uuid>, ProtocolError> {
         let mut npcs_id: Vec<Uuid> = Vec::new();
         for spawn_conf in loc_config.spawns.clone() {
-                let npc_config =
-                    npcs_conf
-                        .get(&spawn_conf.npc_type)
-                        .ok_or(ProtocolError::internal(
-                            "Error npc type unknown during init npc",
-                        ))?;
-                let coord = (spawn_conf.x, spawn_conf.y);
-                let npc = Entity::create_npc(
-                    npc_config,
-                    loc_config.name.clone(),
-                    loc_config.id.clone(),
-                    coord,
-                    &spawn_conf,
-                    &item_conf,
-                    item_state,
-                    spawn_conf.npc_type.clone(),
-                )?;
-                npcs_id.push(npc.get_id());
-                npcs_state.insert(npc.get_id(), npc);
+            let npc_config = npcs_conf
+                .get(&spawn_conf.npc_type)
+                .ok_or(ProtocolError::internal(
+                    "Error npc type unknown during init npc",
+                ))?;
+            let coord = (spawn_conf.x, spawn_conf.y);
+            let npc = Entity::create_npc(
+                npc_config,
+                loc_config.name.clone(),
+                loc_config.id.clone(),
+                coord,
+                &spawn_conf,
+                &item_conf,
+                item_state,
+                spawn_conf.npc_type.clone(),
+            )?;
+            npcs_id.push(npc.get_id());
+            npcs_state.insert(npc.get_id(), npc);
         }
         Ok(npcs_id)
     }
@@ -377,6 +376,7 @@ impl WorldData {
             inventory: inventory_view,
             is_fighting: entity.is_fighting(),
             character: entity.get_character(),
+            flip: entity.get_flip(),
         };
         Ok(entity_state)
     }

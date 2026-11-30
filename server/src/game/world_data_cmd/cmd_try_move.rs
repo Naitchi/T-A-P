@@ -50,6 +50,10 @@ impl WorldData {
             "S" => movement.direction = Some(Direction::Down),
             "E" => movement.direction = Some(Direction::Right),
             "W" => movement.direction = Some(Direction::Left),
+            "NE" => movement.direction = Some(Direction::UpRight),
+            "NW" => movement.direction = Some(Direction::UpLeft),
+            "SE" => movement.direction = Some(Direction::DownRight),
+            "SW" => movement.direction = Some(Direction::DownLeft),
             _ => return Err(ProtocolError::InvalidArguments),
         }
         let response = "OK TRY_MOVE START".to_string();
@@ -165,6 +169,7 @@ impl WorldData {
         let new_x: f32;
         let new_y: f32;
         let (x, y) = player.get_coord();
+        let diag = 2.0_f32.sqrt() / 2.0;
         match direction {
             Direction::Up => {
                 new_y = y + PLAYER_SPEED * d_time_sec * -1.0;
@@ -175,12 +180,34 @@ impl WorldData {
                 new_x = x;
             }
             Direction::Right => {
+                player.set_flip(false);
                 new_x = x + PLAYER_SPEED * d_time_sec * 1.0;
                 new_y = y;
             }
             Direction::Left => {
+                player.set_flip(true);
                 new_x = x + PLAYER_SPEED * d_time_sec * -1.0;
                 new_y = y;
+            }
+            Direction::UpRight => {
+                player.set_flip(false);
+                new_x = x + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
+                new_y = y + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+            }
+            Direction::UpLeft => {
+                player.set_flip(true);
+                new_x = x + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_y = y + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+            }
+            Direction::DownRight => {
+                player.set_flip(false);
+                new_x = x + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
+                new_y = y + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
+            }
+            Direction::DownLeft => {
+                player.set_flip(true);
+                new_x = x + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_y = y + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
             }
         }
 
