@@ -1,5 +1,5 @@
 use super::super::struct_world_data::WorldData;
-use crate::game::struct_item::{ItemType};
+use crate::game::struct_item::ItemType;
 use crate::game::struct_location::Location;
 use crate::game::struct_player::Entity;
 use crate::protocol::struct_commands::Command;
@@ -37,8 +37,8 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let player_name = command.username.clone();
-        let item_id = Uuid::parse_str(&command.parameters[0])
-        .map_err(|_| ProtocolError::InvalidArguments)?;
+        let item_id =
+            Uuid::parse_str(&command.parameters[0]).map_err(|_| ProtocolError::InvalidArguments)?;
 
         let (mut_player, mut_location) = {
             let player = self.get_entity(&player_name)?;
@@ -54,7 +54,9 @@ impl WorldData {
             let data = self.get_mut_cmd_drop(&player_name)?;
             data
         };
-        let _ = mut_player.get_mut_inventory().remove_item(item_id.clone())?;
+        let _ = mut_player
+            .get_mut_inventory()
+            .remove_item(item_id.clone())?;
         mut_location.items.push(item_id.clone());
         let location_id = mut_location.id.clone();
         let event_update_room = self.update_room(&location_id)?;

@@ -1,7 +1,7 @@
 use super::super::struct_group::Group;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{ProtocolError};
+use shared::protocol::ProtocolError;
 use shared::protocol::{
     CommandValue, GroupInvite, GroupJoin, GroupLeave, GroupUpdateLeader, ServerEvent,
 };
@@ -39,15 +39,17 @@ impl WorldData {
             groups_state,
             ..
         } = self;
-        let player = players_state.get_mut(&command.username)
-        .ok_or(ProtocolError::PlayerNotFound)?;
+        let player = players_state
+            .get_mut(&command.username)
+            .ok_or(ProtocolError::PlayerNotFound)?;
         let tmp_group_name = player.get_group();
-        if tmp_group_name.is_none(){
-            return Err(ProtocolError::NotInGroup)
+        if tmp_group_name.is_none() {
+            return Err(ProtocolError::NotInGroup);
         }
         let group_name = tmp_group_name.unwrap();
-        let group = groups_state.get_mut(&group_name)
-        .ok_or(ProtocolError::GroupNotFound)?;
+        let group = groups_state
+            .get_mut(&group_name)
+            .ok_or(ProtocolError::GroupNotFound)?;
         let index = group
             .members
             .iter()
@@ -157,7 +159,7 @@ impl WorldData {
             let grp_invit = GroupInvite {
                 group_name: group_name.to_string(),
                 from_name: player.get_name(),
-                to_name: target.get_name()
+                to_name: target.get_name(),
             };
             let event = ServerEvent::GroupInvite(grp_invit.clone());
             events.push(event);

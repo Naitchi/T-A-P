@@ -39,5 +39,4 @@ impl WorldData {
         let result = CommandValue::InfoDisplayValue(info_display);
         Ok((result, None))
     }
-
 }

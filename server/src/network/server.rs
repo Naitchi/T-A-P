@@ -28,7 +28,7 @@ pub fn run_server() -> Result<(), ProtocolError> {
 
     // TODO mettre l'adress dans un .env pour la modifier
     let listener = TcpListener::bind("0.0.0.0:4242")
-    .map_err(|e|ProtocolError::internal(&format!("Error TcpListener: {}", e)))?;
+        .map_err(|e| ProtocolError::internal(&format!("Error TcpListener: {}", e)))?;
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));
     let thread_connections = client_connections.clone();
     thread::spawn(move || game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx));
@@ -63,8 +63,9 @@ pub fn handle_connection(
     client_connections: Arc<Mutex<ClientConnections>>,
     server_box_tx: mpsc::Sender<Command>,
 ) -> Result<(), ProtocolError> {
-    let address = stream.peer_addr()
-    .map_err(|e| ProtocolError::internal("Error stream.peer_addr"))?;
+    let address = stream
+        .peer_addr()
+        .map_err(|e| ProtocolError::internal("Error stream.peer_addr"))?;
     println!("Client connected: {:?}", address);
 
     // transmitter and receiver
@@ -80,8 +81,9 @@ pub fn handle_connection(
 
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
-    let writer_stream: TcpStream = stream.try_clone()
-    .map_err(|e| ProtocolError::internal("Error try clone stream"))?;
+    let writer_stream: TcpStream = stream
+        .try_clone()
+        .map_err(|e| ProtocolError::internal("Error try clone stream"))?;
 
     // receive msg from rx and send it to TcpStream
     let quit = Arc::new(AtomicBool::new(false));
@@ -107,11 +109,15 @@ pub fn handle_connection(
         }
         Err(_) => send_error(&tx, &ProtocolError::SendFailed),
     }
-    let reader_stream = stream.try_clone().inspect_err(|_| {
-        send_error(&tx, &ProtocolError::ConnectionFailed);
-    }).map_err(|e|ProtocolError::internal("Error try clone stream"))?;
-    reader_stream.set_read_timeout(Some(Duration::from_millis(100)))
-    .map_err(|e|ProtocolError::internal("Error set read timeout"))?;
+    let reader_stream = stream
+        .try_clone()
+        .inspect_err(|_| {
+            send_error(&tx, &ProtocolError::ConnectionFailed);
+        })
+        .map_err(|e| ProtocolError::internal("Error try clone stream"))?;
+    reader_stream
+        .set_read_timeout(Some(Duration::from_millis(100)))
+        .map_err(|e| ProtocolError::internal("Error set read timeout"))?;
 
     let mut reader = BufReader::new(reader_stream);
 
@@ -199,8 +205,9 @@ pub fn handle_connection(
     }
 
     println!("Client disconnected");
-    stream.shutdown(Shutdown::Both)
-    .map_err(|e|ProtocolError::internal("Error durung stream.shutdown"))?;
+    stream
+        .shutdown(Shutdown::Both)
+        .map_err(|e| ProtocolError::internal("Error durung stream.shutdown"))?;
 
     Ok(())
 }

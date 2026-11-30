@@ -1,5 +1,5 @@
 use super::super::struct_world_data::WorldData;
-use crate::{protocol::struct_commands::Command};
+use crate::protocol::struct_commands::Command;
 use shared::protocol::{CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent};
 
 // TODO HERE WIP
@@ -21,12 +21,12 @@ impl WorldData {
             (player.get_location_id(), player.get_coord())
         };
 
-        let actual_room = self
-        .get_location(&actual_room_id)?;
-        let next_room_id = actual_room.exits.get(&direction)
-        .ok_or(ProtocolError::NoExit)?;
-        let next_room = self
-        .get_location(next_room_id)?;
+        let actual_room = self.get_location(&actual_room_id)?;
+        let next_room_id = actual_room
+            .exits
+            .get(&direction)
+            .ok_or(ProtocolError::NoExit)?;
+        let next_room = self.get_location(next_room_id)?;
         let next_room_name = next_room.name.clone();
         let next_room_seed = next_room.seed.clone();
         let longest_line = next_room_seed
@@ -54,8 +54,7 @@ impl WorldData {
             to_room: Some(next_room_id.clone()),
         }));
         let tmp = next_room_id.clone();
-        let player = self
-        .get_entity_mut(&command.username)?;
+        let player = self.get_entity_mut(&command.username)?;
 
         player.set_location(&next_room_name, &tmp);
         player.set_coord(new_pos);

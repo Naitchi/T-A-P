@@ -11,8 +11,8 @@ impl WorldData {
         if command.parameters.len() != 1 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let pnj_id = Uuid::parse_str(&command.parameters[0])
-            .map_err(|_| ProtocolError::NpcNotFound)?;
+        let pnj_id =
+            Uuid::parse_str(&command.parameters[0]).map_err(|_| ProtocolError::NpcNotFound)?;
         let location_id = self
             .players_state
             .get(&command.username)

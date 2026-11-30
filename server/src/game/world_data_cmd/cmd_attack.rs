@@ -51,9 +51,6 @@ impl WorldData {
             _ => self.cmd_attack_init(command),
         }?;
         let mut events = events.unwrap_or_default();
-        // if let Some(f_id) = self.fight_id_of(&command.username) {
-        //     events.push(self.update_fight(&f_id)?);
-        // }
         let f_id = self.fight_id_of(&command.username)?;
         events.push(self.update_fight(&f_id)?);
         Ok((value, Some(events)))

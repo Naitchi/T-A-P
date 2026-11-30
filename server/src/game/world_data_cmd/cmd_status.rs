@@ -1,11 +1,8 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{
-    CommandValue, ProtocolError, ServerEvent, StatusResult,
-};
+use shared::protocol::{CommandValue, ProtocolError, ServerEvent, StatusResult};
 
 impl WorldData {
-
     pub fn cmd_status(
         &mut self,
         command: &mut Command,
@@ -17,8 +14,7 @@ impl WorldData {
         //     .players_state
         //     .get(&command.username)
         //     .ok_or(ProtocolError::internal("Err username unknown"))?;
-        let player = self
-            .get_entity(&command.username)?;
+        let player = self.get_entity(&command.username)?;
         let status = if player.is_fighting() {
             "combat"
         } else {

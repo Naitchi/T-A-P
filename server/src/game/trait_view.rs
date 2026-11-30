@@ -1,10 +1,10 @@
 use crate::game::struct_item::{
     BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem,
 };
-use crate::game::struct_world_config::{Quest};
+use crate::game::struct_world_config::Quest;
 use shared::protocol::{
-    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView,
-    ItemTypeView, ItemView, QuestItemView, QuestView
+    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, ItemTypeView, ItemView,
+    QuestItemView, QuestView,
 };
 
 pub trait View {
@@ -118,4 +118,3 @@ impl View for Item {
 //         }
 //     }
 // }
-

@@ -1,8 +1,6 @@
 use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{
-    ChatMessage, CommandValue, ProtocolError, ServerEvent,
-};
+use shared::protocol::{ChatMessage, CommandValue, ProtocolError, ServerEvent};
 
 impl WorldData {
     pub fn cmd_chat(
@@ -38,8 +36,7 @@ impl WorldData {
             .players_state
             .get(&from)
             .ok_or(ProtocolError::internal("Err player unknown\n"))?;
-        let group_name =
-            player.get_group().ok_or(ProtocolError::NotInGroup)?;
+        let group_name = player.get_group().ok_or(ProtocolError::NotInGroup)?;
         let group = self
             .groups_state
             .get(&group_name)
@@ -72,7 +69,6 @@ impl WorldData {
             .players_state
             .get(&from)
             .ok_or(ProtocolError::internal("Err player unknown"))?;
-        // let room_name = player.get_location();
         let players_name = self.get_players_in(&player.get_location_id());
         for name in players_name {
             let chat_msg = ChatMessage {
@@ -97,8 +93,7 @@ impl WorldData {
 
         let cmd_value = CommandValue::ChatValue;
         let mut events = Vec::new();
-        let players_name: Vec<String> =
-            self.players_state.keys().cloned().collect();
+        let players_name: Vec<String> = self.players_state.keys().cloned().collect();
         for name in players_name {
             let chat_msg = ChatMessage {
                 from: from.clone(),

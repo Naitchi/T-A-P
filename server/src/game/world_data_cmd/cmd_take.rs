@@ -2,7 +2,13 @@ use std::collections::HashMap;
 
 use super::super::struct_player::Entity;
 use super::super::struct_world_data::WorldData;
-use crate::{game::{struct_item::{Item, ItemType}, struct_location::Location}, protocol::struct_commands::Command};
+use crate::{
+    game::{
+        struct_item::{Item, ItemType},
+        struct_location::Location,
+    },
+    protocol::struct_commands::Command,
+};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use uuid::Uuid;
 
@@ -15,17 +21,16 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let item_id_str = command.parameters[0].clone();
-        let item_id = Uuid::parse_str(&item_id_str)
-        .map_err(|e|ProtocolError::internal(&format!("Error during Uuid::parse_str: {}", e)))?;
+        let item_id = Uuid::parse_str(&item_id_str).map_err(|e| {
+            ProtocolError::internal(&format!("Error during Uuid::parse_str: {}", e))
+        })?;
         let player: &Entity = self.get_entity(&command.username)?;
         let location_id = &player.get_location_id();
-        let (
-            player,
-            location,
-            items_state
-        ) = self.get_mut_cmd_take(&command.username, location_id)?;
-        let item = items_state.get(&item_id)
-        .ok_or(ProtocolError::ItemNotFound)?;
+        let (player, location, items_state) =
+            self.get_mut_cmd_take(&command.username, location_id)?;
+        let item = items_state
+            .get(&item_id)
+            .ok_or(ProtocolError::ItemNotFound)?;
         match item.item_type.clone() {
             ItemType::Special(_) => {
                 let to_add = item.clone().copy();
@@ -36,10 +41,10 @@ impl WorldData {
                 player.add_inventory(item.id.clone());
                 let room = location;
                 let item_idx = room
-                .items
-                .iter()
-                .position(|i| *i == item_id)
-                .ok_or(ProtocolError::ItemNotFound)?;
+                    .items
+                    .iter()
+                    .position(|i| *i == item_id)
+                    .ok_or(ProtocolError::ItemNotFound)?;
                 room.items.remove(item_idx);
             }
         }
@@ -56,8 +61,8 @@ impl WorldData {
     fn get_mut_cmd_take(
         &mut self,
         player_name: &str,
-        location_id: &Uuid
-    ) -> Result<(&mut Entity, &mut Location,  &mut HashMap<Uuid, Item>), ProtocolError>{
+        location_id: &Uuid,
+    ) -> Result<(&mut Entity, &mut Location, &mut HashMap<Uuid, Item>), ProtocolError> {
         let WorldData {
             players_state,
             locations_state,
@@ -66,11 +71,12 @@ impl WorldData {
         } = self;
         // let item = items_state.get(item_id)
         // .ok_or(ProtocolError::ItemNotFound)?;
-        let player = players_state.get_mut(player_name)
-        .ok_or(ProtocolError::PlayerNotFound)?;
-        let location = locations_state.get_mut(location_id)
-        .ok_or(ProtocolError::LocationNotFound)?;
+        let player = players_state
+            .get_mut(player_name)
+            .ok_or(ProtocolError::PlayerNotFound)?;
+        let location = locations_state
+            .get_mut(location_id)
+            .ok_or(ProtocolError::LocationNotFound)?;
         Ok((player, location, items_state))
-
     }
 }

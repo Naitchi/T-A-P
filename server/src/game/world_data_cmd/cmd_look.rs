@@ -45,12 +45,12 @@ impl WorldData {
             name: loc.name.clone(),
             description: loc.description.clone(),
             exits: loc.exits.clone(),
-            players_coord:players_coord,
+            players_coord: players_coord,
             items: items_view,
             npcs: npcs_view,
             walls: walls,
             players_in_fight: players_fight,
-            npc_descriptions:npc_descriptions,
+            npc_descriptions: npc_descriptions,
         };
         Ok((CommandValue::LookValue(room), None))
     }

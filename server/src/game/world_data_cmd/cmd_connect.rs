@@ -1,6 +1,6 @@
 use super::super::struct_player::Entity;
 use super::super::struct_world_data::WorldData;
-use crate::{protocol::struct_commands::Command};
+use crate::protocol::struct_commands::Command;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
 impl WorldData {
@@ -16,10 +16,11 @@ impl WorldData {
             return Err(ProtocolError::NameInUse);
         }
         let spawn_coord: (f32, f32) = (1.0, 4.0);
-        let (id_tmp, loc_tmp) = self.locations_state
-        .iter()
-        .find(|(_, loc)| loc.name == "entrance")
-        .ok_or(ProtocolError::internal("Location start not found"))?;
+        let (id_tmp, loc_tmp) = self
+            .locations_state
+            .iter()
+            .find(|(_, loc)| loc.name == "entrance")
+            .ok_or(ProtocolError::internal("Location start not found"))?;
         let id = id_tmp.clone();
 
         let loc = loc_tmp;

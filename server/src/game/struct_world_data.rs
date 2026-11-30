@@ -3,9 +3,9 @@ use super::struct_player::Entity;
 use super::struct_world_config::{Quest, WorldConfig};
 use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
-use crate::game::struct_item::{BodyPart};
+use crate::game::struct_item::BodyPart;
 use crate::game::struct_location::Location;
-use crate::game::struct_world_config::{LocationConfig, Npc, Inventory};
+use crate::game::struct_world_config::{Inventory, LocationConfig, Npc};
 use crate::game::trait_view::View;
 use crate::protocol::struct_commands::{Command, CommandType};
 use rand::Rng;
@@ -15,19 +15,18 @@ use std::collections::{HashMap, HashSet};
 use std::result::Result;
 use uuid::Uuid;
 
-type FnCmdResult =
-    fn(
-        &mut WorldData,
-        &mut Command,
-    ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError>;
+type FnCmdResult = fn(
+    &mut WorldData,
+    &mut Command,
+) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError>;
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>, // k: player name
     pub pnj_state: HashMap<Uuid, Entity>,       // k: npc id
     pub map_location_name_id: HashMap<String, String>, // k: loc.name, v: loc.id
-    pub groups_state: HashMap<String, Group>,          // k: group.name
+    pub groups_state: HashMap<String, Group>,   // k: group.name
     pub dict_cmd_result: HashMap<CommandType, FnCmdResult>, // k:cmdtype, v: func
-    pub items_state: HashMap<Uuid, Item>, // k: item.id, v: item
+    pub items_state: HashMap<Uuid, Item>,       // k: item.id, v: item
     pub dict_items_id_key: HashMap<Uuid, String>, // k: item.id, v: item key
     pub fights_state: HashMap<Uuid, FightPrivate>, //k: fight.id
     pub locations_state: HashMap<Uuid, Location>, //k: location_id v: location
@@ -47,11 +46,7 @@ impl WorldData {
         }
 
         let groups_state = HashMap::new();
-        let (
-            locations_state,
-            pnj_states,
-            items_states
-        ) = WorldData::init_all(&world_config)?;
+        let (locations_state, pnj_states, items_states) = WorldData::init_all(&world_config)?;
 
         let result = WorldData {
             world_config: world_config,
@@ -88,16 +83,21 @@ impl WorldData {
         npcs_conf: HashMap<String, Npc>,
         item_conf: HashMap<String, Item>,
         item_state: &mut HashMap<Uuid, Item>,
-        npcs_state: &mut HashMap<Uuid, Entity>
-        ) -> Result<Vec<Uuid>, ProtocolError> {
+        npcs_state: &mut HashMap<Uuid, Entity>,
+    ) -> Result<Vec<Uuid>, ProtocolError> {
         let mut npcs_id: Vec<Uuid> = Vec::new();
         for spawn_conf in loc_config.spawns.clone() {
             let mut coords = WorldData::generate_coord(spawn_conf.count.clone());
             for _ in 0..spawn_conf.count {
-                let npc_config = npcs_conf.get(&spawn_conf.npc_type)
-                .ok_or(ProtocolError::internal("Error npc type unknown during init npc"))?;
-                let coord = coords.pop()
-                .ok_or(ProtocolError::internal("Error during generate coord, missing coord"))?;
+                let npc_config =
+                    npcs_conf
+                        .get(&spawn_conf.npc_type)
+                        .ok_or(ProtocolError::internal(
+                            "Error npc type unknown during init npc",
+                        ))?;
+                let coord = coords.pop().ok_or(ProtocolError::internal(
+                    "Error during generate coord, missing coord",
+                ))?;
                 let npc = Entity::create_npc(
                     npc_config,
                     loc_config.name.clone(),
@@ -106,11 +106,11 @@ impl WorldData {
                     &spawn_conf,
                     &item_conf,
                     item_state,
-                    spawn_conf.npc_type.clone()
+                    spawn_conf.npc_type.clone(),
                 )?;
                 npcs_id.push(npc.get_id());
                 npcs_state.insert(npc.get_id(), npc);
-           }
+            }
         }
         Ok(npcs_id)
     }
@@ -118,12 +118,13 @@ impl WorldData {
     fn init_items_from_keys(
         items_keys: Vec<String>,
         world_conf: &WorldConfig,
-        items_state: &mut HashMap<Uuid, Item>
+        items_state: &mut HashMap<Uuid, Item>,
     ) -> Result<Vec<Uuid>, ProtocolError> {
         let mut items_id = Vec::new();
         for k in items_keys {
-            let item = world_conf.items.get(&k)
-            .ok_or(ProtocolError::internal("Error item key unknown during init items from keys"))?;
+            let item = world_conf.items.get(&k).ok_or(ProtocolError::internal(
+                "Error item key unknown during init items from keys",
+            ))?;
             let new_item = item.copy();
             items_id.push(new_item.id.clone());
             items_state.insert(new_item.id.clone(), new_item);
@@ -132,20 +133,23 @@ impl WorldData {
     }
 
     fn init_all(
-        w_config: &WorldConfig
-    ) -> Result<(HashMap<Uuid, Location>, HashMap<Uuid, Entity>, HashMap<Uuid, Item>),
-                ProtocolError> {
-        let mut locations:HashMap<Uuid, Location> = HashMap::new();
+        w_config: &WorldConfig,
+    ) -> Result<
+        (
+            HashMap<Uuid, Location>,
+            HashMap<Uuid, Entity>,
+            HashMap<Uuid, Item>,
+        ),
+        ProtocolError,
+    > {
+        let mut locations: HashMap<Uuid, Location> = HashMap::new();
         let mut npcs_state: HashMap<Uuid, Entity> = HashMap::new();
         let mut items_state: HashMap<Uuid, Item> = HashMap::new();
         for (_, lc) in &w_config.world.locations {
             let item_keys = lc.items.clone();
-            let items_id = Self::init_items_from_keys(
-                item_keys,
-                w_config,
-                &mut items_state)?;
+            let items_id = Self::init_items_from_keys(item_keys, w_config, &mut items_state)?;
             let npcs_id = Self::init_pnj_from_loc_config(
-                lc, 
+                lc,
                 w_config.npcs.clone(),
                 w_config.items.clone(),
                 &mut items_state,
@@ -153,8 +157,14 @@ impl WorldData {
             )?;
             let mut exits: HashMap<String, Uuid> = HashMap::new();
             for (direction, key_exit) in lc.exits.clone() {
-                let lc_exit = w_config.world.locations.get(&key_exit)
-                .ok_or(ProtocolError::internal("Error location config not found with key"))?;
+                let lc_exit =
+                    w_config
+                        .world
+                        .locations
+                        .get(&key_exit)
+                        .ok_or(ProtocolError::internal(
+                            "Error location config not found with key",
+                        ))?;
                 exits.insert(direction.clone(), lc_exit.id.clone());
             }
             let loc = Location::new(&lc, items_id, npcs_id, exits);
@@ -162,7 +172,6 @@ impl WorldData {
         }
         Ok((locations, npcs_state, items_state))
     }
-
 
     fn init_dict_cmd_result() -> HashMap<CommandType, FnCmdResult> {
         let dict: HashMap<CommandType, FnCmdResult> = HashMap::from([
@@ -228,7 +237,6 @@ impl WorldData {
         lst_players
     }
 
-
     pub fn add_player(&mut self, to_add: Entity) {
         if !self
             .players_state
@@ -283,10 +291,7 @@ impl WorldData {
         )))
     }
 
-    pub fn get_entity_mut(
-        &mut self,
-        name: &str,
-    ) -> Result<&mut Entity, ProtocolError> {
+    pub fn get_entity_mut(&mut self, name: &str) -> Result<&mut Entity, ProtocolError> {
         if let Some(player) = self.players_state.get_mut(name) {
             return Ok(player);
         }
@@ -301,21 +306,16 @@ impl WorldData {
         )))
     }
 
-    pub fn body_part_to_str(
-        body_part: BodyPart
-    ) -> String
-    {
+    pub fn body_part_to_str(body_part: BodyPart) -> String {
         let str_body_part = match body_part {
             BodyPart::Arms => "Arms",
             BodyPart::Chest => "Chest",
             BodyPart::Head => "Head",
             BodyPart::Legs => "Legs",
-            BodyPart::Weapon => "Weapon"
-            
+            BodyPart::Weapon => "Weapon",
         };
         str_body_part.to_string()
     }
-
 
     pub fn fight_id_of(&self, name: &str) -> Result<Uuid, ProtocolError> {
         self.fights_state
@@ -325,17 +325,13 @@ impl WorldData {
             .ok_or(ProtocolError::TargetNotInFight)
     }
 
-    pub fn get_player_in_fight(
-        &self,
-        fight_id: &Uuid,
-    ) -> Result<Vec<String>, ProtocolError> {
+    pub fn get_player_in_fight(&self, fight_id: &Uuid) -> Result<Vec<String>, ProtocolError> {
         let fight = self
             .fights_state
             .get(fight_id)
             .ok_or(ProtocolError::internal("Err fight unknown\n"))?;
         let members = fight.members();
-        let players_name: Vec<String> =
-            self.players_state.keys().cloned().collect();
+        let players_name: Vec<String> = self.players_state.keys().cloned().collect();
         let mut players_in_fight: Vec<String> = Vec::new();
         for m in members {
             if players_name.contains(&m) {
@@ -345,10 +341,7 @@ impl WorldData {
         Ok(players_in_fight)
     }
 
-    pub fn get_pnj_quest(
-        &self,
-        pnj_id: String,
-    ) -> Result<(Quest, String), ProtocolError> {
+    pub fn get_pnj_quest(&self, pnj_id: String) -> Result<(Quest, String), ProtocolError> {
         let npc = self
             .world_config
             .npcs
@@ -358,12 +351,14 @@ impl WorldData {
         if quest_id.is_empty() {
             return Err(ProtocolError::NoQuestAvailable);
         }
-        let quest_infos = self.world_config.quests.get(quest_id).ok_or(
-            ProtocolError::internal(&format!(
+        let quest_infos = self
+            .world_config
+            .quests
+            .get(quest_id)
+            .ok_or(ProtocolError::internal(&format!(
                 "Error quest {} not found for pnj {}",
                 quest_id, pnj_id
-            )),
-        )?;
+            )))?;
         let mut test = quest_infos.clone();
         test.giver = Some(npc.name.clone());
         Ok((test, quest_id.clone()))
@@ -378,7 +373,10 @@ impl WorldData {
         Ok(result)
     }
 
-    pub fn get_inventory_view(&self, inventory: &Inventory) -> Result<InventoryView, ProtocolError> {
+    pub fn get_inventory_view(
+        &self,
+        inventory: &Inventory,
+    ) -> Result<InventoryView, ProtocolError> {
         let items = self.get_items(inventory.items.clone())?;
         let mut items_view = Vec::new();
         for i in items {
@@ -396,20 +394,17 @@ impl WorldData {
         let entity = self.get_entity(entity_name_id)?;
         let inventory_view = self.get_inventory_view(entity.get_inventory())?;
         let entity_state = EntityState {
-            name:entity.get_name(),
+            name: entity.get_name(),
             id: entity.get_id(),
             coord: entity.get_coord(),
             stats: entity.get_stats(),
             location: entity.get_location(),
             inventory: inventory_view,
             is_fighting: entity.is_fighting(),
-            character: entity.get_character()
+            character: entity.get_character(),
         };
         Ok(entity_state)
-
     }
-
-
 
     // pub fn update_data_item(&mut self, item: Item) {
     //     self.items.insert(item.id.clone(), item.clone());

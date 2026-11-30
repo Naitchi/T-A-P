@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use shared::protocol::ProtocolError;
-use std::{collections::HashMap};
+use std::collections::HashMap;
 use uuid::Uuid;
 
 use super::struct_item::Item;
@@ -116,7 +116,7 @@ impl Inventory {
         let item_idx = self
             .items
             .iter()
-            .position(|i| *i == item_id) 
+            .position(|i| *i == item_id)
             .ok_or(ProtocolError::ItemNotInInventory)?;
         let item_id = self.items.remove(item_idx);
         Ok(item_id)

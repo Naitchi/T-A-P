@@ -1,11 +1,11 @@
 use crate::game::Game;
 use client::net::send_command_to_serv;
 use macroquad::prelude::*;
+use shared::const_def::PLAYER_SPEED;
 use shared::protocol::*;
 use shared::protocol::{ItemView, QuestsView};
 use shared::struct_fight::Fight;
 use shared::struct_info_display::InfoDisplay;
-use shared::const_def::PLAYER_SPEED;
 
 use std::time::Instant;
 
@@ -96,7 +96,7 @@ impl Game {
     pub fn interpret_fight(&mut self, fight: Fight) {
         let mut indexes: Vec<(usize, usize)> = vec![];
         for (index_fight, red) in fight.red.iter().enumerate() {
-            let red_id_string= String::from(red.id.clone());
+            let red_id_string = String::from(red.id.clone());
             if self.player.id == red_id_string {
                 self.player.update_from_server(red);
             } else {
@@ -172,13 +172,13 @@ impl Game {
         }
         if self.map_objects.len() <= 0 {
             return;
-        }       
+        }
         let (new_x, new_y) = (
             move_x * delta_time * PLAYER_SPEED + x,
-            move_y * delta_time * PLAYER_SPEED + y);
+            move_y * delta_time * PLAYER_SPEED + y,
+        );
         self.player.pos = (new_x, new_y);
         // END TEST JSAM
-
 
         if new_x < 0.0 {
             self.change_room("MOVE west");
@@ -202,7 +202,6 @@ impl Game {
             // }
             // self.player.pos = (new_x, new_y);
         }
-
     }
 
     fn change_room(&mut self, command: &str) {
