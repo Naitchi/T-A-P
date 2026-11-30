@@ -209,6 +209,14 @@ impl Game {
             return;
         };
         for entity in self.s_entities.entities.iter() {
+            if self
+                .s_entities
+                .players
+                .iter()
+                .any(|p| String::from(p.id) == entity.id)
+            {
+                continue;
+            }
             if self.dist(entity.pos, player.pos) <= 1.0 {
                 self.draw_pnj_menu(entity);
             }

@@ -6,7 +6,6 @@ use shared::protocol::QuestsView;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::struct_fight::Status::{BLUEWIN, REDWIN};
-use shared::struct_info_display::InfoDisplay;
 
 use std::time::Instant;
 
@@ -68,9 +67,6 @@ impl Game {
         let Some(interaction) = message.to_message() else {
             return;
         };
-        if let Ok(_) = serde_json::from_str::<InfoDisplay>(&interaction) {
-            return;
-        }
         if let Ok(_) = serde_json::from_str::<AttackResult>(&interaction) {
             return;
         }
@@ -98,7 +94,6 @@ impl Game {
 
     pub fn interpret_room(&mut self, room: Room) {
         self.send_command("WHO");
-        self.s_entities.players.clear();
 
         let name = self.s_entities.player_name.clone();
         self.s_entities.entities.retain(|e| e.name == name);
@@ -112,6 +107,7 @@ impl Game {
                 player.pos = entity.coord;
             };
         }
+        self.s_entities.players = room.players;
         self.s_entities.npcs = room.npcs;
         if let Some(player) = self.s_entities.player_mut() {
             player.location = room.name;
@@ -134,12 +130,14 @@ impl Game {
     pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
         if update_move.player_name == self.s_entities.player_name {
             if let Some(player) = self.s_entities.player_mut() {
-                player.pos = update_move.player_coord
+                player.pos = update_move.player_coord;
+                player.flip = update_move.player_flip
             }
         }
         for entity in self.s_entities.entities.iter_mut() {
             if entity.name == update_move.player_name {
                 entity.update_pos(update_move.player_coord);
+                entity.flip = update_move.player_flip
             }
         }
     }
@@ -187,7 +185,6 @@ impl Game {
     }
 
     pub fn move_room(&mut self, dir: &str) {
-        println!("{dir}");
         let delta_time = get_frame_time();
         self.move_timer += get_frame_time();
 
@@ -221,16 +218,12 @@ impl Game {
         }
         if x < 0.0 {
             self.change_room("MOVE west");
-            self.send_command("INFO_DISPLAY");
         } else if x.round() >= self.s_world.map_objects[0].len() as f32 {
             self.change_room("MOVE east");
-            self.send_command("INFO_DISPLAY");
         } else if y < 0.0 {
             self.change_room("MOVE north");
-            self.send_command("INFO_DISPLAY");
         } else if y.round() >= self.s_world.map_objects.len() as f32 {
             self.change_room("MOVE south");
-            self.send_command("INFO_DISPLAY");
         } else {
             if let Some(ref last_dir) = self.last_movement {
                 if *last_dir != dir.to_string() {

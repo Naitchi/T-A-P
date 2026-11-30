@@ -223,6 +223,7 @@ pub struct UpdateMovement {
     pub player_name: String,
     pub player_coord: (f32, f32),
     pub players_in_room: Vec<String>,
+    pub player_flip: bool,
 }
 
 #[derive(Debug, Serialize)]

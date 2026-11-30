@@ -87,6 +87,7 @@ impl WorldData {
                 &item_conf,
                 item_state,
                 spawn_conf.npc_type.clone(),
+                spawn_conf.flip,
             )?;
             npcs_id.push(npc.get_id());
             npcs_state.insert(npc.get_id(), npc);

@@ -19,6 +19,9 @@ pub struct SpawnConfig {
     pub npc_type: String,
     pub x: f32,
     pub y: f32,
+
+    #[serde(default)]
+    pub flip: bool,
 }
 
 #[derive(Debug, Deserialize, Clone)]

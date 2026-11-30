@@ -55,9 +55,10 @@ world:
         - npc_type: "old_man"
           x: 13.0
           y: 6.0
+          flip: true
         - npc_type: "skull"
-          x: 13.0
-          y: 7.0
+          x: 12.0
+          y: 6.0
 
 
     trone:
@@ -91,15 +92,14 @@ world:
         - npc_type: "soldier1"
           x: 23.0
           y: 7.0
-        - npc_type: "soldier1"
+          flip: true
+        - npc_type: "soldier2"
           x: 23.0
           y: 9.0
+          flip: true
         - npc_type: "nacked_man"
           x: 7.0
           y: 12.0
-        - npc_type: "rock"
-          x: 1.0
-          y: 4.0
 
     orc:
       name: "Dark Corridor"

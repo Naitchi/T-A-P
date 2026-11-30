@@ -125,6 +125,7 @@ impl ServerListener for Game {
             }
             return;
         }
+        println!("{line}");
         match ServerMessage::from_response(&line) {
             Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
                 if let Some(p) = self.s_entities.player_mut() {
@@ -255,7 +256,7 @@ impl Game {
             stuff,
             player_state.character.clone(),
             player_state.coord,
-            false,
+            player_state.flip,
             player_state.stats.clone(),
             player_state.location.clone(),
             player_state.inventory.clone(),
@@ -299,7 +300,9 @@ impl Game {
             } else {
                 self.s_entities.pnj_texture.clone()
             };
+            println!("ICI \n{:#?} FIN STATE \n\n", state);
             let entity = Game::create_entity(state, vec![], texture);
+            println!("ICI \n{:#?} FIN ENTITY \n\n", entity);
             self.s_entities.entities.push(entity);
         }
     }
@@ -358,7 +361,6 @@ impl Game {
     pub async fn run_game(&mut self) -> u8 {
         let mut nb_dots: u32 = 0;
         let mut tick = 0;
-        self.send_command("INFO_DISPLAY");
         self.send_command("STATUS");
         loop {
             tick += 1;

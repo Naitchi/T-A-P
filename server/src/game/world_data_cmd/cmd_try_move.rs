@@ -16,6 +16,7 @@ fn can_moove(map: &Vec<Vec<Vec<Tile>>>, new_pos: (f32, f32)) -> bool {
     if new_line >= map.len() || new_col >= map[0].len() {
         return true;
     }
+    println!("{:?}", map[new_line][new_col]);
     for tile in map[new_line][new_col].iter() {
         if is_blocking(tile) {
             return false;
@@ -141,8 +142,7 @@ impl WorldData {
                 .locations_state
                 .get(&loc_id)
                 .ok_or(ProtocolError::LocationNotFound)?;
-            let map = fill_walls(&loc.seed.clone());
-            let _ = WorldData::update_player_coord(player, direction, delta_time, &map);
+            let _ = WorldData::update_player_coord(player, direction, delta_time, &loc.map);
             let p_in_room = players_in
                 .get(&player.get_name())
                 .ok_or(ProtocolError::internal(
@@ -152,6 +152,7 @@ impl WorldData {
                 player_name: player.get_name(),
                 player_coord: player.get_coord(),
                 players_in_room: p_in_room.clone(),
+                player_flip: player.get_flip(),
             };
             let event = ServerEvent::UpdatePlayerMovement(update_mov);
             events.push(event);
@@ -211,8 +212,12 @@ impl WorldData {
             }
         }
 
-        if can_moove(map, (new_x, new_y)) {
-            player.set_coord((new_x, new_y));
+        if can_moove(map, (x, new_y)) {
+            player.set_coord_y(new_y);
+        }
+        let (_, y) = player.get_coord();
+        if can_moove(map, (new_x, y)) {
+            player.set_coord_x(new_x);
         } else {
             let mov = player
                 .get_mut_movement()

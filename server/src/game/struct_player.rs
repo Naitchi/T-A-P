@@ -117,6 +117,7 @@ impl Entity {
         items_conf: &HashMap<String, Item>,
         items_data: &mut HashMap<Uuid, Item>,
         npc_type: String,
+        flip: bool,
     ) -> Result<Entity, ProtocolError> {
         let asset = match npc_type.as_str() {
             "old_man" => Characters::PnjOldMan,
@@ -132,6 +133,8 @@ impl Entity {
             "rock" => Characters::PnjRockHitter,
             "vampire" => Characters::PnjVampire,
             "nacked_man" => Characters::PnjNackedGuy,
+            "soldier1" => Characters::PnjKnightStick,
+            "soldier2" => Characters::PnjKnightStick,
             _ => Characters::PnjHoodCharacter,
         };
         let mut inventory = Inventory::new(10);
@@ -183,7 +186,7 @@ impl Entity {
             equipement: HashMap::new(),
             kills: vec![],
             movement: None,
-            flip: false,
+            flip: flip,
         };
         Ok(result)
     }
@@ -378,6 +381,16 @@ impl Entity {
         self.coord = coord;
     }
 
+    pub fn set_coord_x(&mut self, new_x: f32) {
+        let (_, y) = self.coord;
+        self.coord = (new_x, y)
+    }
+
+    pub fn set_coord_y(&mut self, new_y: f32) {
+        let (x, _) = self.coord;
+        self.coord = (x, new_y)
+    }
+
     pub fn get_coord(&self) -> (f32, f32) {
         self.coord
     }
@@ -442,18 +455,6 @@ impl Entity {
     pub fn get_equipement(&self) -> HashMap<String, Option<Uuid>> {
         let output = self.equipement.clone();
         output
-    }
-
-    pub fn moove(&mut self, movement: &str) {
-        let (x2, y2) = match movement {
-            "N" => (0.0, -0.1),
-            "S" => (0.0, 0.1),
-            "E" => (0.1, 0.0),
-            "W" => (-0.1, 0.0),
-            _ => (0.0, 0.0),
-        };
-        self.coord.0 += x2;
-        self.coord.1 += y2;
     }
 
     pub fn get_group(&self) -> Option<String> {
