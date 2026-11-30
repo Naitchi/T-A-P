@@ -26,7 +26,7 @@ fn keeper_behaviour(entity: &mut Entity, player: &Entity) -> String {
     let kills = player.get_kills();
     println!("kills: {:#?}", kills);
     for enemy in kills {
-        if enemy == "Benoit" {
+        if enemy == "Benoits" {
             return format!("Wow You slained the orc, GG!");
         }
     }

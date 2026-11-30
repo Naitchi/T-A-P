@@ -91,7 +91,7 @@ world:
         - npc_type: "soldier1"
           x: 23.0
           y: 7.0
-        - npc_type: "soldier2"
+        - npc_type: "soldier1"
           x: 23.0
           y: 9.0
         - npc_type: "nacked_man"

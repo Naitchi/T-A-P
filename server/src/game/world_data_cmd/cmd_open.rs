@@ -38,6 +38,13 @@ impl WorldData {
             .get_mut(&location_id)
             .unwrap();
         let mut new_cell = vec![];
+        println!("{}   {}", location.map.len(), location.map[0].len());
+        if location.map.len() <= 0 || location.map.len() <= line {
+            return Err(ProtocolError::InvalidArguments);
+        }
+        if location.map[0].len() <= 0 || location.map[0].len() <= row {
+            return Err(ProtocolError::InvalidArguments);
+        }
         for tile in location.map[line][row].iter() {
             let activated = activate_tile(&tile);
             if activated != Tile::Void {

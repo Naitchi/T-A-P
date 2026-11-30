@@ -29,6 +29,7 @@ pub struct GraphicEntity {
     pub is_fighting: bool,
     pub is_chatting: bool,
     pub print_inventory: bool,
+    pub rot: f32,
 }
 
 impl GraphicEntity {
@@ -64,6 +65,7 @@ impl GraphicEntity {
                 quests: vec![],
             },
             fight_pos: (0.0, 0.0),
+            rot: 0.0,
         }
     }
 
@@ -83,10 +85,6 @@ impl GraphicEntity {
         self.location = entity.location.clone();
         self.inventory = entity.inventory.clone();
         self.is_fighting = entity.is_fighting;
-    }
-
-    fn change_asset(&mut self, new_asset: Texture2D) {
-        self.asset = new_asset
     }
 
     fn add_stuff(&mut self, new_stuff: (Texture2D, (f32, f32)), item_name: String) {
@@ -150,7 +148,7 @@ impl GraphicEntity {
                 pos_map,
                 *pos_asset,
                 (self.flip, false),
-                0.0,
+                self.rot,
                 zoom,
             );
         }

@@ -84,6 +84,7 @@ impl Game {
                 self.zoom,
             );
         }
+
         for row in 0..self.s_world.map_objects.len() {
             for joueur in all_entities.iter() {
                 let (px, py) = joueur.pos;
