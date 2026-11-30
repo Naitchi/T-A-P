@@ -1,10 +1,10 @@
 use crate::game::struct_world_data::WorldData;
 use serde::{Deserialize, Serialize};
 use shared::protocol::ProtocolError;
-use std::collections::HashMap;
 use uuid::Uuid;
 
 use super::struct_world_config::generate_uuid;
+use std::collections::HashMap;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Item {
@@ -15,6 +15,8 @@ pub struct Item {
     pub description: String,
     pub cost: i32,
     pub item_type: ItemType,
+    #[serde(default)]
+    pub pos: (f32, f32),
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -95,8 +97,13 @@ impl Item {
             description: self.description.clone(),
             cost: self.cost.clone(),
             item_type: self.item_type.clone(),
+            pos: self.pos.clone(),
         };
         copy
+    }
+
+    pub fn set_pos(&mut self, pos: (f32, f32)) {
+        self.pos = pos
     }
 }
 

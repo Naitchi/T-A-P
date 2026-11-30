@@ -25,10 +25,9 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         "WHO" => CommandType::Who, // who
         "GROUP" => CommandType::Group, // group [create|leave] || group [join|invite] [group_name|player_id]
         "QUIT" => CommandType::Quit, // quit
-        "INFO_DISPLAY" => CommandType::InfoDisplay, // info_display
         "TRY_MOVE" => CommandType::TryMove, // try_move [N|S|E|W]
-        // "CHECK_COORD" => CommandType::CheckCoord, // not used
         "USE" => CommandType::Use, // use [consum|equip] [target_id]
+        "OPEN" => CommandType::Open,
         _ => return Err(ProtocolError::InvalidCommand),
     };
 

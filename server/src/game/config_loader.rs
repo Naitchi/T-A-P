@@ -1,7 +1,7 @@
 use shared::protocol::ProtocolError;
 use std::{fs::File, io::BufReader};
+use crate::game::struct_world_config::WorldConfig;
 
-use super::struct_world_config::WorldConfig;
 
 pub fn load_world_config() -> Result<WorldConfig, ProtocolError> {
     let file = File::open("server/config/world.yaml")

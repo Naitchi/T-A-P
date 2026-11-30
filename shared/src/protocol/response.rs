@@ -33,6 +33,7 @@ pub enum CommandValue {
     // TryMoveValue((f32, f32)),
     TryMoveValue(String),
     UseValue(String),
+    OpenValue,
 }
 
 impl CommandValue {
@@ -68,11 +69,12 @@ impl CommandValue {
             CommandValue::TalkValue(value1, value2) => Self::ok_json(&(value1, value2)),
             CommandValue::InfoDisplayValue(value) => Self::ok_json(value),
             CommandValue::UseValue(value) => Ok(format!("OK USE {}", value)),
+            CommandValue::OpenValue => Ok("OK opened".to_string()),
         }
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct AttackResult {
     pub attacker_hp: i32,
     pub target_hp: i32,

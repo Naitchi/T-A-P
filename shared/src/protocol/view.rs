@@ -10,7 +10,7 @@ pub struct Room {
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, Uuid>,
-    pub players_coord: Vec<(String, (f32, f32))>, //Player_name, coord
+    pub players: Vec<EntityState>, //Player_name, coord
     pub items: Vec<ItemView>,
     pub npcs: Vec<EntityState>,
     pub walls: Vec<Vec<Vec<Tile>>>,
@@ -44,8 +44,7 @@ impl Room {
     }
 
     pub fn to_message_for(&self, viewer: &str) -> String {
-        let mut doors: Vec<&str> =
-            self.exits.keys().map(|exit| exit.as_str()).collect();
+        let mut doors: Vec<&str> = self.exits.keys().map(|exit| exit.as_str()).collect();
         doors.sort();
         let mut text = format!(
             "You look around you and see {}, with {} door{}{}.",
@@ -71,25 +70,18 @@ impl Room {
             }
         }
         let others: Vec<&str> = self
-            .players_coord
+            .players
             .iter()
-            .map(|(name, _)| name.as_str())
+            .map(|entity| entity.name.as_str())
             .filter(|name| *name != viewer)
             .collect();
         match others.len() {
             0 => {}
-            1 => text.push_str(&format!(
-                "\nThere is also another player: {}.",
-                others[0]
-            )),
-            _ => text.push_str(&format!(
-                "\nThere are also players: {}.",
-                join_and(&others)
-            )),
+            1 => text.push_str(&format!("\nThere is also another player: {}.", others[0])),
+            _ => text.push_str(&format!("\nThere are also players: {}.", join_and(&others))),
         }
         if !self.items.is_empty() {
-            let items: Vec<&str> =
-                self.items.iter().map(|item| item.name.as_str()).collect();
+            let items: Vec<&str> = self.items.iter().map(|item| item.name.as_str()).collect();
             text.push_str(&format!(
                 "\nYou keep looking closely to the room and see on the ground: {}.",
                 join_and(&items)
@@ -98,7 +90,6 @@ impl Room {
         text
     }
 }
-
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub enum BodyPartView {
@@ -123,7 +114,6 @@ pub struct EquipementItemView {
     pub stat_mod: HashMap<String, i32>,
 }
 
-
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct ConsumableItemView {
     pub amont: u32,
@@ -137,7 +127,7 @@ pub struct CurrencyItemView {
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct QuestItemView {
-    pub quest_id: String
+    pub quest_id: String,
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
@@ -149,6 +139,8 @@ pub struct ItemView {
     pub cost: i32,
     pub item_type: ItemTypeView,
 
+    #[serde(default)]
+    pub pos: (f32, f32),
     // "flatten" va fusionner les champs de la structure interne directement dans le JSON de ItemView
     // #[serde(flatten)]
     // pub details: serde_json::Value, // Consommable, equipement
@@ -170,8 +162,6 @@ pub struct QuestsView {
     pub player_name: String,
     pub quests: Vec<QuestView>,
 }
-
-
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct InventoryView {

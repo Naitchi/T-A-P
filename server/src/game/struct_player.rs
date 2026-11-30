@@ -2,8 +2,9 @@ use crate::game::struct_item::{BodyPart, EquipementItem, Item, ItemType};
 use crate::game::struct_world_config::Quest;
 use crate::game::struct_world_config::{generate_uuid, Npc, SpawnConfig};
 use shared::characters_enum::Characters;
-use shared::protocol::ProtocolError;
 use std::collections::HashMap;
+
+use shared::protocol::ProtocolError;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 
@@ -35,7 +36,6 @@ pub struct Entity {
     location_id: Uuid,
     coord: (f32, f32),
     in_fight: bool,
-
     dialogues: Vec<String>,
     stats: HashMap<String, i32>, // hp, hpmax, speed, attack, defense
     dialogue_following: HashMap<String, usize>,
@@ -45,6 +45,7 @@ pub struct Entity {
     character: Characters,
     equipement: HashMap<String, Option<Uuid>>, // k: bodypart v: item_id
     movement: Option<EntityMovement>,
+    kills: Vec<String>,
 }
 
 impl Entity {
@@ -56,6 +57,7 @@ impl Entity {
         spawn_id: Uuid,
         is_npc: bool,
         hp: i32,
+        character: Characters
     ) -> Entity {
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), hp);
@@ -63,7 +65,6 @@ impl Entity {
         stats.insert("speed".to_string(), 10);
         stats.insert("attack".to_string(), 10);
         stats.insert("defense".to_string(), 10);
-        let asset = Characters::PnjHoodCharacter;
         let equipement = HashMap::from([
             ("Legs".to_string(), None),
             ("Arms".to_string(), None),
@@ -94,9 +95,10 @@ impl Entity {
             active_quests: HashMap::new(),
             finished_quests: HashMap::new(),
             group: None,
-            character: asset,
+            character: character,
             equipement: equipement,
             movement: Some(movement),
+            kills: vec![]
         }
     }
 
@@ -173,6 +175,7 @@ impl Entity {
             group: None,
             character: asset,
             equipement: HashMap::new(),
+            kills: vec![],
             movement: None,
         };
         Ok(result)
@@ -343,6 +346,10 @@ impl Entity {
         self.location.clone()
     }
 
+    pub fn get_kills(&self) -> Vec<String> {
+        self.kills.clone()
+    }
+
     pub fn set_location(&mut self, location_name: &str, location_id: &Uuid) {
         self.location = location_name.to_string();
         self.location_id = location_id.clone()
@@ -362,6 +369,10 @@ impl Entity {
 
     pub fn add_inventory(&mut self, item_id: Uuid) {
         self.inventory.add_item(item_id);
+    }
+
+    pub fn add_kill(&mut self, enemy: String) {
+        self.kills.push(enemy);
     }
 
     pub fn talk(&mut self, player_name: String) -> String {
@@ -429,23 +440,6 @@ impl Entity {
         self.coord.0 += x2;
         self.coord.1 += y2;
     }
-
-    // pub fn get_state(&self) -> EntityState {
-    //     EntityState {
-    //         name: self.name.clone(),
-    //         id: if self.is_npc {
-    //             self.id.to_string()
-    //         } else {
-    //             self.name.clone()
-    //         },
-    //         coord: self.coord,
-    //         stats: self.get_stats(),
-    //         location: self.location.clone(),
-    //         inventory: self.get_inventory().get_view(),
-    //         is_fighting: self.is_fighting(),
-    //         character: self.character.clone(),
-    //     }
-    // }
 
     pub fn get_group(&self) -> Option<String> {
         self.group.clone()

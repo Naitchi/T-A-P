@@ -5,10 +5,10 @@ use crate::game::struct_fight_private::FightPrivate;
 use crate::game::struct_group::Group;
 use crate::game::struct_item::BodyPart;
 use crate::game::struct_location::Location;
-use crate::game::struct_world_config::{Inventory, LocationConfig, Npc};
+use crate::game::struct_world_config::{Inventory, ItemPos, LocationConfig, Npc};
 use crate::game::trait_view::View;
 use crate::protocol::struct_commands::{Command, CommandType};
-use rand::Rng;
+use crate::utils::utiles_assets::fill_walls;
 use shared::entity_state::EntityState;
 use shared::protocol::{CommandValue, InventoryView, ProtocolError, ServerEvent};
 use std::collections::{HashMap, HashSet};
@@ -63,21 +63,6 @@ impl WorldData {
         Ok(result)
     }
 
-    fn generate_coord(count: usize) -> Vec<(f32, f32)> {
-        let mut rng = rand::thread_rng();
-        let mut generated_coord: HashSet<(i32, i32)> = HashSet::new();
-        while generated_coord.len() < count {
-            let x: i32 = rng.gen_range(110..=440);
-            let y: i32 = rng.gen_range(110..=440);
-            generated_coord.insert((x, y));
-        }
-        let coords_f32: Vec<(f32, f32)> = generated_coord
-            .iter()
-            .map(|&(x, y)| (x as f32 / 100.0, y as f32 / 100.0))
-            .collect();
-        coords_f32
-    }
-
     fn init_pnj_from_loc_config(
         loc_config: &LocationConfig,
         npcs_conf: HashMap<String, Npc>,
@@ -87,17 +72,13 @@ impl WorldData {
     ) -> Result<Vec<Uuid>, ProtocolError> {
         let mut npcs_id: Vec<Uuid> = Vec::new();
         for spawn_conf in loc_config.spawns.clone() {
-            let mut coords = WorldData::generate_coord(spawn_conf.count.clone());
-            for _ in 0..spawn_conf.count {
                 let npc_config =
                     npcs_conf
                         .get(&spawn_conf.npc_type)
                         .ok_or(ProtocolError::internal(
                             "Error npc type unknown during init npc",
                         ))?;
-                let coord = coords.pop().ok_or(ProtocolError::internal(
-                    "Error during generate coord, missing coord",
-                ))?;
+                let coord = (spawn_conf.x, spawn_conf.y);
                 let npc = Entity::create_npc(
                     npc_config,
                     loc_config.name.clone(),
@@ -110,22 +91,22 @@ impl WorldData {
                 )?;
                 npcs_id.push(npc.get_id());
                 npcs_state.insert(npc.get_id(), npc);
-            }
         }
         Ok(npcs_id)
     }
 
     fn init_items_from_keys(
-        items_keys: Vec<String>,
+        items_pos: Vec<ItemPos>,
         world_conf: &WorldConfig,
         items_state: &mut HashMap<Uuid, Item>,
     ) -> Result<Vec<Uuid>, ProtocolError> {
         let mut items_id = Vec::new();
-        for k in items_keys {
-            let item = world_conf.items.get(&k).ok_or(ProtocolError::internal(
+        for k in items_pos {
+            let item = world_conf.items.get(&k.id).ok_or(ProtocolError::internal(
                 "Error item key unknown during init items from keys",
             ))?;
-            let new_item = item.copy();
+            let mut new_item = item.copy();
+            new_item.set_pos((k.x, k.y));
             items_id.push(new_item.id.clone());
             items_state.insert(new_item.id.clone(), new_item);
         }
@@ -167,7 +148,8 @@ impl WorldData {
                         ))?;
                 exits.insert(direction.clone(), lc_exit.id.clone());
             }
-            let loc = Location::new(&lc, items_id, npcs_id, exits);
+            let map = fill_walls(&lc.seed);
+            let loc = Location::new(&lc, items_id, npcs_id, exits, map);
             locations.insert(loc.id.clone(), loc);
         }
         Ok((locations, npcs_state, items_state))
@@ -194,16 +176,9 @@ impl WorldData {
             (CommandType::Group, WorldData::cmd_group as FnCmdResult),
             (CommandType::Quit, WorldData::cmd_quit as FnCmdResult),
             (CommandType::Attack, WorldData::cmd_attack as FnCmdResult),
-            (
-                CommandType::InfoDisplay,
-                WorldData::cmd_info_display as FnCmdResult,
-            ),
             (CommandType::TryMove, WorldData::cmd_try_move as FnCmdResult),
-            (
-                CommandType::InfoDisplay,
-                WorldData::cmd_info_display as FnCmdResult,
-            ),
             (CommandType::Use, WorldData::cmd_use as FnCmdResult),
+            (CommandType::Open, WorldData::cmd_open as FnCmdResult),
         ]);
         dict
     }
@@ -405,8 +380,4 @@ impl WorldData {
         };
         Ok(entity_state)
     }
-
-    // pub fn update_data_item(&mut self, item: Item) {
-    //     self.items.insert(item.id.clone(), item.clone());
-    // }
 }

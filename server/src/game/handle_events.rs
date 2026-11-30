@@ -25,9 +25,9 @@ impl WorldData {
             ServerEvent::RoomLeave(event) => Ok(self.get_players_in(&event.from_room)),
             ServerEvent::UpdateRoom(event) => {
                 let lst_player = event
-                    .players_coord
+                    .players
                     .iter()
-                    .map(|(name, _)| name.clone())
+                    .map(|entity| entity.name.clone())
                     .collect();
                 Ok(lst_player)
             }

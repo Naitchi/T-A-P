@@ -1,7 +1,7 @@
 use super::super::struct_world_data::WorldData;
 use crate::game::trait_view::View;
 use crate::protocol::struct_commands::Command;
-use crate::utils::utiles_assets::fill_walls;
+use shared::entity_state::EntityState;
 use shared::protocol::Room;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 
@@ -37,18 +37,23 @@ impl WorldData {
             let npc_view = self.get_entity_state(&npc_id_str)?;
             npcs_view.push(npc_view);
         }
-        let walls = fill_walls(&loc.seed);
         let players_fight = self.get_players_fight(&player_loc_id)?;
         let npc_descriptions = self.npc_descriptions(&npcs_view); // TODO WIP HERE
+        let players_in = self.get_players_in(&player_loc_id);
+        let mut players_view: Vec<EntityState>= Vec::new();
+        for p in players_in {
+            let state = self.get_entity_state(&p)?;
+            players_view.push(state);
+        }
         let room = Room {
             id: loc.id.clone(),
             name: loc.name.clone(),
             description: loc.description.clone(),
             exits: loc.exits.clone(),
-            players_coord: players_coord,
+            players: players_view,
             items: items_view,
             npcs: npcs_view,
-            walls: walls,
+            walls: loc.map.clone(),
             players_in_fight: players_fight,
             npc_descriptions: npc_descriptions,
         };

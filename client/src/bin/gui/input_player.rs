@@ -1,6 +1,5 @@
 use crate::drawing_utils::*;
 use crate::game::Game;
-use crate::inventory::handle_inventory;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use std::time::Instant;
@@ -31,7 +30,7 @@ impl Game {
             ("ATTACK JOIN", rest)
         } else if let Some(rest) = message.strip_prefix("/") {
             let text = format!("Error: command '/{}' not recognised", rest);
-            self.chats.push((text, Instant::now()));
+            self.s_chat.chats.push((text, Instant::now()));
             ("", "")
         } else {
             ("CHAT ROOM", message.as_str())
@@ -43,92 +42,76 @@ impl Game {
 
     pub fn key_player_dungeon(&mut self) -> u8 {
         let mut running: u8 = CONTINUE;
-        if self.player.is_chatting {
+        if self.s_entities.player.is_chatting {
             if is_key_pressed(KeyCode::Enter) {
-                if !self.current_message.is_empty() {
-                    if self.current_message.starts_with('>') {
-                        self.current_message.remove(0);
+                if !self.s_chat.current_message.is_empty() {
+                    if self.s_chat.current_message.starts_with('>') {
+                        self.s_chat.current_message.remove(0);
                     }
-                    if !self.current_message.is_empty() {
-                        self.send_message(self.current_message.clone());
+                    if !self.s_chat.current_message.is_empty() {
+                        self.send_message(self.s_chat.current_message.clone());
                     }
-                    self.current_message.clear();
+                    self.s_chat.current_message.clear();
                 }
-                self.player.rev_chatting();
+                self.s_entities.player.rev_chatting();
             } else if is_key_pressed(KeyCode::Backspace) {
-                if self.current_message.chars().count() > 1 {
-                    self.current_message.pop();
+                if self.s_chat.current_message.chars().count() > 1 {
+                    self.s_chat.current_message.pop();
                 }
             } else if is_key_pressed(KeyCode::Escape) {
-                self.current_message.clear();
-                self.player.rev_chatting();
+                self.s_chat.current_message.clear();
+                self.s_entities.player.rev_chatting();
             } else {
                 while let Some(c) = get_char_pressed() {
                     if !c.is_control() {
-                        self.current_message.push(c);
+                        self.s_chat.current_message.push(c);
                     }
                 }
             }
             return running;
         }
         if is_key_pressed(KeyCode::Enter) {
-            self.player.rev_chatting();
-            self.current_message.push('>');
+            self.s_entities.player.rev_chatting();
+            self.s_chat.current_message.push('>');
             while let Some(_) = get_char_pressed() {}
         }
-
-
-        // TEST JSAM
-        // if is_key_down(KeyCode::W) {
-        //     self.move_room("N");
-        // }
-        // if is_key_down(KeyCode::A) {
-        //     self.move_room("W");
-        // }
-        // if is_key_down(KeyCode::S) {
-        //     self.move_room("S");
-        // }
-        // if is_key_down(KeyCode::D) {
-        //     self.move_room("E");
-        // }
-        let mut direction: Option<&str> = None;
-
-        if is_key_down(KeyCode::W) {
-            direction = Some("N");
+        let up = is_key_down(KeyCode::W);
+        let left = is_key_down(KeyCode::A);
+        let down = is_key_down(KeyCode::S);
+        let right = is_key_down(KeyCode::D);
+        if let Some(_) = self.last_movement.clone() {
+            if !(up || right || left || down) {
+                self.last_movement = None;
+                self.send_command(&format!("TRY_MOVE STOP"));
+                // self.send_command("MOVE_STOP");
+            }
+        }
+        if up && right {
+            self.move_room("NE");
+        } else if up && left {
+            self.move_room("NW");
+        } else if down && right {
+            self.move_room("SE");
+        } else if down && left {
+            self.move_room("SW");
+        } else if up {
             self.move_room("N");
-        } else if is_key_down(KeyCode::A) {
-            direction = Some("W");
+        } else if left {
             self.move_room("W");
-        } else if is_key_down(KeyCode::S) {
-            direction = Some("S");
+        } else if down {
             self.move_room("S");
-        } else if is_key_down(KeyCode::D) {
-            direction = Some("E");
+        } else if right {
             self.move_room("E");
         }
-        match direction {
-            Some(dir) => {
-                if self.last_movement.as_deref() != Some(dir) {
-                    self.last_movement = Some(dir.to_string());
-
-                    self.send_command(&format!("TRY_MOVE START {}", dir));
-                }
-            }
-
-            None => {
-                if self.last_movement.is_some() {
-                    self.last_movement = None;
-                    println!("debug test");
-                    self.send_command("TRY_MOVE STOP");
-                }
-            }
+        else if self.last_movement != None {
+            self.last_movement = None;
+            self.send_command("TRY_MOVE STOP");
         }
-        // END TEST JSAM
 
 
 
         if is_key_pressed(KeyCode::I) {
-            self.player.rev_print_inventory()
+            self.s_entities.player.rev_print_inventory()
         }
         if is_key_pressed(KeyCode::O) {
             self.send_command("OPEN");
@@ -138,8 +121,8 @@ impl Game {
         }
         if is_key_pressed(KeyCode::Q) {
             let mut talking_to: Vec<String> = vec![];
-            for x in self.entities.iter() {
-                if self.dist(x.pos, self.player.pos) < 1.0 {
+            for x in self.s_entities.entities.iter() {
+                if self.dist(x.pos, self.s_entities.player.pos) < 1.0 {
                     let entity_id = x.id.clone();
                     talking_to.push(entity_id);
                 }
@@ -151,8 +134,8 @@ impl Game {
         }
         if is_key_pressed(KeyCode::T) {
             let mut talking_to: Vec<String> = vec![];
-            for x in self.entities.iter() {
-                if self.dist(x.pos, self.player.pos) < 1.0 {
+            for x in self.s_entities.entities.iter() {
+                if self.dist(x.pos, self.s_entities.player.pos) < 1.0 {
                     let entity_id = x.id.clone();
                     talking_to.push(entity_id);
                 }
@@ -164,7 +147,7 @@ impl Game {
         }
         if is_key_pressed(KeyCode::G) {
             let mut grabbing: Vec<String> = vec![];
-            for item in self.items.iter() {
+            for item in self.s_world.items.iter() {
                 let id_string = String::from(item.id.clone());
                 grabbing.push(id_string);
             }
@@ -177,17 +160,12 @@ impl Game {
             running = QUIT;
         }
         if self.display_quests {
-            draw_quests(self.player.active_quests.clone(), self.zoom);
+            draw_quests(self.s_entities.player.active_quests.clone(), self.zoom);
         }
-        if self.player.print_inventory {
-            let (commands, scroll_offset, category) = handle_inventory(
-                &mut self.player,
-                self.zoom,
-                &mut self.inventory_scroll,
-                &mut self.category,
-            );
-            self.inventory_scroll = scroll_offset;
-            self.category = category;
+        if self.s_entities.player.print_inventory {
+            let commands = self
+                .s_inventory
+                .handle_inventory(&mut self.s_entities.player, self.zoom);
             for command in commands.iter() {
                 self.send_command(command);
             }

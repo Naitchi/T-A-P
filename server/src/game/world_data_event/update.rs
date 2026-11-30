@@ -4,8 +4,6 @@ use shared::entity_state::EntityState;
 use shared::protocol::{ProtocolError, Room, ServerEvent, UpdateInventory};
 use uuid::Uuid;
 use std::collections::HashMap;
-use crate::utils::utiles_assets::fill_walls;
-
 
 impl WorldData {
     pub fn update_fight(&self, fight_id: &Uuid) -> Result<ServerEvent, ProtocolError> {
@@ -31,31 +29,34 @@ impl WorldData {
                 )))?;
             items_view.push(item.get_view());
         }
-        let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
+        let mut players_names: Vec<String> = Vec::new();
         for name in lst_player {
-            let entity_player = self.get_entity(&name)?;
-            let coord = entity_player.get_coord();
-            players_coord.push((name.clone(), coord));
+            players_names.push(name.clone());
+        }
+        let mut players_states: Vec<EntityState> = Vec::new();
+        for id in players_names {
+            let state = self.get_entity_state(&id)?;
+            players_states.push(state);
         }
         let npcs_id = location.npcs_id.clone(); 
         let mut pnj_states: Vec<EntityState> = Vec::new();
         for id in npcs_id {
-            let state = self.get_entity_state(String::from(id.clone()).as_str())?;
+            let id_str = String::from(id);
+            let state = self.get_entity_state(&id_str)?;
             pnj_states.push(state);
         }
 
-        let walls = fill_walls(&location.seed);
         let players_in_fight = self.get_players_fight(room_id)?;
         let npc_descriptions = self.npc_descriptions(&pnj_states);
         let room = Room {
-            id: room_id.clone(),
+            id: *room_id,
             name: location.name.clone(),
             description: location.description.clone(),
             exits: location.exits.clone(),
-            players_coord,
+            players: players_states,
             items: items_view,
             npcs: pnj_states,
-            walls,
+            walls: location.map.clone(),
             players_in_fight,
             npc_descriptions,
         };

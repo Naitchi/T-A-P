@@ -19,10 +19,9 @@ pub enum CommandType {
     Who,
     Group,
     Quit,
-    InfoDisplay,
     TryMove,
-    // CheckCoord,
     Use,
+    Open,
 }
 
 #[derive(Clone, Debug)]
@@ -43,7 +42,15 @@ impl Command {
     pub fn check_param(&self) -> Result<(), ProtocolError> {
 
         let result = match self.command_type {
-            CommandType::Connect => Command::check_len(0, &self.parameters),
+            CommandType::Connect => {
+                if Command::check_len(1, &self.parameters).is_ok() ||
+                    Command::check_len(2, &self.parameters).is_ok() {
+                        Ok(())
+                    }
+                else {
+                    Err(ProtocolError::InvalidArguments)
+                }
+            }
             CommandType::Look => Command::check_len(0, &self.parameters),
             CommandType::Move => {
                 Command::check_len(1, &self.parameters)?;
@@ -89,16 +96,37 @@ impl Command {
                 }
             },
             CommandType::Quit => Command::check_len(0, &self.parameters),
-            CommandType::InfoDisplay => Command::check_len(0, &self.parameters),
             CommandType::TryMove => {
-                Command::check_len(1, &self.parameters)?;
-                let dir = vec!["N", "S", "E", "W"];
-                if !dir.contains(&self.parameters[0].to_uppercase().as_str()){
+                let dir = vec!["N", "S", "E", "W", "NE", "NW", "SE", "SW"];
+                if self.parameters.len() < 1 {
                     Err(ProtocolError::InvalidArguments)
                 }
                 else {
-                    Ok(())
+                    let result = match self.parameters[0].as_str() {
+                        "START" => {
+                            if self.parameters.len() == 2 {
+                                if dir.contains(&self.parameters[1].to_uppercase().as_str()) {
+                                    Ok(())
+                                }
+                                else {
+                                    Err(ProtocolError::InvalidArguments)
+                                }
+                            } else {
+                                Err(ProtocolError::InvalidArguments)
+                            }
+                        }
+                        "STOP" => {
+                            if self.parameters.len() != 1 {
+                                Err(ProtocolError::InvalidArguments)
+                            } else {
+                                Ok(())
+                            }
+                        }
+                        _ => Err(ProtocolError::InvalidArguments)
+                    };
+                result
                 }
+
             },
             CommandType::Use => {
                 Command::check_len(2, &self.parameters)?;
@@ -109,7 +137,8 @@ impl Command {
                 else {
                     Ok(())
                 }
-            }
+            },
+            CommandType::Open => Command::check_len(2, &self.parameters)
 
         };
         result

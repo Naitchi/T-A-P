@@ -2,20 +2,32 @@ use super::struct_player::Entity;
 
 pub fn pnj_behaviour(entity: &mut Entity, player: &Entity) -> String {
     match entity.get_name().as_str() {
-        // "Vald" => vamp_behaviour(entity, player),
+        // "Rodolph" => rodolph_behaviour(entity, player),
+        // "The Keeper" => keeper_behaviour(entity, player),
         _ => entity.talk(player.get_name()),
     }
 }
 
-// // TODO
-// fn vamp_behaviour(entity: &mut Entity, player: &Entity, ale_id: String, potion_id: String) -> String {
+// TODO
+// fn rodolph_behaviour(entity: &mut Entity, player: &Entity) -> String {
 //     let inv = player.get_inventory();
-//     for item_id in inv.items.clone() {
-//         if item_id == ale_id {
-//             return format!("NOOOO {} GET THIS ALE AWAY FROM ME", player.get_name());
+//     for item in inv.items.clone() {
+//         if item.name == "underware" {
+//             return format!(
+//                 "Oooooh {}, Nice slibard, i wish i had the same",
+//                 player.get_name()
+//             );
 //         }
-//         if item_id == potion_id {
-//             return format!("PLEASE {} GIVE THIS POTION TO ME", player.get_name());
+//     }
+//     entity.talk(player.get_name())
+// }
+
+// fn keeper_behaviour(entity: &mut Entity, player: &Entity) -> String {
+//     let kills = player.get_kills();
+//     println!("kills: {:#?}", kills);
+//     for enemy in kills {
+//         if enemy == "Benoits" {
+//             return format!("Wow You slained the orc, GG!");
 //         }
 //     }
 //     entity.talk(player.get_name())
