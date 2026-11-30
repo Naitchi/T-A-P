@@ -27,15 +27,13 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         "QUIT" => CommandType::Quit, // quit
         "INFO_DISPLAY" => CommandType::InfoDisplay, // info_display
         "TRY_MOVE" => CommandType::TryMove, // try_move [N|S|E|W]
-        "CHECK_COORD" => CommandType::CheckCoord, // not used
+        // "CHECK_COORD" => CommandType::CheckCoord, // not used
         "USE" => CommandType::Use, // use [consum|equip] [target_id]
         _ => return Err(ProtocolError::InvalidCommand),
     };
 
 
     let mut parameters = Vec::new();
-    // TODO centraliser toutes les verifications nb argument ici 
-    // WIP command.check_param() -> Result<(), ProtocolError>
     if command_type == CommandType::Chat {
         if vec_line.len() < 3 {
             return Err(ProtocolError::InvalidArguments);
@@ -53,5 +51,6 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         parameters,
         username: "".to_string(),
     };
+    let _ = command.check_param()?;
     Ok(command)
 }
