@@ -19,8 +19,10 @@ impl Game {
     }
 
     fn leave_fight(&mut self) {
+        if let Some(player) = self.s_entities.player_mut() {
+            player.is_fighting = false;
+        }
         self.s_fight.fight_scene = None;
-        self.s_entities.player.is_fighting = false;
         self.s_fight.target = None;
         self.s_fight.fight_consumable_scroll = 0.0;
         self.s_fight.fight_equipement_scroll = 0.0;
@@ -30,12 +32,13 @@ impl Game {
 
     pub fn interpret_quests(&mut self, quest_update: QuestsView) {
         let mut new_quest: Vec<String> = Vec::new();
+        let Some(player) = self.s_entities.player_mut() else {
+            return;
+        };
         for updt_quest in quest_update.quests.iter() {
-            if self.s_entities.player.active_quests.quests.is_empty() {
+            if player.active_quests.quests.is_empty() {
                 new_quest = vec![updt_quest.giver.clone(), updt_quest.name.clone()]
-            } else if !self
-                .s_entities
-                .player
+            } else if !player
                 .active_quests
                 .quests
                 .iter()
@@ -51,11 +54,14 @@ impl Game {
             );
             self.s_chat.chats.push((text, Instant::now()))
         }
-        self.s_entities.player.active_quests = quest_update;
+        player.active_quests = quest_update;
     }
 
     pub fn interpret_inventory(&mut self, inventory_updt: UpdateInventory) {
-        self.s_entities.player.inventory = inventory_updt.inventory_view;
+        let Some(player) = self.s_entities.player_mut() else {
+            return;
+        };
+        player.inventory = inventory_updt.inventory_view;
     }
 
     pub fn interpret_message(&mut self, message: ServerMessage) {
@@ -78,9 +84,11 @@ impl Game {
             return;
         }
         if let Some(item_id) = interaction.strip_prefix("USE ") {
-            self.s_entities
-                .player
-                .handle_equipement(item_id, self.s_entities.stuff_texture.clone());
+            let texture = self.s_entities.stuff_texture.clone();
+            let Some(player) = self.s_entities.player_mut() else {
+                return;
+            };
+            player.handle_equipement(item_id, texture);
             return;
         }
         if !interaction.is_empty() {
@@ -90,20 +98,24 @@ impl Game {
 
     pub fn interpret_room(&mut self, room: Room) {
         self.send_command("WHO");
-        self.s_entities.entities.clear();
         self.s_entities.players.clear();
-        self.s_entities.npcs.clear();
+
+        let name = self.s_entities.player_name.clone();
+        self.s_entities.entities.retain(|e| e.name == name);
         self.s_entities.players_in_room = room.players.len() as u32;
         if let Some(entity) = room
             .players
             .iter()
-            .find(|entity| entity.name == self.s_entities.player.name)
+            .find(|entity| entity.name == self.s_entities.player_name)
         {
-            self.s_entities.player.pos = entity.coord;
+            if let Some(player) = self.s_entities.player_mut() {
+                player.pos = entity.coord;
+            };
         }
         self.s_entities.npcs = room.npcs;
-        self.s_entities.players = room.players; //Think to remove player from this list
-        self.s_entities.player.location = room.name;
+        if let Some(player) = self.s_entities.player_mut() {
+            player.location = room.name;
+        };
         self.s_world.items = room.items;
         self.update_map(room.walls);
         self.loading_screen = false;
@@ -120,8 +132,10 @@ impl Game {
     }
 
     pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
-        if update_move.player_name == self.s_entities.player.name {
-            self.s_entities.player.pos = update_move.player_coord
+        if update_move.player_name == self.s_entities.player_name {
+            if let Some(player) = self.s_entities.player_mut() {
+                player.pos = update_move.player_coord
+            }
         }
         for entity in self.s_entities.entities.iter_mut() {
             if entity.name == update_move.player_name {
@@ -133,8 +147,10 @@ impl Game {
     pub fn interpret_fight(&mut self, fight: Fight) {
         let mut indexes: Vec<(usize, usize)> = vec![];
         for (index_fight, red) in fight.red.iter().enumerate() {
-            if self.s_entities.player.id == String::from(red.id) {
-                self.s_entities.player.update_from_server(red);
+            if let Some(player) = self.s_entities.player_mut() {
+                if player.id == String::from(red.id) {
+                    player.update_from_server(red);
+                }
             } else {
                 for (index_entities, entities) in self.s_entities.entities.iter().enumerate() {
                     if String::from(red.id) == entities.id {
@@ -148,8 +164,10 @@ impl Game {
         }
         indexes = vec![];
         for (index_fight, blue) in fight.blue.iter().enumerate() {
-            if self.s_entities.player.id == String::from(blue.id) {
-                self.s_entities.player.update_from_server(blue);
+            if let Some(player) = self.s_entities.player_mut() {
+                if player.id == String::from(blue.id) {
+                    player.update_from_server(blue);
+                }
             } else {
                 for (index_entities, entities) in self.s_entities.entities.iter().enumerate() {
                     if String::from(blue.id) == entities.id {
@@ -194,19 +212,10 @@ impl Game {
         //     return;
         // }
         // let (new_x, new_y) = (move_x + x, move_y + y);
-        let (x, y) = self.s_entities.player.pos;
-        for key in dir.chars() {
-            match key {
-                'E' => {
-                    self.s_entities.player.flip = false;
-                }
-                'W' => {
-                    self.s_entities.player.flip = true;
-                }
-                _ => (),
-            }
-        }
-
+        let Some(player) = self.s_entities.player_mut() else {
+            return;
+        };
+        let (x, y) = player.pos;
         if self.s_world.map_objects.len() <= 0 {
             return;
         }

@@ -2,6 +2,7 @@ use crate::assets::*;
 use crate::color_def::{
     BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
 };
+use crate::game::EntitiesGui;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
@@ -213,8 +214,7 @@ pub fn draw_fight_scene(
     fight: &Fight,
     tw: f32,
     th: f32,
-    entities: &mut Vec<GraphicEntity>,
-    player: &mut GraphicEntity,
+    entities_struct: &mut EntitiesGui,
     zoom: f32,
 ) {
     let title = "COMBAT";
@@ -231,19 +231,22 @@ pub fn draw_fight_scene(
         let y = 5.0 + i as f32 * 2.0;
         let hp = fighter.stats.get("hp").copied().unwrap_or(0);
         let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
-        if fighter.name == player.name {
-            draw_health_bar(
-                x * PIX_PER_CELL * zoom,
-                (y * PIX_PER_CELL - 10.0) * zoom,
-                tw,
-                2.0 * zoom,
-                hp,
-                hp_max,
-                zoom,
-            );
-            player.draw_entity(tw, th, (y, x), zoom);
-            player.fight_pos = (x, y);
-        } else if let Some(entity) = entities
+        if let Some(player) = entities_struct.player_mut() {
+            if fighter.name == player.name {
+                draw_health_bar(
+                    x * PIX_PER_CELL * zoom,
+                    (y * PIX_PER_CELL - 10.0) * zoom,
+                    tw,
+                    2.0 * zoom,
+                    hp,
+                    hp_max,
+                    zoom,
+                );
+                player.draw_entity(tw, th, (y, x), zoom);
+                player.fight_pos = (x, y);
+            }
+        } else if let Some(entity) = entities_struct
+            .entities
             .iter_mut()
             .find(|entity| entity.name == fighter.name)
         {
@@ -265,20 +268,22 @@ pub fn draw_fight_scene(
         let y = 5.0 + i as f32 * 2.0;
         let hp = fighter.stats.get("hp").copied().unwrap_or(0);
         let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
-
-        if fighter.name == player.name {
-            draw_health_bar(
-                x * PIX_PER_CELL * zoom,
-                (y * PIX_PER_CELL - 10.0) * zoom,
-                tw,
-                2.0 * zoom,
-                hp,
-                hp_max,
-                zoom,
-            );
-            player.draw_entity(tw, th, (y, x), zoom);
-            player.fight_pos = (x, y);
-        } else if let Some(entity) = entities
+        if let Some(player) = entities_struct.player_mut() {
+            if fighter.name == player.name {
+                draw_health_bar(
+                    x * PIX_PER_CELL * zoom,
+                    (y * PIX_PER_CELL - 10.0) * zoom,
+                    tw,
+                    2.0 * zoom,
+                    hp,
+                    hp_max,
+                    zoom,
+                );
+                player.draw_entity(tw, th, (y, x), zoom);
+                player.fight_pos = (x, y);
+            }
+        } else if let Some(entity) = entities_struct
+            .entities
             .iter_mut()
             .find(|entity| entity.name == fighter.name)
         {

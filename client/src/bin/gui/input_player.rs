@@ -42,7 +42,11 @@ impl Game {
 
     pub fn key_player_dungeon(&mut self) -> u8 {
         let mut running: u8 = CONTINUE;
-        if self.s_entities.player.is_chatting {
+        let mut is_chatting = false;
+        if let Some(player) = self.s_entities.player() {
+            is_chatting = player.is_chatting
+        }
+        if is_chatting {
             if is_key_pressed(KeyCode::Enter) {
                 if !self.s_chat.current_message.is_empty() {
                     if self.s_chat.current_message.starts_with('>') {
@@ -53,14 +57,18 @@ impl Game {
                     }
                     self.s_chat.current_message.clear();
                 }
-                self.s_entities.player.rev_chatting();
+                if let Some(player) = self.s_entities.player_mut() {
+                    player.rev_chatting();
+                }
             } else if is_key_pressed(KeyCode::Backspace) {
                 if self.s_chat.current_message.chars().count() > 1 {
                     self.s_chat.current_message.pop();
                 }
             } else if is_key_pressed(KeyCode::Escape) {
                 self.s_chat.current_message.clear();
-                self.s_entities.player.rev_chatting();
+                if let Some(player) = self.s_entities.player_mut() {
+                    player.rev_chatting();
+                }
             } else {
                 while let Some(c) = get_char_pressed() {
                     if !c.is_control() {
@@ -71,7 +79,9 @@ impl Game {
             return running;
         }
         if is_key_pressed(KeyCode::Enter) {
-            self.s_entities.player.rev_chatting();
+            if let Some(player) = self.s_entities.player_mut() {
+                player.rev_chatting();
+            }
             self.s_chat.current_message.push('>');
             while let Some(_) = get_char_pressed() {}
         }
@@ -102,16 +112,15 @@ impl Game {
             self.move_room("S");
         } else if right {
             self.move_room("E");
-        }
-        else if self.last_movement != None {
+        } else if self.last_movement != None {
             self.last_movement = None;
             self.send_command("TRY_MOVE STOP");
         }
 
-
-
         if is_key_pressed(KeyCode::I) {
-            self.s_entities.player.rev_print_inventory()
+            if let Some(player) = self.s_entities.player_mut() {
+                player.rev_print_inventory()
+            }
         }
         if is_key_pressed(KeyCode::O) {
             self.send_command("OPEN");
@@ -122,9 +131,11 @@ impl Game {
         if is_key_pressed(KeyCode::Q) {
             let mut talking_to: Vec<String> = vec![];
             for x in self.s_entities.entities.iter() {
-                if self.dist(x.pos, self.s_entities.player.pos) < 1.0 {
-                    let entity_id = x.id.clone();
-                    talking_to.push(entity_id);
+                if let Some(player) = self.s_entities.player() {
+                    if self.dist(x.pos, player.pos) < 1.0 {
+                        let entity_id = x.id.clone();
+                        talking_to.push(entity_id);
+                    }
                 }
             }
             for entity_id in talking_to.iter() {
@@ -135,9 +146,11 @@ impl Game {
         if is_key_pressed(KeyCode::T) {
             let mut talking_to: Vec<String> = vec![];
             for x in self.s_entities.entities.iter() {
-                if self.dist(x.pos, self.s_entities.player.pos) < 1.0 {
-                    let entity_id = x.id.clone();
-                    talking_to.push(entity_id);
+                if let Some(player) = self.s_entities.player() {
+                    if self.dist(x.pos, player.pos) < 1.0 {
+                        let entity_id = x.id.clone();
+                        talking_to.push(entity_id);
+                    }
                 }
             }
             for entity_id in talking_to.iter() {
@@ -159,15 +172,15 @@ impl Game {
         if is_key_pressed(KeyCode::Escape) {
             running = QUIT;
         }
-        if self.display_quests {
-            draw_quests(self.s_entities.player.active_quests.clone(), self.zoom);
-        }
-        if self.s_entities.player.print_inventory {
-            let commands = self
-                .s_inventory
-                .handle_inventory(&mut self.s_entities.player, self.zoom);
-            for command in commands.iter() {
-                self.send_command(command);
+        if let Some(player) = self.s_entities.player_mut() {
+            if self.display_quests {
+                draw_quests(player.active_quests.clone(), self.zoom);
+            }
+            if player.print_inventory {
+                let commands = self.s_inventory.handle_inventory(player, self.zoom);
+                for command in commands.iter() {
+                    self.send_command(command);
+                }
             }
         }
         running
