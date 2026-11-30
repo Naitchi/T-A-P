@@ -15,6 +15,8 @@ use crate::game::struct_world_data::WorldData;
 use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::decoder::decode;
 use crate::protocol::struct_commands::{Command, CommandType};
+use crate::utils::logger::{log, Level};
+use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
 
@@ -24,14 +26,17 @@ pub fn run_server() -> Result<(), ProtocolError> {
     let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(world));
     let (srv_box_tx, srv_box_rx) = mpsc::channel::<Command>();
 
-    println!("Server started");
+    log(Level::Info, "Server started", json!({}));
 
     // TODO mettre l'adress dans un .env pour la modifier
-    let listener = TcpListener::bind("0.0.0.0:4242")
-    .map_err(|e|ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref()))?;
+    let listener = TcpListener::bind("0.0.0.0:4242").map_err(|e| {
+        ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref())
+    })?;
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));
     let thread_connections = client_connections.clone();
-    thread::spawn(move || game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx));
+    thread::spawn(move || {
+        game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx)
+    });
     for result in listener.incoming() {
         match result {
             Ok(stream) => {
@@ -39,8 +44,11 @@ pub fn run_server() -> Result<(), ProtocolError> {
 
                 let clone_tx_box = srv_box_tx.clone();
                 thread::spawn(move || {
-                    if let Err(error) = handle_connection(stream, connections.clone(), clone_tx_box)
-                    {
+                    if let Err(error) = handle_connection(
+                        stream,
+                        connections.clone(),
+                        clone_tx_box,
+                    ) {
                         eprintln!("Client handler error: {error}");
                     }
                 });
@@ -150,7 +158,8 @@ pub fn handle_connection(
                     send_error(&tx, &ProtocolError::NotConnected);
                     continue;
                 }
-                if command.command_type == CommandType::Connect && is_connect.load(Ordering::SeqCst)
+                if command.command_type == CommandType::Connect
+                    && is_connect.load(Ordering::SeqCst)
                 {
                     send_error(&tx, &ProtocolError::AlreadyConnected);
                     continue;
