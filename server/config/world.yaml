@@ -337,7 +337,7 @@ npcs:
     enemy: false
 
   old_man:
-    name: "The Man Who Know"
+    name: "The Man Who Knows"
     description: "An old man who looks like he knows."
     dialogue: ["Hey, I was expecting you !", "Welcome to the dungeon !", "Mmmmmh you don't look as i wanted", "Let me work now"]
     stats:
@@ -388,7 +388,7 @@ npcs:
     enemy: true
 
   orc:
-    name: "Benoit"
+    name: "Benoits"
     description: "A two headed orc, only wearing underpants"
     stats:
         hp: 100

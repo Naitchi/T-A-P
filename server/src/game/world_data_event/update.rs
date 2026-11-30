@@ -58,7 +58,6 @@ impl WorldData {
         }
         let mut players_names: Vec<String> = Vec::new();
         for name in lst_player {
-            let entity_player = self.get_entity(&name)?;
             players_names.push(name.clone());
         }
         let mut players_states: Vec<EntityState> = Vec::new();
@@ -66,7 +65,7 @@ impl WorldData {
             let npc_entity = self
                 .players_state
                 .get(&id)
-                .ok_or(ProtocolError::internal("Error npc not found"))?;
+                .ok_or(ProtocolError::internal("Error player not found"))?;
             let state = npc_entity.get_state();
             players_states.push(state);
         }

@@ -12,7 +12,6 @@ impl WorldData {
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if command.parameters.len() < 1 || command.parameters.len() > 2 {
-            println!("HERE");
             return Err(ProtocolError::InvalidArguments);
         }
         if self.players_state.contains_key(&command.parameters[0]) {
