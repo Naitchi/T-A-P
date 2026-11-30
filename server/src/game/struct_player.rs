@@ -176,7 +176,7 @@ impl Entity {
             location_id: spawn_id,
             coord: coord,
             in_fight: false,
-            dialogues: vec![],
+            dialogues: npc.dialogue.clone(),
             stats: stats,
             dialogue_following: HashMap::new(),
             active_quests: HashMap::new(),
