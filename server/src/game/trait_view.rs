@@ -1,10 +1,10 @@
 use crate::game::struct_item::{
     BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem,
 };
-use crate::game::struct_world_config::{Inventory, Quest};
+use crate::game::struct_world_config::Quest;
 use shared::protocol::{
-    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, InventoryView,
-    ItemTypeView, ItemView, QuestItemView, QuestView,
+    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, ItemTypeView, ItemView,
+    QuestItemView, QuestView,
 };
 
 pub trait View {
@@ -105,17 +105,17 @@ impl View for Item {
     }
 }
 
-impl View for Inventory {
-    type StructView = InventoryView;
-    fn get_view(&self) -> InventoryView {
-        let mut items_view = Vec::new();
-        for i in self.items.clone() {
-            let item_view = i.get_view();
-            items_view.push(item_view);
-        }
-        InventoryView {
-            size: self.size,
-            items: items_view,
-        }
-    }
-}
+// impl View for Inventory {
+//     type StructView = InventoryView;
+//     fn get_view(&self) -> InventoryView {
+//         let mut items_view = Vec::new();
+//         for i in self.items.clone() {
+//             let item_view = i.get_view();
+//             items_view.push(item_view);
+//         }
+//         InventoryView {
+//             size: self.size,
+//             items: items_view,
+//         }
+//     }
+// }

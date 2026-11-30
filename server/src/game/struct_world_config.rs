@@ -5,8 +5,8 @@ use uuid::Uuid;
 
 use super::struct_item::Item;
 
-pub fn generate_uuid() -> String {
-    Uuid::new_v4().to_string()
+pub fn generate_uuid() -> Uuid {
+    Uuid::new_v4()
 }
 
 #[derive(Debug, Deserialize)]
@@ -32,6 +32,8 @@ pub struct ItemPos {
 pub struct LocationConfig {
     #[serde(skip)]
     pub key: String,
+    #[serde(default = "generate_uuid")]
+    pub id: Uuid,
     pub name: String,
     pub description: String,
     pub exits: HashMap<String, String>,
@@ -43,7 +45,7 @@ pub struct LocationConfig {
     pub map: Vec<Vec<Vec<Tile>>>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct NpcStats {
     pub hp: i32,
 
@@ -54,8 +56,10 @@ pub struct NpcStats {
     pub inventory: Vec<(String, u32)>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Npc {
+    #[serde(default = "generate_uuid")]
+    pub id: Uuid,
     pub name: String,
 
     #[serde(default)]
@@ -74,7 +78,7 @@ pub struct Npc {
 #[derive(Debug, Deserialize, Clone)]
 pub struct Quest {
     #[serde(default = "generate_uuid")]
-    pub id: String,
+    pub id: Uuid,
     pub name: String,
     pub giver: Option<String>,
     pub description: String,
@@ -94,10 +98,10 @@ pub struct WorldConfig {
     pub quests: HashMap<String, Quest>,
 }
 
-#[derive(Debug, Clone)] // On peut dériver Clone car Item implémente désormais Clone !
+#[derive(Debug, Clone)]
 pub struct Inventory {
     pub size: u32,
-    pub items: Vec<Item>,
+    pub items: Vec<Uuid>, // item_id
 }
 
 impl Inventory {
@@ -108,41 +112,24 @@ impl Inventory {
         }
     }
 
-    pub fn check_in(&self, item_id: String) -> bool {
-        let items_id: Vec<String> = self.items.iter().map(|i| i.id.clone()).collect();
-        if items_id.contains(&item_id) {
+    pub fn check_in(&self, item_id: Uuid) -> bool {
+        if self.items.contains(&item_id) {
             return true;
         }
         return false;
     }
 
-    pub fn add_item(&mut self, item: Item) {
-        self.items.push(item);
+    pub fn add_item(&mut self, item_id: Uuid) {
+        self.items.push(item_id);
     }
 
-    pub fn get_item(&self, item_id: String) -> Result<&Item, ProtocolError> {
-        let item = self.items.iter().find(|i| i.id == item_id);
-        if item.is_none() {
-            return Err(ProtocolError::ItemNotInInventory);
-        }
-        Ok(item.unwrap())
-    }
-
-    pub fn get_mut_item(&mut self, item_id: String) -> Result<&mut Item, ProtocolError> {
-        let item = self.items.iter_mut().find(|i| i.id == item_id);
-        if item.is_none() {
-            return Err(ProtocolError::ItemNotInInventory);
-        }
-        Ok(item.unwrap())
-    }
-
-    pub fn remove_item(&mut self, item_id: String) -> Result<Item, ProtocolError> {
+    pub fn remove_item(&mut self, item_id: Uuid) -> Result<Uuid, ProtocolError> {
         let item_idx = self
             .items
             .iter()
-            .position(|i| i.id == item_id) // Corrigé : on cherche généralement par i.id plutôt que i.name
+            .position(|i| *i == item_id)
             .ok_or(ProtocolError::ItemNotInInventory)?;
-        let item = self.items.remove(item_idx);
-        Ok(item)
+        let item_id = self.items.remove(item_idx);
+        Ok(item_id)
     }
 }

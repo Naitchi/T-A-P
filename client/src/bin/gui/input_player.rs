@@ -79,9 +79,10 @@ impl Game {
         let left = is_key_down(KeyCode::A);
         let down = is_key_down(KeyCode::S);
         let right = is_key_down(KeyCode::D);
-        if let Some(_) = self.move_dir.clone() {
+        if let Some(_) = self.last_movement.clone() {
             if !(up || right || left || down) {
-                self.move_dir = None;
+                self.last_movement = None;
+                self.send_command(&format!("TRY_MOVE STOP"));
                 // self.send_command("MOVE_STOP");
             }
         }
@@ -102,6 +103,13 @@ impl Game {
         } else if right {
             self.move_room("E");
         }
+        else if self.last_movement != None {
+            self.last_movement = None;
+            self.send_command("TRY_MOVE STOP");
+        }
+
+
+
         if is_key_pressed(KeyCode::I) {
             self.s_entities.player.rev_print_inventory()
         }
@@ -140,7 +148,8 @@ impl Game {
         if is_key_pressed(KeyCode::G) {
             let mut grabbing: Vec<String> = vec![];
             for item in self.s_world.items.iter() {
-                grabbing.push(item.id.clone());
+                let id_string = String::from(item.id.clone());
+                grabbing.push(id_string);
             }
             for item_id in grabbing.iter() {
                 let te = item_id.trim_matches('"');

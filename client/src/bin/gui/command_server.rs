@@ -1,6 +1,7 @@
 use crate::game::Game;
 use client::net::send_command_to_serv;
 use macroquad::prelude::*;
+use shared::const_def::PLAYER_SPEED;
 use shared::protocol::QuestsView;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
@@ -128,11 +129,11 @@ impl Game {
     pub fn interpret_fight(&mut self, fight: Fight) {
         let mut indexes: Vec<(usize, usize)> = vec![];
         for (index_fight, red) in fight.red.iter().enumerate() {
-            if self.s_entities.player.id == red.id {
+            if self.s_entities.player.id == String::from(red.id) {
                 self.s_entities.player.update_from_server(red);
             } else {
                 for (index_entities, entities) in self.s_entities.entities.iter().enumerate() {
-                    if red.id == entities.id {
+                    if String::from(red.id) == entities.id {
                         indexes.push((index_fight, index_entities))
                     }
                 }
@@ -143,11 +144,11 @@ impl Game {
         }
         indexes = vec![];
         for (index_fight, blue) in fight.blue.iter().enumerate() {
-            if self.s_entities.player.id == blue.id {
+            if self.s_entities.player.id == String::from(blue.id) {
                 self.s_entities.player.update_from_server(blue);
             } else {
                 for (index_entities, entities) in self.s_entities.entities.iter().enumerate() {
-                    if blue.id == entities.id {
+                    if String::from(blue.id) == entities.id {
                         indexes.push((index_fight, index_entities))
                     }
                 }
@@ -164,33 +165,60 @@ impl Game {
     }
 
     pub fn move_room(&mut self, dir: &str) {
+        println!("{dir}");
+        let delta_time = get_frame_time();
         self.move_timer += get_frame_time();
+
+        // TEST JSAM
+        // let (x, y) = self.player.pos;
+        // let mut move_x = 0.0;
+        // let mut move_y = 0.0;
+        // match dir {
+        //     "N" => move_y = -0.1,
+        //     "S" => move_y = 0.1,
+        //     "E" => {
+        //         self.player.flip = false;
+        //         move_x = 0.1
+        //     }
+        //     "W" => {
+        //         self.player.flip = true;
+        //         move_x = -0.1
+        //     }
+        //     _ => (),
+        // }
+        // if self.map_objects.len() <= 0 {
+        //     return;
+        // }
+        // let (new_x, new_y) = (move_x + x, move_y + y);
+        let (x, y) = self.s_entities.player.pos;
         let mut move_x = 0.0;
         let mut move_y = 0.0;
-        let (x, y) = self.s_entities.player.pos;
-        let mut dir_tab = vec![];
         for key in dir.chars() {
             match key {
-                'N' => move_y += -0.1,
-                'S' => move_y += 0.1,
+                'N' => move_y = -1.0,
+                'S' => move_y = 1.0,
                 'E' => {
                     self.s_entities.player.flip = false;
-                    move_x += 0.1
+                    move_x = 1.0
                 }
                 'W' => {
                     self.s_entities.player.flip = true;
-                    move_x += -0.1
+                    move_x = -1.0
                 }
                 _ => (),
             }
-            dir_tab.push(key);
         }
-        let (new_x, new_y) = (move_x + x, move_y + y);
+
         if self.s_world.map_objects.len() <= 0 {
             return;
         }
-
+        let (new_x, new_y) = (
+            move_x * delta_time * PLAYER_SPEED + x,
+            move_y * delta_time * PLAYER_SPEED + y,
+        );
         self.s_entities.player.pos = (new_x, new_y);
+        // END TEST JSAM
+
         if new_x < 0.0 {
             self.change_room("MOVE west");
             self.send_command("INFO_DISPLAY");
@@ -204,15 +232,16 @@ impl Game {
             self.change_room("MOVE south");
             self.send_command("INFO_DISPLAY");
         } else {
-            if let Some(dir_chosen) = self.move_dir.clone() {
-                if dir_chosen.as_str() != dir {
-                    self.move_dir = Some(dir.to_string());
-                    // self.send_command(&format!("MOVE_STOP"));
-                    // self.send_command(&format!("MOVE_START {} {:#?}", dir, self.s_entities.player.pos));
+            if let Some(ref last_dir) = self.last_movement {
+                if *last_dir != dir.to_string() {
+                    self.send_command(&format!("TRY_MOVE STOP"));
+                    self.send_command(&format!("TRY_MOVE START {}", dir));
+                    self.last_movement = Some(dir.to_string());
                 }
             } else {
-                self.move_dir = Some(dir.to_string());
-                // self.send_command(&format!("MOVE_START {} {:#?}", dir, self.s_entities.player.pos));
+                self.last_movement = Some(dir.to_string());
+                self.send_command(&format!("TRY_MOVE START {}", dir));
+                
             }
         }
     }
@@ -223,6 +252,7 @@ impl Game {
     }
 
     pub fn send_command(&self, command: &str) {
+        println!("{command}");
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,

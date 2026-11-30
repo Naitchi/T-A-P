@@ -3,6 +3,7 @@ use crate::color_def::{BACKGROUND_COLOR, TEXT_COLOR};
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
 use client::net::ServerListener;
+use macroquad::audio::play_sound;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
@@ -90,7 +91,7 @@ pub struct Game {
     pub display_quests: bool,
     pub zoom: f32,
     pub loading_screen: bool,
-    pub move_dir: Option<String>,
+    pub last_movement: Option<String>,
 
     pub s_fight: FightGUI,
     pub s_inventory: InventoryGUI,
@@ -223,7 +224,7 @@ impl Game {
             display_quests: false,
             zoom: 1.0,
             loading_screen: true,
-            move_dir: None,
+            last_movement: None,
             s_fight,
             s_inventory,
             s_chat,
@@ -239,7 +240,8 @@ impl Game {
     ) -> GraphicEntity {
         let player: GraphicEntity = GraphicEntity::new(
             player_state.name.clone(),
-            player_state.id.clone(),
+            // player_state.id.clone(),
+            String::from(player_state.id.clone()),
             texture,
             stuff,
             player_state.character.clone(),

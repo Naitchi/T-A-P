@@ -269,7 +269,7 @@ impl Game {
             if button_y < content_top || button_y + button_height > content_bottom {
                 continue;
             }
-            let is_selected = self.s_fight.selected_fight_item.as_deref() == Some(item.id.as_str());
+            let is_selected = self.s_fight.selected_fight_item.as_deref() == Some(String::from(item.id).as_str());
             let (hovered_color, button_color, text_color) = if is_selected {
                 (ORANGE, GOLD, TEXT_DIM)
             } else {
@@ -298,7 +298,7 @@ impl Game {
                 self.s_fight.selected_fight_item = if is_selected {
                     None
                 } else {
-                    Some(item.id.clone())
+                    Some(String::from(item.id.clone()))
                 };
             }
             if is_selected {
@@ -353,7 +353,7 @@ impl Game {
             //COLOR
         }
         if let Some(selected) = &self.s_fight.selected_fight_item {
-            if !inventory_tab.iter().any(|item| &item.id == selected) {
+            if !inventory_tab.iter().any(|item| String::from(item.id).as_str() == selected) {
                 self.s_fight.selected_fight_item = None;
             }
         }

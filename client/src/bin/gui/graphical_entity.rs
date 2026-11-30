@@ -5,6 +5,7 @@ use crate::drawing_utils::draw_asset;
 use macroquad::texture::Texture2D;
 use shared::characters_enum::Characters;
 use shared::protocol::BodyPartView::Weapon;
+use shared::protocol::ProtocolError::ItemInUse;
 use shared::protocol::{ItemTypeView, QuestsView};
 use shared::{entity_state::EntityState, protocol::InventoryView};
 
@@ -101,12 +102,13 @@ impl GraphicEntity {
 
     pub fn handle_equipement(&mut self, item_id: &str, stuff_texture: Texture2D) {
         let mut opt_stuff = None;
+        let item_id_string = String::from(item_id);
         for item in self.inventory.items.iter() {
-            if item.id.as_str() == item_id {
+            if item_id_string.as_str() == item_id {
                 match item.item_type.clone() {
                     ItemTypeView::Equipement(equipement) => {
                         opt_stuff = Some((
-                            item.id.clone(),
+                            item_id_string.clone(),
                             equipement.equiped,
                             stuff_texture.clone(),
                             stuff_coord(&item.name),

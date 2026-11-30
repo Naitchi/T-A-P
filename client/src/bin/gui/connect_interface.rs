@@ -225,7 +225,8 @@ async fn show_connection_error(error: &str) -> bool {
 
 pub async fn connect() -> Option<(String, Characters, TcpStream, Receiver<String>)> {
     loop {
-        match init("192.168.122.1:4242") {
+        // match init("192.168.122.1:4242") {
+        match init("0.0.0.0:4242") {
             Ok((writer, event_box)) => {
                 let player_name = ask_for_name().await?;
                 let player_character = ask_for_character().await?;

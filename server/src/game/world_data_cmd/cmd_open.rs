@@ -9,6 +9,7 @@ use shared::{
     protocol::{CommandValue, ProtocolError, ServerEvent},
     tiles_enum::Tile,
 };
+use crate::game::struct_location::Location;
 
 impl WorldData {
     pub fn cmd_open(
@@ -31,14 +32,9 @@ impl WorldData {
             let player = self.get_entity_mut(&command.username.clone())?;
             player.get_location_id()
         };
-        let location: &mut LocationConfig = self
-            .world_config
-            .world
-            .locations
-            .get_mut(&location_id)
-            .unwrap();
+        let location: &mut Location = self
+            .get_mut_location(&location_id)?;
         let mut new_cell = vec![];
-        println!("{}   {}", location.map.len(), location.map[0].len());
         if location.map.len() <= 0 || location.map.len() <= line {
             return Err(ProtocolError::InvalidArguments);
         }

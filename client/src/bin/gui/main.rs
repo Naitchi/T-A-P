@@ -21,6 +21,7 @@ use shared::tiles_enum::*;
 use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
+use uuid::Uuid;
 
 struct App {
     writer: TcpStream,
@@ -45,7 +46,8 @@ impl App {
         // TODO GET ENTITY_STATE DEPUIS LE SERV
         let player_state = EntityState {
             name: self.player_name.clone(),
-            id: self.player_name.clone(),
+            // id: self.player_name.clone(),
+            id: uuid::Uuid::new_v4(),
             coord: (0.0, 0.0),
             stats: HashMap::new(),
             location: "start".to_string(),

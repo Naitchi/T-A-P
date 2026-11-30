@@ -8,6 +8,7 @@ use crate::game::struct_world_data::WorldData;
 pub struct FightPrivate {
     id: Uuid,
     room: String, // room dans laquel se passe le fight
+    room_id: Uuid,
     turn_nb: u32,
     turn_order: Vec<String>,
     player_turn: usize,
@@ -31,10 +32,11 @@ pub struct FightPrivate {
 */
 
 impl FightPrivate {
-    pub fn new_fight(room: String) -> FightPrivate {
+    pub fn new_fight(room: String, room_id: Uuid) -> FightPrivate {
         FightPrivate {
             id: Uuid::new_v4(),
             room,
+            room_id,
             turn_nb: 1,
             status: Status::WAITING4START,
             red: Vec::new(),
@@ -52,9 +54,8 @@ impl FightPrivate {
     }
 
     pub fn set_effect(&mut self, effect: FightEffect) {
-        self.effects.retain(|current| {
-            current.target != effect.target || current.name != effect.name
-        });
+        self.effects
+            .retain(|current| current.target != effect.target || current.name != effect.name);
         self.effects.push(effect);
     }
 
@@ -87,8 +88,12 @@ impl FightPrivate {
         self.room.clone()
     }
 
-    pub fn id(&self) -> String {
-        self.id.to_string()
+    pub fn room_id(&self) -> Uuid {
+        self.room_id.clone()
+    }
+
+    pub fn id(&self) -> Uuid {
+        self.id
     }
 
     pub fn status(&self) -> &Status {
@@ -115,15 +120,9 @@ impl FightPrivate {
         self.red.iter().chain(self.blue.iter()).cloned().collect()
     }
 
-    pub fn add_in_team(
-        &mut self,
-        player_name: &String,
-        team: Team,
-    ) -> Result<(), ProtocolError> {
+    pub fn add_in_team(&mut self, player_name: &String, team: Team) -> Result<(), ProtocolError> {
         println!("{:#?}", self);
-        if self.team_of(player_name).is_none()
-            && self.status == Status::WAITING4START
-        {
+        if self.team_of(player_name).is_none() && self.status == Status::WAITING4START {
             match team {
                 Team::Red => self.red.push(player_name.clone()),
                 Team::Blue => self.blue.push(player_name.clone()),
@@ -146,8 +145,7 @@ impl FightPrivate {
     // Les pnj sont ranges par id dans WorldData::pnj_state, les joueurs dans players_state.
     // Aurait plus sa place dans World data aussi.
     pub fn is_a_npc(name: &String, world: &WorldData) -> bool {
-        Uuid::parse_str(name)
-            .is_ok_and(|npc_id| world.pnj_state.contains_key(&npc_id))
+        Uuid::parse_str(name).is_ok_and(|npc_id| world.pnj_state.contains_key(&npc_id))
     }
 
     pub fn is_ready(&self, name: &String) -> bool {
@@ -183,16 +181,11 @@ impl FightPrivate {
             let is_player = world.players_state.contains_key(name);
             fighters.push((name.clone(), speed, is_player));
         }
-        fighters.sort_by_key(|(_, speed, is_player)| {
-            (std::cmp::Reverse(*speed), !*is_player)
-        });
+        fighters.sort_by_key(|(_, speed, is_player)| (std::cmp::Reverse(*speed), !*is_player));
         Ok(fighters.into_iter().map(|(name, _, _)| name).collect())
     }
 
-    pub fn start(
-        &mut self,
-        turn_order: Vec<String>,
-    ) -> Result<(), ProtocolError> {
+    pub fn start(&mut self, turn_order: Vec<String>) -> Result<(), ProtocolError> {
         if self.status == Status::WAITING4START {
             self.status = Status::RUNNING;
             self.turn_order = turn_order;
@@ -244,10 +237,7 @@ impl FightPrivate {
                 && self.turn_order.len() - 1 == self.player_turn
             {
                 self.set_next_player_turn();
-            } else if self
-                .turn_order
-                .iter()
-                .position(|name| name == player_name)
+            } else if self.turn_order.iter().position(|name| name == player_name)
                 < Some(self.player_turn)
             {
                 self.player_turn -= 1;
