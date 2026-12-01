@@ -1,5 +1,6 @@
 use crate::entity_state::EntityState;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Status {
@@ -27,7 +28,7 @@ pub struct FightEffect {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Fight {
-    pub id: String,
+    pub id: Uuid,
     pub turn_nb: u32,
     pub player_turn: Option<String>,
     pub red: Vec<EntityState>,
