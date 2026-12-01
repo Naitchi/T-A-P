@@ -14,7 +14,7 @@ pub struct Room {
     pub items: Vec<ItemView>,
     pub npcs: Vec<EntityState>,
     pub walls: Vec<Vec<Vec<Tile>>>,
-    pub players_in_fight: Vec<String>, // liste des joueurs en combat
+    pub players_in_fight: Vec<String>, // liste des joueurs en attente de combat
     #[serde(default)]
     pub npc_descriptions: HashMap<String, String>,
 }

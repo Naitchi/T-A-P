@@ -11,6 +11,7 @@ use crate::protocol::struct_commands::{Command, CommandType};
 use crate::utils::utiles_assets::fill_walls;
 use shared::entity_state::EntityState;
 use shared::protocol::{CommandValue, InventoryView, ProtocolError, ServerEvent};
+use shared::struct_fight::Status;
 use std::collections::{HashMap, HashSet};
 use std::result::Result;
 use uuid::Uuid;
@@ -188,7 +189,10 @@ impl WorldData {
         let lst_fight: Vec<&FightPrivate> = self
             .fights_state
             .values()
-            .filter(|f| f.room_id() == *room_id)
+            .filter(|f| {
+                f.room_id() == *room_id
+                    && *f.status() == Status::WAITING4START
+            })
             .collect();
         for f in lst_fight {
             let players = self.get_player_in_fight(&f.id())?;

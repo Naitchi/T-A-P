@@ -139,15 +139,21 @@ impl App {
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         while !self.exit {
             terminal.draw(|frame| self.draw(frame))?;
-            if let Err(e) = &self.handle_all_server_lines() {
-                self.log(e);
-                self.connection.connected = false;
-                self.connection.event_box = None;
-                self.connection.writer = None;
+            if let Err(e) = self.handle_all_server_lines() {
+                self.reset_on_disconnect(&e);
             }
             self.handle_events()?;
         }
         Ok(())
+    }
+
+    pub fn reset_on_disconnect(&mut self, reason: &str) {
+        let logs = std::mem::take(&mut self.logs);
+        *self = App {
+            logs,
+            ..App::default()
+        };
+        self.log(reason);
     }
 
     pub fn exit(&mut self) {

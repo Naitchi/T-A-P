@@ -156,7 +156,11 @@ impl Entity {
             items_data.insert(i.id.clone(), i);
         }
         let mut stats = HashMap::new();
-        stats.insert("hp".to_string(), npc.stats.hp.clone());
+        stats.insert("hp".to_string(), npc.stats.hp);
+        stats.insert("hp_max".to_string(), npc.stats.hp);
+        stats.insert("speed".to_string(), npc.stats.speed.unwrap_or(10));
+        stats.insert("attack".to_string(), 10);
+        stats.insert("defense".to_string(), 10);
         let result = Entity {
             id: generate_uuid(),
             name: npc.name.clone(),
@@ -167,7 +171,7 @@ impl Entity {
             location_id: spawn_id,
             coord: coord,
             in_fight: false,
-            dialogues: vec![],
+            dialogues: npc.dialogue.clone(),
             stats: stats,
             dialogue_following: HashMap::new(),
             active_quests: HashMap::new(),
@@ -450,6 +454,12 @@ impl Entity {
             self.group = None
         } else {
             self.group = Some(group_name.to_string())
+        }
+    }
+
+    pub fn restore_hp(&mut self) {
+        if let Some(hp_max) = self.stats.get("hp_max").copied() {
+            self.stats.insert("hp".to_string(), hp_max);
         }
     }
 }

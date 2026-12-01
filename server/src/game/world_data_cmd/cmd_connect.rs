@@ -43,6 +43,7 @@ impl WorldData {
             character,
         );
 
+        self.respawn_dead_npcs(&id);
         self.add_player(to_add);
         let evt_update_room = self.update_room(id.as_ref())?;
         let mut events = Vec::new();
