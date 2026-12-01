@@ -320,7 +320,7 @@ impl WorldData {
         command: &Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         let player_name = &command.username;
-        let target_id = &command.parameters[1];
+        let target_id = &command.parameters[2];
         if *fight.status() != Status::RUNNING {
             return Err(ProtocolError::FightNotStarted);
         }

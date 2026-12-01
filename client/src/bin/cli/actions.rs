@@ -277,10 +277,18 @@ impl App {
         }
     }
 
+    pub fn use_command(&self, item_id: &str, target: &str) -> String {
+        let kind = match self.inventory_item(item_id).map(|item| item.item_type)
+        {
+            Some(ItemTypeView::Equipement(_)) => "EQUIP",
+            _ => "CONSUM",
+        };
+        format!("USE {} {} {}", kind, item_id, target)
+    }
+
     pub fn fn_use_item(&mut self, items: Vec<String>) {
         if let Some(item_id) = items.first() {
-            let command =
-                format!("USE {} {}", item_id, self.connection.username);
+            let command = self.use_command(item_id, &self.connection.username);
             match send_command_to_serv(&mut self.connection.writer, &command) {
                 Ok(_) => self.request_inventory(),
                 Err(e) => self.log(&e),

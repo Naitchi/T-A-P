@@ -5,6 +5,7 @@ use crate::actions::item_label;
 use crate::input::move_cursor;
 use client::net::send_command_to_serv;
 use crossterm::event::KeyCode;
+use shared::entity_state::EntityState;
 use shared::protocol::ItemTypeView;
 use shared::struct_fight::{Fight, Status, Team};
 
@@ -264,9 +265,22 @@ impl App {
             Team::Blue => fight.blue.get(option).cloned(),
             Team::Red => fight.red.get(option).cloned(),
         } {
-            let target_id_string = String::from(target.id.clone());
-            self.fight_use_action(fight_action.clone(), target_id_string);
+            let target_key = self.fighter_key(&target);
+            self.fight_use_action(fight_action.clone(), target_key);
             self.go_to_step(Step::WaitTurn);
+        }
+    }
+
+    fn fighter_key(&self, entity: &EntityState) -> String {
+        let is_npc = self
+            .data
+            .room
+            .as_ref()
+            .is_some_and(|room| room.npcs.iter().any(|npc| npc.id == entity.id));
+        if is_npc {
+            entity.id.to_string()
+        } else {
+            entity.name.clone()
         }
     }
 
@@ -305,7 +319,7 @@ impl App {
             FightAction::Attack(attack) => {
                 format!("ATTACK TARGET {} {}", target, attack)
             }
-            FightAction::Item(item_id) => format!("USE {} {}", item_id, target),
+            FightAction::Item(item_id) => self.use_command(&item_id, &target),
         };
         match send_command_to_serv(&mut self.connection.writer, &command) {
             Ok(_) => return,
