@@ -1,10 +1,13 @@
 use crate::game::struct_item::{
     BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem,
 };
-use crate::game::struct_world_config::Quest;
+use crate::game::struct_world_config::{
+    HarvestQuest, KillQuest, Quest, QuestRequirements, QuestType,
+};
 use shared::protocol::{
-    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, ItemTypeView, ItemView,
-    QuestItemView, QuestView,
+    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, HarvestQuestView,
+    ItemTypeView, ItemView, KillQuestView, QuestItemView, QuestRequirementsView, QuestTypeView,
+    QuestView,
 };
 
 pub trait View {
@@ -20,9 +23,52 @@ impl View for Quest {
             name: self.name.clone(),
             giver: self.giver.clone().unwrap(),
             description: self.description.clone(),
-            needs: self.needs.clone(),
-            succes: self.success.clone(),
+            quest_type: self.quest_type.get_view().clone(),
+            succes: vec![],
         }
+    }
+}
+
+impl View for QuestType {
+    type StructView = QuestTypeView;
+    fn get_view(&self) -> QuestTypeView {
+        let view = match self {
+            QuestType::Kill(kill_quest) => QuestTypeView::Kill(kill_quest.get_view()),
+            QuestType::Harvest(harvest_quest) => QuestTypeView::Harvest(harvest_quest.get_view()),
+        };
+        view
+    }
+}
+
+impl View for QuestRequirements {
+    type StructView = QuestRequirementsView;
+    fn get_view(&self) -> QuestRequirementsView {
+        QuestRequirementsView {
+            name: self.name.clone(),
+            qtt: self.qtt,
+        }
+    }
+}
+
+impl View for KillQuest {
+    type StructView = KillQuestView;
+    fn get_view(&self) -> KillQuestView {
+        let mut vec_view: Vec<QuestRequirementsView> = vec![];
+        for k in self.kill.iter() {
+            vec_view.push(k.get_view())
+        }
+        KillQuestView { kill: vec_view }
+    }
+}
+
+impl View for HarvestQuest {
+    type StructView = HarvestQuestView;
+    fn get_view(&self) -> HarvestQuestView {
+        let mut vec_view: Vec<QuestRequirementsView> = vec![];
+        for k in self.harvest.iter() {
+            vec_view.push(k.get_view())
+        }
+        HarvestQuestView { harvest: vec_view }
     }
 }
 

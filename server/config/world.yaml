@@ -34,6 +34,7 @@ world:
         - id: "helmet"
           x: 5.0
           y: 5.0
+
       seed:
         [".   .   .   .   .   .   .   .   .   .   .   .   .   .   WD  PI  WU  WU ",
          ".   .   .   .   .   .   .   .   .   .   .   .   .   .   WD  PI  WU  WU ",
@@ -452,42 +453,71 @@ quests:
   bring_food:
     name: "Bring food"
     description: "Find something to eat"
-    needs: 
-      - ["rotten_flesh", 1]
-    success: 
-      - ["gold", 30]
+    quest_type: !Harvest
+      harvest:
+        - name: "rotten_flesh"
+          qtt: 5
+    sucess:
+      - name: "sword"
+      - qtt: 1
   
   the_truth:
     name: "Discover the truth"
     description: "Why ? How ? When ?"
-    needs: 
-      - ["tiles", 10]
-    success:
-      - ["Stone_of_creation", 1]
+    quest_type: !Harvest
+      harvest:
+       - name: "tile"
+         qtt: 10
+    sucess:
+      - name: "helmet"
+        qtt: 1
+      - name: "potion"
+        qtt: 5
   
   slain_orc:
     name: "Kill the orc"
     description: "You have to kill the orc"
-    success:
-      - ["gold", 5]
+    quest_type: !Kill
+      kill:
+       - name: "orc"
+         qtt: 1
+    sucess:
+      - name: "underware"
+        qtt: 1
+      - name: "potion"
+        qtt: 1
   
   slain_for_salvation:
     name: "For those who came before"
     description: "Release this stone from the bonds of its being."
-    needs:
-      - ["Stone_of_creation", 1]
+    quest_type: !Kill
+      kill:
+       - name: "rock"
+         qtt: 1
+    sucess:
+      - name: "tile"
+        qtt: 10
   
   bring_clothes:
     name: "Bring some clothes"
     description: "He needs to ware something."
-    needs:
-      - ["underware", 1]
-    success:
-      - ["gold", 10]
+    quest_type: !Harvest
+      harvest:
+       - name: "underware"
+         qtt: 1
+    sucess:
+      - name: "gold"
+        qtt: 10
+
   
   a_lost_fight:
     name: "A lost fight"
     description: "Deafeat The Man Who Creates"
-    success:
-      - ["Sercret", 1]
+    quest_type: !Kill
+      kill:
+       - name: "creator"
+         qtt: 1
+    sucess:
+      - name: "Stone_of_creation"
+        qtt: 1
 

@@ -46,7 +46,6 @@ impl App {
         ];
         let mut game: Game =
             Game::init(self.player_name, map_objects, self.writer, self.event_box).await;
-        // Game::init(self.player_name, map_objects, self.writer, self.event_box).await;
         game.run_game().await;
     }
 }

@@ -3,6 +3,8 @@ use shared::{protocol::ProtocolError, tiles_enum::Tile};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+use crate::game::struct_player::Entity;
+
 use super::struct_item::Item;
 
 pub fn generate_uuid() -> Uuid {
@@ -79,18 +81,36 @@ pub struct Npc {
 }
 
 #[derive(Debug, Deserialize, Clone)]
+pub enum QuestType {
+    Kill(KillQuest),
+    Harvest(HarvestQuest),
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct QuestRequirements {
+    pub name: String,
+    pub qtt: usize,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct KillQuest {
+    pub kill: Vec<QuestRequirements>,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct HarvestQuest {
+    pub harvest: Vec<QuestRequirements>,
+}
+
+#[derive(Debug, Deserialize, Clone)]
 pub struct Quest {
     #[serde(default = "generate_uuid")]
     pub id: Uuid,
     pub name: String,
     pub giver: Option<String>,
     pub description: String,
-
-    #[serde(default)]
-    pub needs: Vec<(String, u32)>,
-
-    #[serde(default)]
-    pub success: Vec<(String, u32)>,
+    pub quest_type: QuestType,
+    // pub success: Sucess,
 }
 
 #[derive(Debug, Deserialize)]
