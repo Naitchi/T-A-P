@@ -97,9 +97,82 @@ pub struct KillQuest {
     pub kill: Vec<QuestRequirements>,
 }
 
+impl KillQuest {
+    pub fn complete(
+        &self,
+        players_kills: Vec<String>,
+    ) -> (bool, String, Option<Vec<QuestRequirements>>) {
+        for requirement in &self.kill {
+            let kills_count = players_kills
+                .iter()
+                .filter(|kill| *kill == &requirement.name)
+                .count();
+
+            if kills_count < requirement.qtt {
+                let txt: String;
+                if requirement.qtt == 1 {
+                    txt = format!("You have to slain {}", requirement.name);
+                } else {
+                    txt = format!(
+                        "You need to kill {} more {}",
+                        requirement.qtt - kills_count,
+                        requirement.name
+                    );
+                }
+                return (false, txt, None);
+            }
+        }
+        (true, "Quest completed!".to_string(), None)
+    }
+}
+
 #[derive(Debug, Deserialize, Clone)]
 pub struct HarvestQuest {
     pub harvest: Vec<QuestRequirements>,
+}
+
+impl HarvestQuest {
+    pub fn complete(
+        &self,
+        player_inventory: Vec<String>,
+    ) -> (bool, String, Option<Vec<QuestRequirements>>) {
+        for requirement in &self.harvest {
+            let items_count = player_inventory
+                .iter()
+                .filter(|kill| *kill == &requirement.name)
+                .count();
+
+            if items_count < requirement.qtt {
+                let txt: String;
+                if requirement.qtt == 1 {
+                    txt = format!("You have to find one {}", requirement.name);
+                } else {
+                    txt = format!(
+                        "You need to find {} more {}",
+                        requirement.qtt - items_count,
+                        requirement.name
+                    );
+                }
+                return (false, txt, None);
+            }
+        }
+        (
+            true,
+            "Quest completed!".to_string(),
+            Some(self.harvest.clone()),
+        )
+    }
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct QuestSucess {
+    pub rewards: Vec<Reward>,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct Reward {
+    pub name: String,
+    pub qtt: usize,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -110,7 +183,11 @@ pub struct Quest {
     pub giver: Option<String>,
     pub description: String,
     pub quest_type: QuestType,
-    // pub success: Sucess,
+    pub sucess: QuestSucess,
+}
+
+impl Quest {
+    pub fn complete(&self) {}
 }
 
 #[derive(Debug, Deserialize)]

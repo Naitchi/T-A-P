@@ -1,6 +1,6 @@
 use crate::game::struct_item::{BodyPart, EquipementItem, Item, ItemType};
-use crate::game::struct_world_config::Quest;
 use crate::game::struct_world_config::{generate_uuid, Npc, SpawnConfig};
+use crate::game::struct_world_config::{Quest, QuestType};
 use shared::characters_enum::Characters;
 use std::collections::HashMap;
 
@@ -307,7 +307,10 @@ impl Entity {
 
         self.active_quests.insert(quest.id.clone(), quest.clone());
         // TODO au lieu de renvoye ca (un string qui va jamais etre lu ici) renvoye juste Ok() ?
-        Ok(format!("Quest {} is added to your quest journal", quest.id))
+        Ok(format!(
+            "Quest {} is added to your quest journal",
+            quest.name
+        ))
     }
 
     pub fn finish_quest(&mut self, quest: &Quest) {
@@ -318,6 +321,15 @@ impl Entity {
 
     pub fn get_active_quests(&self) -> HashMap<Uuid, Quest> {
         self.active_quests.clone()
+    }
+
+    pub fn have_this_quest(&self, quest: &Quest) -> bool {
+        for (_, v) in self.active_quests.iter() {
+            if v.name == quest.name {
+                return true;
+            }
+        }
+        false
     }
 
     pub fn rev_combat(&mut self) {

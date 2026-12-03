@@ -82,7 +82,19 @@ impl Command {
                 }
             }
             CommandType::Status => Command::check_len(0, &self.parameters),
-            CommandType::Quest => Command::check_len(1, &self.parameters),
+            CommandType::Quest => {
+                if Command::check_len(1, &self.parameters).is_ok() {
+                    Ok(())
+                } else if Command::check_len(2, &self.parameters).is_ok() {
+                    if self.parameters[0] != "COMPLETE" {
+                        return Err(ProtocolError::InvalidArguments);
+                    } else {
+                        return Ok(());
+                    }
+                } else {
+                    Err(ProtocolError::InvalidArguments)
+                }
+            }
             CommandType::Quests => Command::check_len(0, &self.parameters),
             CommandType::Who => Command::check_len(0, &self.parameters),
             CommandType::Group => {

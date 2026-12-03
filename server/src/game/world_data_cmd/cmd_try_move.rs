@@ -1,7 +1,6 @@
 use super::super::struct_player::{Direction, Entity};
 use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use crate::utils::utiles_assets::fill_walls;
 use crate::utils::utiles_assets::is_blocking;
 use shared::const_def::PLAYER_SPEED;
 use shared::protocol::UpdateMovement;
@@ -16,7 +15,6 @@ fn can_moove(map: &Vec<Vec<Vec<Tile>>>, new_pos: (f32, f32)) -> bool {
     if new_line >= map.len() || new_col >= map[0].len() {
         return true;
     }
-    println!("{:?}", map[new_line][new_col]);
     for tile in map[new_line][new_col].iter() {
         if is_blocking(tile) {
             return false;

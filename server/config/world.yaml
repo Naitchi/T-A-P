@@ -10,7 +10,11 @@ world:
           x: 13.0
           y: 8.0 
         
-        - id: "axe"
+        - id: "sword"
+          x: 12.0
+          y: 8.0 
+
+        - id: "underware"
           x: 10.0
           y: 5.0 
         
@@ -457,9 +461,10 @@ quests:
       harvest:
         - name: "rotten_flesh"
           qtt: 5
-    sucess:
-      - name: "sword"
-      - qtt: 1
+    sucess:  
+      rewards:
+        - name: "sword"
+          qtt: 1
   
   the_truth:
     name: "Discover the truth"
@@ -469,10 +474,11 @@ quests:
        - name: "tile"
          qtt: 10
     sucess:
-      - name: "helmet"
-        qtt: 1
-      - name: "potion"
-        qtt: 5
+      rewards:
+        - name: "helmet"
+          qtt: 1
+        - name: "potion"
+          qtt: 5
   
   slain_orc:
     name: "Kill the orc"
@@ -482,10 +488,11 @@ quests:
        - name: "orc"
          qtt: 1
     sucess:
-      - name: "underware"
-        qtt: 1
-      - name: "potion"
-        qtt: 1
+      rewards:
+        - name: "underware"
+          qtt: 1
+        - name: "potion"
+          qtt: 1
   
   slain_for_salvation:
     name: "For those who came before"
@@ -495,8 +502,9 @@ quests:
        - name: "rock"
          qtt: 1
     sucess:
-      - name: "tile"
-        qtt: 10
+      rewards:
+        - name: "tile"
+          qtt: 10
   
   bring_clothes:
     name: "Bring some clothes"
@@ -506,8 +514,9 @@ quests:
        - name: "underware"
          qtt: 1
     sucess:
-      - name: "gold"
-        qtt: 10
+      rewards:
+        - name: "gold"
+          qtt: 10
 
   
   a_lost_fight:
@@ -518,6 +527,7 @@ quests:
        - name: "creator"
          qtt: 1
     sucess:
-      - name: "Stone_of_creation"
-        qtt: 1
+      rewards:
+        - name: "Stone_of_creation"
+          qtt: 1
 

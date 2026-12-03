@@ -2,12 +2,12 @@ use crate::game::struct_item::{
     BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem,
 };
 use crate::game::struct_world_config::{
-    HarvestQuest, KillQuest, Quest, QuestRequirements, QuestType,
+    HarvestQuest, KillQuest, Quest, QuestRequirements, QuestSucess, QuestType, Reward,
 };
 use shared::protocol::{
     BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, HarvestQuestView,
-    ItemTypeView, ItemView, KillQuestView, QuestItemView, QuestRequirementsView, QuestTypeView,
-    QuestView,
+    ItemTypeView, ItemView, KillQuestView, QuestItemView, QuestRequirementsView, QuestSucessView,
+    QuestTypeView, QuestView, RewardView,
 };
 
 pub trait View {
@@ -24,7 +24,28 @@ impl View for Quest {
             giver: self.giver.clone().unwrap(),
             description: self.description.clone(),
             quest_type: self.quest_type.get_view().clone(),
-            succes: vec![],
+            sucess: self.sucess.get_view(),
+        }
+    }
+}
+
+impl View for QuestSucess {
+    type StructView = QuestSucessView;
+    fn get_view(&self) -> QuestSucessView {
+        let mut view: Vec<RewardView> = vec![];
+        for r in self.rewards.iter() {
+            view.push(r.get_view());
+        }
+        QuestSucessView { rewards: view }
+    }
+}
+
+impl View for Reward {
+    type StructView = RewardView;
+    fn get_view(&self) -> RewardView {
+        RewardView {
+            name: self.name.clone(),
+            qtt: self.qtt,
         }
     }
 }

@@ -167,6 +167,17 @@ pub struct QuestRequirementsView {
     pub qtt: usize,
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct QuestSucessView {
+    pub rewards: Vec<RewardView>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct RewardView {
+    pub name: String,
+    pub qtt: usize,
+}
+
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct QuestView {
     pub id: Uuid,
@@ -174,7 +185,7 @@ pub struct QuestView {
     pub giver: String,
     pub description: String,
     pub quest_type: QuestTypeView,
-    pub succes: Vec<(String, u32)>,
+    pub sucess: QuestSucessView,
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]

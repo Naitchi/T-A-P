@@ -9,6 +9,5 @@ pub fn load_world_config() -> Result<WorldConfig, ProtocolError> {
 
     let config: WorldConfig = yaml_serde::from_reader(reader)
         .map_err(|e| ProtocolError::internal(&format!("Error during world loading: {}", e)))?;
-    println!("{:#?}", config);
     Ok(config)
 }
