@@ -3,13 +3,14 @@ use crate::entity_state::EntityState;
 use super::super::struct_fight::Fight;
 use super::{InventoryView, QuestsView, Room};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 // Événement qui peut être envoyé par le server
 #[derive(Debug, Serialize)]
 pub struct PlayerMoveRoom {
     pub player_name: String,
-    pub from_room: String,
-    pub to_room: String,
+    pub from_room: Uuid,
+    pub to_room: Option<Uuid>,
 }
 
 #[derive(Debug, Serialize)]
@@ -240,6 +241,13 @@ pub struct UpdateInventory {
 }
 
 #[derive(Debug, Serialize)]
+pub struct UpdateMovement {
+    pub player_name: String,
+    pub player_coord: (f32, f32),
+    pub players_in_room: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
 pub enum ServerEvent {
     RoomEnter(PlayerMoveRoom),
     RoomLeave(PlayerMoveRoom),
@@ -260,6 +268,7 @@ pub enum ServerEvent {
     Respawn(PlayerRespawn),
     UpdateQuests(QuestsView),
     UpdatePlayerState(EntityState),
+    UpdatePlayerMovement(UpdateMovement)
 }
 
 impl ServerEvent {
@@ -364,15 +373,15 @@ impl ServerEvent {
             ["EVT", "ROOM", "PRESENCE", "ENTER", name] => {
                 Some(ServerEvent::RoomEnter(PlayerMoveRoom {
                     player_name: name.to_string(),
-                    from_room: String::new(),
-                    to_room: String::new(),
+                    from_room: Uuid::nil(),
+                    to_room: Some(Uuid::nil()),
                 }))
             }
             ["EVT", "ROOM", "PRESENCE", "LEAVE", name] => {
                 Some(ServerEvent::RoomLeave(PlayerMoveRoom {
                     player_name: name.to_string(),
-                    from_room: String::new(),
-                    to_room: String::new(),
+                    from_room: Uuid::nil(),
+                    to_room: Some(Uuid::nil()),
                 }))
             }
             ["EVT", scope, "CHAT", from, message] => {
@@ -489,7 +498,12 @@ impl ServerEvent {
             ServerEvent::Respawn(event) => Ok(format!(
                 "EVT PLAYER RESPAWN {}",
                 serde_json::to_string(event)?
-            )), // ServerEvent::Disconnected(event) => {
+            )), 
+            ServerEvent::UpdatePlayerMovement(event) => Ok(format!(
+                "EVT UPDATE_MOVEMENT {}",
+                serde_json::to_string(event)?
+            ))
+            // ServerEvent::Disconnected(event) => {
                 //     let players_name = self.
                 // }
         }

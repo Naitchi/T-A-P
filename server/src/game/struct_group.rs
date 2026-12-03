@@ -4,4 +4,3 @@ pub struct Group {
     pub members: Vec<String>,
     pub invitations: Vec<String>,
 }
-

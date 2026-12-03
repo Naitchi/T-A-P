@@ -1,17 +1,18 @@
 mod assets;
+mod color_def;
 mod command_server;
 mod connect_interface;
+mod draw_dungeon;
 mod drawing_utils;
 mod fight_gui;
 mod game;
 mod graphical_entity;
+mod impl_inventory;
 mod input_player;
 mod interaction_menu;
-mod inventory;
 
 use crate::connect_interface::*;
 use crate::game::Game;
-use chrono::Local;
 use macroquad::prelude::*;
 use shared::characters_enum::*;
 use shared::entity_state::*;
@@ -20,6 +21,7 @@ use shared::tiles_enum::*;
 use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
+use uuid::Uuid;
 
 struct App {
     writer: TcpStream,
@@ -44,7 +46,8 @@ impl App {
         // TODO GET ENTITY_STATE DEPUIS LE SERV
         let player_state = EntityState {
             name: self.player_name.clone(),
-            id: self.player_name.clone(),
+            // id: self.player_name.clone(),
+            id: uuid::Uuid::new_v4(),
             coord: (0.0, 0.0),
             stats: HashMap::new(),
             location: "start".to_string(),

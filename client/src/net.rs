@@ -71,6 +71,7 @@ pub fn init(address: &str) -> Result<(TcpStream, Receiver<String>), String> {
         }
     });
 
+
     Ok((writer, event_box))
 }
 

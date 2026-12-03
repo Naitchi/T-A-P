@@ -3,7 +3,6 @@ mod cmd_chat;
 mod cmd_connect;
 mod cmd_drop;
 mod cmd_group;
-mod cmd_info_display;
 mod cmd_inventory;
 mod cmd_look;
 mod cmd_move;

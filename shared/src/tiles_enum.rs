@@ -3,6 +3,17 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
 pub enum Tile {
     Empty,
+    WallUp,
+    WallSub,
+    WallEnd,
+    WallClose,
+    Pillar,
+    FlipPillar,
+    WallDiag,
+    AngleSouthWall,
+    FlipAngleWall,
+    SouthWallClose,
+    HalfWall,
     WWall1,
     WWall2,
     NWall1,
@@ -40,4 +51,10 @@ pub enum Tile {
     Pot,
     Key1,
     Key2,
+    Trone,
+    CarpetUp,
+    CarpetDown,
+    RedCarpet,
+    JailN,
+    JailE,
 }

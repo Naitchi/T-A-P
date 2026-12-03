@@ -1,8 +1,16 @@
+use std::collections::HashMap;
+
 use super::super::struct_player::Entity;
-use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
-use crate::{game::struct_item::ItemType, protocol::struct_commands::Command};
+use crate::{
+    game::{
+        struct_item::{Item, ItemType},
+        struct_location::Location,
+    },
+    protocol::struct_commands::Command,
+};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use uuid::Uuid;
 
 impl WorldData {
     pub fn cmd_take(
@@ -12,38 +20,34 @@ impl WorldData {
         if command.parameters.len() != 1 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let item_id = command.parameters[0].clone();
-        let player: &mut Entity = self.players_state.get_mut(&command.username).unwrap();
-        let room: &mut LocationConfig = self
-            .world_config
-            .world
-            .locations
-            .get_mut(&player.get_location_id())
-            .unwrap();
-
-        let item_key = self
-            .dict_items_id_key
+        let item_id_str = command.parameters[0].clone();
+        let item_id = Uuid::parse_str(&item_id_str).map_err(|e| {
+            ProtocolError::internal(&format!("Error during Uuid::parse_str: {}", e))
+        })?;
+        let player: &Entity = self.get_entity(&command.username)?;
+        let location_id = &player.get_location_id();
+        let (player, location, items_state) =
+            self.get_mut_cmd_take(&command.username, location_id)?;
+        let item = items_state
             .get(&item_id)
-            .ok_or(ProtocolError::internal(
-                "Error item not found in dict_item_id_key",
-            ))?;
-        let item_idx_room = room
-            .items
-            .iter()
-            .position(|i| i == item_key)
             .ok_or(ProtocolError::ItemNotFound)?;
-        let item = self
-            .items
-            .get(&item_id)
-            .ok_or(ProtocolError::internal("Error item not found "))?;
-        let item_to_add = if let ItemType::Special(_) = item.item_type {
-            &item.copy()
-        } else {
-            room.items.remove(item_idx_room);
-            item
-        };
-        player.add_inventory(item_to_add.clone());
-        self.items.insert(item_to_add.id.clone(), item.clone());
+        match item.item_type.clone() {
+            ItemType::Special(_) => {
+                let to_add = item.clone().copy();
+                items_state.insert(to_add.id.clone(), to_add.clone());
+                player.add_inventory(to_add.id.clone());
+            }
+            _ => {
+                player.add_inventory(item.id.clone());
+                let room = location;
+                let item_idx = room
+                    .items
+                    .iter()
+                    .position(|i| *i == item_id)
+                    .ok_or(ProtocolError::ItemNotFound)?;
+                room.items.remove(item_idx);
+            }
+        }
         let mut events = Vec::new();
         let room_id = player.get_location_id().to_owned();
         let player_name = player.get_name();
@@ -52,5 +56,27 @@ impl WorldData {
         let event_update_inventory = self.update_inventory(&player_name)?;
         events.push(event_update_inventory);
         Ok((CommandValue::TakeValue(item_id.to_string()), Some(events)))
+    }
+
+    fn get_mut_cmd_take(
+        &mut self,
+        player_name: &str,
+        location_id: &Uuid,
+    ) -> Result<(&mut Entity, &mut Location, &mut HashMap<Uuid, Item>), ProtocolError> {
+        let WorldData {
+            players_state,
+            locations_state,
+            items_state,
+            ..
+        } = self;
+        // let item = items_state.get(item_id)
+        // .ok_or(ProtocolError::ItemNotFound)?;
+        let player = players_state
+            .get_mut(player_name)
+            .ok_or(ProtocolError::PlayerNotFound)?;
+        let location = locations_state
+            .get_mut(location_id)
+            .ok_or(ProtocolError::LocationNotFound)?;
+        Ok((player, location, items_state))
     }
 }

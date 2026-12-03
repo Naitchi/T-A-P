@@ -182,6 +182,7 @@ dependencies = [
  "ratatui",
  "serde_json",
  "shared",
+ "uuid",
  "yaml_serde",
 ]
 

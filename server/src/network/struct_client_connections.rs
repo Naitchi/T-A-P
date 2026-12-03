@@ -32,15 +32,14 @@ impl ClientConnections {
     }
 
     pub fn get_sender(&self, username: String) -> Result<Sender<String>, ProtocolError> {
-        let tx = self.connections.get(&username).ok_or(ProtocolError::internal("User unknown\n"))?;
+        let tx = self
+            .connections
+            .get(&username)
+            .ok_or(ProtocolError::internal("User unknown\n"))?;
         Ok(tx.clone())
     }
 
-    pub fn send_event_result(
-        &self,
-        username: &String,
-        message: String,
-    ) -> Result<(), String> {
+    pub fn send_event_result(&self, username: &String, message: String) -> Result<(), String> {
         let _ = self
             .connections
             .get(username)
@@ -61,26 +60,16 @@ impl ClientConnections {
                 *username = command.username.clone();
             }
             CommandType::Quit => self.quit(command),
-            _ => {
-                return Err("Error command type for handle command connection"
-                    .to_string())
-            }
+            _ => return Err("Error command type for handle command connection".to_string()),
         };
         Ok(())
     }
 
-    pub fn connect(
-        &mut self,
-        command: &mut Command,
-        tx: Sender<String>,
-    ) {
+    pub fn connect(&mut self, command: &mut Command, tx: Sender<String>) {
         self.add(command.username.clone(), tx.clone());
     }
 
-    pub fn quit(
-        &mut self,
-        command: Command,
-    ) {
+    pub fn quit(&mut self, command: Command) {
         self.remove(command.username.clone());
     }
 }

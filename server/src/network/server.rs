@@ -20,10 +20,11 @@ use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
 
+// pub fn run_server() -> Result<(), Box<dyn std::error::Error>> {
 pub fn run_server() -> Result<(), ProtocolError> {
     let world_config: WorldConfig = load_world_config()?;
-    let world = WorldData::new(world_config)?;
-    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(world));
+    let world_data: Arc<Mutex<WorldData>> =
+        Arc::new(Mutex::new(WorldData::new(world_config)?));
     let (srv_box_tx, srv_box_rx) = mpsc::channel::<Command>();
 
     log(Level::Info, "Server started", json!({}));
@@ -49,7 +50,7 @@ pub fn run_server() -> Result<(), ProtocolError> {
                         connections.clone(),
                         clone_tx_box,
                     ) {
-                        eprintln!("Client handler error: {error}");
+                        eprintln!("Client handler error: {:#?}", error);
                     }
                 });
             }
@@ -70,20 +71,28 @@ pub fn handle_connection(
     stream: TcpStream,
     client_connections: Arc<Mutex<ClientConnections>>,
     server_box_tx: mpsc::Sender<Command>,
-) -> std::io::Result<()> {
-    let address = stream.peer_addr()?;
+) -> Result<(), ProtocolError> {
+    let address = stream
+        .peer_addr()
+        .map_err(|e| ProtocolError::internal("Error stream.peer_addr"))?;
     println!("Client connected: {:?}", address);
 
     // transmitter and receiver
     let (tx, rx) = mpsc::channel::<String>();
     let mut tmp_id = Uuid::new_v4().to_string();
+
+    println!("Debug server response");
     let mut conn = client_connections
         .lock()
         .map_err(|e| ProtocolError::internal(&e.to_string()))
         .unwrap();
+    println!("Debug server response");
+
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
-    let writer_stream: TcpStream = stream.try_clone()?;
+    let writer_stream: TcpStream = stream
+        .try_clone()
+        .map_err(|e| ProtocolError::internal("Error try clone stream"))?;
 
     // receive msg from rx and send it to TcpStream
     let quit = Arc::new(AtomicBool::new(false));
@@ -109,10 +118,15 @@ pub fn handle_connection(
         }
         Err(_) => send_error(&tx, &ProtocolError::SendFailed),
     }
-    let reader_stream = stream.try_clone().inspect_err(|_| {
-        send_error(&tx, &ProtocolError::ConnectionFailed);
-    })?;
-    reader_stream.set_read_timeout(Some(Duration::from_millis(100)))?;
+    let reader_stream = stream
+        .try_clone()
+        .inspect_err(|_| {
+            send_error(&tx, &ProtocolError::ConnectionFailed);
+        })
+        .map_err(|e| ProtocolError::internal("Error try clone stream"))?;
+    reader_stream
+        .set_read_timeout(Some(Duration::from_millis(100)))
+        .map_err(|e| ProtocolError::internal("Error set read timeout"))?;
 
     let mut reader = BufReader::new(reader_stream);
 
@@ -190,17 +204,20 @@ pub fn handle_connection(
             }
         }
     }
-
-    let usr_name = username.lock().unwrap().clone();
-    let command_quit = Command {
-        command_type: CommandType::Quit,
-        parameters: vec![],
-        username: usr_name,
-    };
-    let _ = server_box_tx.send(command_quit);
+    if !quit.load(Ordering::SeqCst) {
+        let usr_name = username.lock().unwrap().clone();
+        let command_quit = Command {
+            command_type: CommandType::Quit,
+            parameters: vec![],
+            username: usr_name,
+        };
+        let _ = server_box_tx.send(command_quit);
+    }
 
     println!("Client disconnected");
-    stream.shutdown(Shutdown::Both)?;
+    stream.shutdown(Shutdown::Both).map_err(|e| {
+        ProtocolError::internal("Error durung stream.shutdown")
+    })?;
 
     Ok(())
 }

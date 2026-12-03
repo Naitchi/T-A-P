@@ -7,34 +7,25 @@ use crate::game::struct_world_data::WorldData;
 #[derive(Debug)]
 pub struct FightPrivate {
     id: Uuid,
-    room: String, // room dans laquel se passe le fight
+    room: String,
+    room_id: Uuid,
     turn_nb: u32,
     turn_order: Vec<String>,
     player_turn: usize,
     status: Status,
-    red: Vec<String>, // player team
+    red: Vec<String>,
     blue: Vec<String>,
     ready: Vec<String>,
     log: Vec<ServerEvent>,
     effects: Vec<FightEffect>,
 }
 
-/*
-    Commandes dans world_data_cmd/cmd_attack.rs :
-     - ATTACK <pnj>          : commence un combat, ou attaque pendant son tour
-     - ATTACK JOIN <joueur>  : rejoint le combat d'un joueur (avant qu'il commence)
-     - ATTACK READY / UNREADY
-     - ATTACK FLEE           : fuir, une chance sur deux pendant son tour
-     - STATUS                : dans cmd_status.rs
-    TODO si 50% des joueurs sont pret -> timer -> changement du status ? (je sais pas trop si c'est chiant a faire mais pour moi il faut des threads et tout)
-    TODO un event pour prevenir les autres joueurs du combat (le serveur ne repond qu'a celui qui envoie la commande)
-*/
-
 impl FightPrivate {
-    pub fn new_fight(room: String) -> FightPrivate {
+    pub fn new_fight(room: String, room_id: Uuid) -> FightPrivate {
         FightPrivate {
             id: Uuid::new_v4(),
             room,
+            room_id,
             turn_nb: 1,
             status: Status::WAITING4START,
             red: Vec::new(),
@@ -47,14 +38,17 @@ impl FightPrivate {
         }
     }
 
+    pub fn is_alive(&self, name: &String) -> bool {
+        self.turn_order.contains(name)
+    }
+
     pub fn effects(&self) -> &Vec<FightEffect> {
         &self.effects
     }
 
     pub fn set_effect(&mut self, effect: FightEffect) {
-        self.effects.retain(|current| {
-            current.target != effect.target || current.name != effect.name
-        });
+        self.effects
+            .retain(|current| current.target != effect.target || current.name != effect.name);
         self.effects.push(effect);
     }
 
@@ -87,8 +81,12 @@ impl FightPrivate {
         self.room.clone()
     }
 
-    pub fn id(&self) -> String {
-        self.id.to_string()
+    pub fn room_id(&self) -> Uuid {
+        self.room_id.clone()
+    }
+
+    pub fn id(&self) -> Uuid {
+        self.id
     }
 
     pub fn status(&self) -> &Status {
@@ -115,15 +113,9 @@ impl FightPrivate {
         self.red.iter().chain(self.blue.iter()).cloned().collect()
     }
 
-    pub fn add_in_team(
-        &mut self,
-        player_name: &String,
-        team: Team,
-    ) -> Result<(), ProtocolError> {
+    pub fn add_in_team(&mut self, player_name: &String, team: Team) -> Result<(), ProtocolError> {
         println!("{:#?}", self);
-        if self.team_of(player_name).is_none()
-            && self.status == Status::WAITING4START
-        {
+        if self.team_of(player_name).is_none() && self.status == Status::WAITING4START {
             match team {
                 Team::Red => self.red.push(player_name.clone()),
                 Team::Blue => self.blue.push(player_name.clone()),
@@ -146,8 +138,7 @@ impl FightPrivate {
     // Les pnj sont ranges par id dans WorldData::pnj_state, les joueurs dans players_state.
     // Aurait plus sa place dans World data aussi.
     pub fn is_a_npc(name: &String, world: &WorldData) -> bool {
-        Uuid::parse_str(name)
-            .is_ok_and(|npc_id| world.pnj_state.contains_key(&npc_id))
+        Uuid::parse_str(name).is_ok_and(|npc_id| world.pnj_state.contains_key(&npc_id))
     }
 
     pub fn is_ready(&self, name: &String) -> bool {
@@ -183,16 +174,11 @@ impl FightPrivate {
             let is_player = world.players_state.contains_key(name);
             fighters.push((name.clone(), speed, is_player));
         }
-        fighters.sort_by_key(|(_, speed, is_player)| {
-            (std::cmp::Reverse(*speed), !*is_player)
-        });
+        fighters.sort_by_key(|(_, speed, is_player)| (std::cmp::Reverse(*speed), !*is_player));
         Ok(fighters.into_iter().map(|(name, _, _)| name).collect())
     }
 
-    pub fn start(
-        &mut self,
-        turn_order: Vec<String>,
-    ) -> Result<(), ProtocolError> {
+    pub fn start(&mut self, turn_order: Vec<String>) -> Result<(), ProtocolError> {
         if self.status == Status::WAITING4START {
             self.status = Status::RUNNING;
             self.turn_order = turn_order;
@@ -220,13 +206,15 @@ impl FightPrivate {
             .is_some_and(|name| Self::is_a_npc(name, world))
     }
 
-    // TODO Fonction qui choisi la cible des pnj, a voir si on veut autrement (le plus faible, au hasard...)
     pub fn first_opponent_of(&self, name: &String) -> Option<String> {
         let opponents = match self.team_of(name)? {
             Team::Red => &self.blue,
             Team::Blue => &self.red,
         };
-        opponents.first().cloned()
+        self.turn_order
+            .iter()
+            .find(|fighter| opponents.contains(fighter))
+            .cloned()
     }
 
     pub fn set_next_player_turn(&mut self) {
@@ -244,10 +232,7 @@ impl FightPrivate {
                 && self.turn_order.len() - 1 == self.player_turn
             {
                 self.set_next_player_turn();
-            } else if self
-                .turn_order
-                .iter()
-                .position(|name| name == player_name)
+            } else if self.turn_order.iter().position(|name| name == player_name)
                 < Some(self.player_turn)
             {
                 self.player_turn -= 1;

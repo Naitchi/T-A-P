@@ -1,4 +1,4 @@
-use shared::tiles_enum::Tile;
+use shared::tiles_enum::Tile::{self, HalfWall};
 
 pub fn fill_walls(map_walls: &Vec<String>) -> Vec<Vec<Vec<Tile>>> {
     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
@@ -42,7 +42,18 @@ pub fn fill_walls(map_walls: &Vec<String>) -> Vec<Vec<Vec<Tile>>> {
 pub fn str_to_tile(index: &str) -> Tile {
     // usefull for the passage from seed to map. convert a str to its corresponding enum
     match index {
+        "WU" => Tile::WallUp,
+        "WB" => Tile::WallSub,
+        "WE" => Tile::WallEnd,
+        "WC" => Tile::WallClose,
+        "PI" => Tile::Pillar,
+        "FPI" => Tile::FlipPillar,
+        "WD" => Tile::WallDiag,
+        "SWC" => Tile::SouthWallClose,
+        "ASW" => Tile::AngleSouthWall,
+        "FAW" => Tile::FlipAngleWall,
         "DW" => Tile::DoubleWall,
+        "HW" => Tile::HalfWall,
         "W" => Tile::WWall1,
         "W2" => Tile::WWall2,
         "N1" => Tile::NWall1,
@@ -77,6 +88,12 @@ pub fn str_to_tile(index: &str) -> Tile {
         "Pot" => Tile::Pot,
         "K1" => Tile::Key1,
         "K2" => Tile::Key2,
+        "TR" => Tile::Trone,
+        "CU" => Tile::CarpetUp,
+        "CD" => Tile::CarpetDown,
+        "RC" => Tile::RedCarpet,
+        "JN" => Tile::JailN,
+        "JE" => Tile::JailE,
         _ => Tile::Empty,
     }
 }
@@ -104,6 +121,8 @@ pub fn is_blocking(tile: &Tile) -> bool {
     // tells if the given tile is blocking or not
     match tile {
         Tile::WWall1
+        | Tile::WallUp
+        | Tile::WallSub
         | Tile::WWall2
         | Tile::NWall1
         | Tile::NWall2
@@ -114,6 +133,8 @@ pub fn is_blocking(tile: &Tile) -> bool {
         | Tile::EWall2
         | Tile::S5
         | Tile::S4
+        | Tile::JailN
+        | Tile::JailE
         | Tile::DoubleWall => true,
 
         Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,

@@ -5,6 +5,7 @@ use crate::actions::item_label;
 use crate::input::move_cursor;
 use client::net::send_command_to_serv;
 use crossterm::event::KeyCode;
+use shared::entity_state::EntityState;
 use shared::protocol::ItemTypeView;
 use shared::struct_fight::{Fight, Status, Team};
 
@@ -69,7 +70,7 @@ impl App {
                     .filter_map(|item| match &item.item_type {
                         ItemTypeView::Consumable(_)
                         | ItemTypeView::Equipement(_) => {
-                            Some(SelectOption::new(&item_label(item), &item.id))
+                            Some(SelectOption::new(&item_label(item), String::from(item.id).as_str()))
                         }
                         _ => None,
                     })
@@ -221,7 +222,8 @@ impl App {
     fn is_equipement(&self, item_id: &str) -> bool {
         self.data.inventory.as_ref().is_some_and(|inventory| {
             inventory.items.iter().any(|item| {
-                item.id == item_id
+                let to_compare = String::from(item.id.clone());
+                to_compare == item_id.to_string()
                     && matches!(item.item_type, ItemTypeView::Equipement(_))
             })
         })
@@ -263,8 +265,22 @@ impl App {
             Team::Blue => fight.blue.get(option).cloned(),
             Team::Red => fight.red.get(option).cloned(),
         } {
-            self.fight_use_action(fight_action.clone(), target.id);
+            let target_key = self.fighter_key(&target);
+            self.fight_use_action(fight_action.clone(), target_key);
             self.go_to_step(Step::WaitTurn);
+        }
+    }
+
+    fn fighter_key(&self, entity: &EntityState) -> String {
+        let is_npc = self
+            .data
+            .room
+            .as_ref()
+            .is_some_and(|room| room.npcs.iter().any(|npc| npc.id == entity.id));
+        if is_npc {
+            entity.id.to_string()
+        } else {
+            entity.name.clone()
         }
     }
 
@@ -303,7 +319,7 @@ impl App {
             FightAction::Attack(attack) => {
                 format!("ATTACK TARGET {} {}", target, attack)
             }
-            FightAction::Item(item_id) => format!("USE {} {}", item_id, target),
+            FightAction::Item(item_id) => self.use_command(&item_id, &target),
         };
         match send_command_to_serv(&mut self.connection.writer, &command) {
             Ok(_) => return,
