@@ -1,7 +1,9 @@
 use crate::game::{struct_world_data::WorldData, trait_view::View};
 use crate::game::struct_location::Location;
 use shared::entity_state::EntityState;
-use shared::protocol::{ProtocolError, Room, ServerEvent, UpdateInventory};
+use shared::protocol::{
+    PlayerRespawn, ProtocolError, Room, ServerEvent, UpdateInventory,
+};
 use uuid::Uuid;
 use std::collections::HashMap;
 
@@ -88,5 +90,62 @@ impl WorldData {
                 Some((String::from(state.id.clone()), definition.description.clone()))
             })
             .collect()
+    }
+
+    pub fn room_update_of(&self, room_id: &Uuid) -> Option<ServerEvent> {
+        self.update_room(room_id).ok()
+    }
+
+    pub fn respawn_player(
+        &mut self,
+        name: &str,
+    ) -> Result<Vec<ServerEvent>, ProtocolError> {
+        let mut events = Vec::new();
+        let spawn = self
+            .world_config
+            .world
+            .locations
+            .get("start")
+            .ok_or(ProtocolError::internal("Err no start location"))?;
+        let spawn_id = spawn.id;
+        let spawn_name = spawn.name.clone();
+        self.respawn_dead_npcs(&spawn_id);
+        let player = self.get_entity_mut(name)?;
+        let old_room_id = player.get_location_id();
+        player.respawn(&spawn_name, &spawn_id)?;
+        let hp = *player.get_hp()?;
+        events.push(ServerEvent::Respawn(PlayerRespawn {
+            player_name: name.to_string(),
+            room: spawn_name,
+            hp,
+        }));
+        if old_room_id != spawn_id {
+            if let Ok(event) = self.update_room(&old_room_id) {
+                events.push(event);
+            }
+        }
+        if let Ok(event) = self.update_room(&spawn_id) {
+            events.push(event);
+        }
+        Ok(events)
+    }
+
+    pub fn respawn_dead_npcs(&mut self, room_id: &Uuid) {
+        if !self.get_players_in(room_id).is_empty() {
+            return;
+        }
+        let Some(location) = self.locations_state.get_mut(room_id) else {
+            return;
+        };
+        let room_name = location.name.clone();
+        let dead_npcs_id = location.dead_npcs_id.clone();
+        location.dead_npcs_id.clear();
+        for npc_id in dead_npcs_id {
+            if let Some(npc) = self.pnj_state.get_mut(&npc_id) {
+                npc.restore_hp();
+                npc.set_location(&room_name, room_id);
+                location.npcs_id.push(npc_id);
+            }
+        }
     }
 }

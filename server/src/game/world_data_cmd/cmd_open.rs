@@ -1,20 +1,16 @@
 use super::super::struct_world_data::WorldData;
-use crate::{
-    protocol::struct_commands::Command,
-    utils::utiles_assets::activate_tile,
-};
+use crate::game::struct_location::Location;
+use crate::{protocol::struct_commands::Command, utils::utiles_assets::activate_tile};
 use shared::{
     protocol::{CommandValue, ProtocolError, ServerEvent},
     tiles_enum::Tile,
 };
-use crate::game::struct_location::Location;
 
 impl WorldData {
     pub fn cmd_open(
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        println!("{:#?}", command);
         if command.parameters.len() != 2 {
             return Err(ProtocolError::InvalidArguments);
         }
@@ -30,8 +26,7 @@ impl WorldData {
             let player = self.get_entity_mut(&command.username.clone())?;
             player.get_location_id()
         };
-        let location: &mut Location = self
-            .get_mut_location(&location_id)?;
+        let location: &mut Location = self.get_mut_location(&location_id)?;
         let mut new_cell = vec![];
         if location.map.len() <= 0 || location.map.len() <= line {
             return Err(ProtocolError::InvalidArguments);

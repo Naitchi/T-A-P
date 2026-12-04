@@ -92,10 +92,7 @@ impl FightLog {
     pub fn to_message(&self) -> String {
         match &self.action {
             FightLogAction::Hit { target, damage } => {
-                format!(
-                    "{} hits {} for {} damage.",
-                    self.actor, target, damage
-                )
+                format!("{} hits {} for {} damage.", self.actor, target, damage)
             }
             FightLogAction::Effect {
                 target,
@@ -118,16 +115,10 @@ impl FightLog {
                 self.actor, effect, target, stat, amount, turns
             ),
             FightLogAction::EffectTick { effect, amount } if *amount < 0 => {
-                format!(
-                    "{} takes {} damage from {}.",
-                    self.actor, -amount, effect
-                )
+                format!("{} takes {} damage from {}.", self.actor, -amount, effect)
             }
             FightLogAction::EffectTick { effect, amount } => {
-                format!(
-                    "{} recovers {} HP from {}.",
-                    self.actor, amount, effect
-                )
+                format!("{} recovers {} HP from {}.", self.actor, amount, effect)
             }
             FightLogAction::EffectEnded { effect } => {
                 format!("{} is no longer affected by {}.", self.actor, effect)
@@ -137,12 +128,7 @@ impl FightLog {
                 target,
                 changes,
             } if *target == self.actor => {
-                format!(
-                    "{} uses {}{}.",
-                    self.actor,
-                    item,
-                    changes_text(changes)
-                )
+                format!("{} uses {}{}.", self.actor, item, changes_text(changes))
             }
             FightLogAction::UseItem {
                 item,
@@ -156,19 +142,11 @@ impl FightLog {
                 changes_text(changes)
             ),
             FightLogAction::Equip { item, changes } => {
-                format!(
-                    "{} equips {}{}.",
-                    self.actor,
-                    item,
-                    changes_text(changes)
-                )
+                format!("{} equips {}{}.", self.actor, item, changes_text(changes))
             }
-            FightLogAction::Unequip { item, changes } => format!(
-                "{} unequips {}{}.",
-                self.actor,
-                item,
-                changes_text(changes)
-            ),
+            FightLogAction::Unequip { item, changes } => {
+                format!("{} unequips {}{}.", self.actor, item, changes_text(changes))
+            }
             FightLogAction::Death => format!("{} died.", self.actor),
             FightLogAction::Fled => format!("{} fled the fight.", self.actor),
             FightLogAction::FleeFailed => {
@@ -240,11 +218,12 @@ pub struct UpdateInventory {
     pub inventory_view: InventoryView,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct UpdateMovement {
     pub player_name: String,
     pub player_coord: (f32, f32),
     pub players_in_room: Vec<String>,
+    pub player_flip: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -268,7 +247,7 @@ pub enum ServerEvent {
     Respawn(PlayerRespawn),
     UpdateQuests(QuestsView),
     UpdatePlayerState(EntityState),
-    UpdatePlayerMovement(UpdateMovement)
+    UpdatePlayerMovement(UpdateMovement),
 }
 
 impl ServerEvent {
@@ -277,17 +256,14 @@ impl ServerEvent {
             ServerEvent::RoomEnter(event) => {
                 Some(format!("{} entered the room.", event.player_name))
             }
-            ServerEvent::RoomLeave(event) => {
-                Some(format!("{} left the room.", event.player_name))
-            }
+            ServerEvent::RoomLeave(event) => Some(format!("{} left the room.", event.player_name)),
             ServerEvent::Chat(event) => Some(format!(
                 "[{}] {}: {}",
                 event.scope, event.from, event.message
             )),
-            ServerEvent::GroupInvite(event) => Some(format!(
-                "{} invited you to their group.",
-                event.group_name
-            )),
+            ServerEvent::GroupInvite(event) => {
+                Some(format!("{} invited you to their group.", event.group_name))
+            }
             ServerEvent::GroupJoin(event) => {
                 Some(format!("{} joined the group.", event.player_name))
             }
@@ -304,18 +280,13 @@ impl ServerEvent {
                 Some(format!("{} joined the fight.", event.player_name))
             }
             ServerEvent::PlayerReward(event) => Some(match event.result {
-                FightResultEnum::Win if event.reward.is_empty() => {
-                    "You won the fight.".to_string()
+                FightResultEnum::Win if event.reward.is_empty() => "You won the fight.".to_string(),
+                FightResultEnum::Win => {
+                    format!("You won the fight and got: {}.", event.reward.join(", "))
                 }
-                FightResultEnum::Win => format!(
-                    "You won the fight and got: {}.",
-                    event.reward.join(", ")
-                ),
                 FightResultEnum::Lose => "You lost the fight.".to_string(),
             }),
-            ServerEvent::FightLog(event) | ServerEvent::ItemUsed(event) => {
-                Some(event.to_message())
-            }
+            ServerEvent::FightLog(event) | ServerEvent::ItemUsed(event) => Some(event.to_message()),
             ServerEvent::Respawn(event) => Some(format!(
                 "You respawned in {} with {} HP.",
                 event.room, event.hp
@@ -330,41 +301,32 @@ impl ServerEvent {
                 ("state", json) => Some(ServerEvent::UpdatePlayerState(
                     serde_json::from_str(json).ok()?,
                 )),
-                ("room", json) => Some(ServerEvent::UpdateRoom(
-                    serde_json::from_str(json).ok()?,
-                )),
-                ("fight", json) => Some(ServerEvent::UpdateFight(
-                    serde_json::from_str(json).ok()?,
-                )),
-                ("quests", json) => Some(ServerEvent::UpdateQuests(
-                    serde_json::from_str(json).ok()?,
-                )),
-                ("inventory", json) => {
-                    Some(ServerEvent::UpdateInventory(UpdateInventory {
-                        player_name: String::new(),
-                        inventory_view: serde_json::from_str(json).ok()?,
-                    }))
+                ("room", json) => Some(ServerEvent::UpdateRoom(serde_json::from_str(json).ok()?)),
+                ("fight", json) => Some(ServerEvent::UpdateFight(serde_json::from_str(json).ok()?)),
+                ("quests", json) => {
+                    Some(ServerEvent::UpdateQuests(serde_json::from_str(json).ok()?))
                 }
+                ("inventory", json) => Some(ServerEvent::UpdateInventory(UpdateInventory {
+                    player_name: String::new(),
+                    inventory_view: serde_json::from_str(json).ok()?,
+                })),
                 _ => None,
             };
         }
         if let Some(rest) = line.strip_prefix("EVT FIGHT REWARD ") {
-            return Some(ServerEvent::PlayerReward(
-                serde_json::from_str(rest).ok()?,
-            ));
+            return Some(ServerEvent::PlayerReward(serde_json::from_str(rest).ok()?));
         }
         if let Some(rest) = line.strip_prefix("EVT PLAYER RESPAWN ") {
-            return Some(ServerEvent::Respawn(
-                serde_json::from_str(rest).ok()?,
-            ));
+            return Some(ServerEvent::Respawn(serde_json::from_str(rest).ok()?));
         }
         if let Some(rest) = line.strip_prefix("EVT ITEM USED ") {
-            return Some(ServerEvent::ItemUsed(
-                serde_json::from_str(rest).ok()?,
-            ));
+            return Some(ServerEvent::ItemUsed(serde_json::from_str(rest).ok()?));
         }
         if let Some(rest) = line.strip_prefix("EVT FIGHT LOG ") {
-            return Some(ServerEvent::FightLog(
+            return Some(ServerEvent::FightLog(serde_json::from_str(rest).ok()?));
+        }
+        if let Some(rest) = line.strip_prefix("EVT UPDATE_MOVEMENT ") {
+            return Some(ServerEvent::UpdatePlayerMovement(
                 serde_json::from_str(rest).ok()?,
             ));
         }
@@ -384,50 +346,38 @@ impl ServerEvent {
                     to_room: Some(Uuid::nil()),
                 }))
             }
-            ["EVT", scope, "CHAT", from, message] => {
-                Some(ServerEvent::Chat(ChatMessage {
-                    from: from.to_string(),
-                    to: String::new(),
-                    scope: scope.to_string(),
-                    message: message.to_string(),
-                }))
-            }
-            ["EVT", "GROUP", "INVITE", name] => {
-                Some(ServerEvent::GroupInvite(GroupInvite {
-                    group_name: name.to_string(),
-                    from_name: String::new(),
-                    to_name: String::new(),
-                }))
-            }
-            ["EVT", "GROUP", "JOIN", name] => {
-                Some(ServerEvent::GroupJoin(GroupJoin {
-                    group_name: String::new(),
-                    player_name: name.to_string(),
-                }))
-            }
-            ["EVT", "GROUP", "LEAVE", name] => {
-                Some(ServerEvent::GroupLeave(GroupLeave {
-                    group_name: String::new(),
-                    player_name: name.to_string(),
-                }))
-            }
+            ["EVT", scope, "CHAT", from, message] => Some(ServerEvent::Chat(ChatMessage {
+                from: from.to_string(),
+                to: String::new(),
+                scope: scope.to_string(),
+                message: message.to_string(),
+            })),
+            ["EVT", "GROUP", "INVITE", name] => Some(ServerEvent::GroupInvite(GroupInvite {
+                group_name: name.to_string(),
+                from_name: String::new(),
+                to_name: String::new(),
+            })),
+            ["EVT", "GROUP", "JOIN", name] => Some(ServerEvent::GroupJoin(GroupJoin {
+                group_name: String::new(),
+                player_name: name.to_string(),
+            })),
+            ["EVT", "GROUP", "LEAVE", name] => Some(ServerEvent::GroupLeave(GroupLeave {
+                group_name: String::new(),
+                player_name: name.to_string(),
+            })),
             ["EVT", "GROUP", "LEADER", name] => {
                 Some(ServerEvent::GroupNewLeader(GroupUpdateLeader {
                     group_name: name.to_string(),
                 }))
             }
-            ["EVT", "FIGHT", "INIT", name] => {
-                Some(ServerEvent::InitFight(PlayerInitFight {
-                    player_name: name.to_string(),
-                    players_in_room: vec![],
-                }))
-            }
-            ["EVT", "FIGHT", "JOIN", name] => {
-                Some(ServerEvent::JoinFight(PlayerJoinFight {
-                    player_name: name.to_string(),
-                    players: vec![],
-                }))
-            }
+            ["EVT", "FIGHT", "INIT", name] => Some(ServerEvent::InitFight(PlayerInitFight {
+                player_name: name.to_string(),
+                players_in_room: vec![],
+            })),
+            ["EVT", "FIGHT", "JOIN", name] => Some(ServerEvent::JoinFight(PlayerJoinFight {
+                player_name: name.to_string(),
+                players: vec![],
+            })),
             _ => None,
         }
     }
@@ -444,31 +394,18 @@ impl ServerEvent {
                 "EVT {} CHAT {} {}",
                 event.scope, event.from, event.message
             )),
-            ServerEvent::GroupInvite(event) => {
-                Ok(format!("EVT GROUP INVITE {}", event.group_name))
-            }
-            ServerEvent::GroupInvited(event) => {
-                Ok(format!("EVT GROUP INVITED {}", event.to_name))
-            }
-            ServerEvent::GroupJoin(event) => {
-                Ok(format!("EVT GROUP JOIN {}", event.player_name))
-            }
-            ServerEvent::GroupLeave(event) => {
-                Ok(format!("EVT GROUP LEAVE {}", event.player_name))
-            }
+            ServerEvent::GroupInvite(event) => Ok(format!("EVT GROUP INVITE {}", event.group_name)),
+            ServerEvent::GroupInvited(event) => Ok(format!("EVT GROUP INVITED {}", event.to_name)),
+            ServerEvent::GroupJoin(event) => Ok(format!("EVT GROUP JOIN {}", event.player_name)),
+            ServerEvent::GroupLeave(event) => Ok(format!("EVT GROUP LEAVE {}", event.player_name)),
             ServerEvent::GroupNewLeader(event) => {
                 Ok(format!("EVT GROUP LEADER {}", event.group_name))
             }
-            ServerEvent::InitFight(event) => {
-                Ok(format!("EVT FIGHT INIT {}", event.player_name))
+            ServerEvent::InitFight(event) => Ok(format!("EVT FIGHT INIT {}", event.player_name)),
+            ServerEvent::JoinFight(event) => Ok(format!("EVT FIGHT JOIN {}", event.player_name)),
+            ServerEvent::UpdateRoom(event) => {
+                Ok(format!("EVT UPDATE room={}", serde_json::to_string(event)?))
             }
-            ServerEvent::JoinFight(event) => {
-                Ok(format!("EVT FIGHT JOIN {}", event.player_name))
-            }
-            ServerEvent::UpdateRoom(event) => Ok(format!(
-                "EVT UPDATE room={}",
-                serde_json::to_string(event)?
-            )),
             ServerEvent::UpdateInventory(event) => Ok(format!(
                 "EVT UPDATE inventory={}",
                 serde_json::to_string(&event.inventory_view)?
@@ -498,12 +435,11 @@ impl ServerEvent {
             ServerEvent::Respawn(event) => Ok(format!(
                 "EVT PLAYER RESPAWN {}",
                 serde_json::to_string(event)?
-            )), 
+            )),
             ServerEvent::UpdatePlayerMovement(event) => Ok(format!(
                 "EVT UPDATE_MOVEMENT {}",
                 serde_json::to_string(event)?
-            ))
-            // ServerEvent::Disconnected(event) => {
+            )), // ServerEvent::Disconnected(event) => {
                 //     let players_name = self.
                 // }
         }

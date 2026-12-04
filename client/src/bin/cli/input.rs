@@ -76,8 +76,12 @@ impl App {
         if let Some(callback) = self.select.callback {
             let choice =
                 self.select.options[self.select.selected].value.clone();
+            let title = self.select.title.clone();
             callback(self, vec![choice]);
-            if !self.input.show && self.popup.options.is_empty() {
+            // le callback a pu ouvrir un nouveau select (menu a deux niveaux)
+            let reopened = self.select.show && self.select.title != title;
+            if !reopened && !self.input.show && self.popup.options.is_empty()
+            {
                 self.reset_select_options();
             }
         }

@@ -78,7 +78,7 @@ impl InventoryGUI {
             BUTTON_COLOR,
             TEXT_COLOR,
         ) {
-            commands.push(format!("USE {} {}", item.id, player.id));
+            commands.push(format!("USE CONSUM {} {}", item.id, player.name));
         }
         if draw_button(
             buttons_x + button_width + button_spacing,
@@ -232,7 +232,7 @@ impl InventoryGUI {
             BUTTON_COLOR,
             TEXT_COLOR,
         ) {
-            commands.push(format!("USE {} {}", item.id, player.id));
+            commands.push(format!("USE EQUIP {} {}", item.id, player.name));
         }
 
         draw_text_fit(

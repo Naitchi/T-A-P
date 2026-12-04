@@ -2,10 +2,7 @@ use super::super::struct_world_data::WorldData;
 use crate::game::struct_item::Item;
 use crate::game::struct_location::Location;
 use crate::game::struct_player::Entity;
-use crate::{
-    game::{struct_item::ItemType},
-    protocol::struct_commands::Command,
-};
+use crate::{game::struct_item::ItemType, protocol::struct_commands::Command};
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use uuid::Uuid;
 
@@ -14,15 +11,16 @@ impl WorldData {
     pub fn get_mut_cmd_drop(
         &mut self,
         player_name: &str,
-        item_id: Uuid
-    ) -> Result<(&mut Entity,&mut Location, &mut Item), ProtocolError> {
+        item_id: Uuid,
+    ) -> Result<(&mut Entity, &mut Location, &mut Item), ProtocolError> {
         let WorldData {
             players_state,
             locations_state,
             items_state,
             ..
         } = self;
-        let item_mut = items_state.get_mut(&item_id)
+        let item_mut = items_state
+            .get_mut(&item_id)
             .ok_or(ProtocolError::ItemNotFound)?;
         let player = players_state
             .get_mut(player_name)

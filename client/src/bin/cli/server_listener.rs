@@ -12,6 +12,9 @@ impl ServerListener for App {
     }
 
     fn handle_server_line(&mut self, line: String) {
+        if line.starts_with("EVT UPDATE_MOVEMENT ") {
+            return;
+        }
         match ServerMessage::from_response(&line) {
             Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
                 self.data.room = Some(room)

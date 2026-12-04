@@ -1,4 +1,4 @@
-use shared::tiles_enum::Tile::{self};
+use shared::tiles_enum::Tile;
 
 pub fn fill_walls(map_walls: &Vec<String>) -> Vec<Vec<Vec<Tile>>> {
     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
@@ -120,9 +120,18 @@ pub fn activate_tile(tile: &Tile) -> Tile {
 pub fn is_blocking(tile: &Tile) -> bool {
     // tells if the given tile is blocking or not
     match tile {
-        Tile::WWall1
-        | Tile::WallUp
+        Tile::WallUp
         | Tile::WallSub
+        | Tile::WallEnd
+        | Tile::WallClose
+        | Tile::Pillar
+        | Tile::FlipPillar
+        | Tile::WallDiag
+        | Tile::AngleSouthWall
+        | Tile::FlipAngleWall
+        | Tile::SouthWallClose
+        | Tile::HalfWall
+        | Tile::WWall1
         | Tile::WWall2
         | Tile::NWall1
         | Tile::NWall2
@@ -133,9 +142,7 @@ pub fn is_blocking(tile: &Tile) -> bool {
         | Tile::EWall2
         | Tile::S5
         | Tile::S4
-        | Tile::JailN
-        | Tile::JailE
-        | Tile::DoubleWall => true,
+        | Tile::Void => true,
 
         Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,
         _ => false,

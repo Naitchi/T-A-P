@@ -72,12 +72,10 @@ pub fn handle_connection(
     let (tx, rx) = mpsc::channel::<String>();
     let mut tmp_id = Uuid::new_v4().to_string();
 
-    println!("Debug server response");
     let mut conn = client_connections
         .lock()
         .map_err(|e| ProtocolError::internal(&e.to_string()))
         .unwrap();
-    println!("Debug server response");
 
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);

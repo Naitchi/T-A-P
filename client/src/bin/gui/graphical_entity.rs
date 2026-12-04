@@ -78,6 +78,10 @@ impl GraphicEntity {
         self.print_inventory = !self.print_inventory
     }
 
+    pub fn update_pos(&mut self, new_pos: (f32, f32)) {
+        self.pos = new_pos
+    }
+
     pub fn update_from_server(&mut self, entity: &EntityState) {
         // takes an entityState from server and update the garphical visu
         self.name = entity.name.clone();
@@ -86,6 +90,7 @@ impl GraphicEntity {
         self.location = entity.location.clone();
         self.inventory = entity.inventory.clone();
         self.is_fighting = entity.is_fighting;
+        self.flip = entity.flip;
     }
 
     fn add_stuff(&mut self, new_stuff: (Texture2D, (f32, f32)), item_name: String) {

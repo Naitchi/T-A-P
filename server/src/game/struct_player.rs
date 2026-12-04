@@ -1,6 +1,6 @@
 use crate::game::struct_item::{BodyPart, EquipementItem, Item, ItemType};
-use crate::game::struct_world_config::Quest;
 use crate::game::struct_world_config::{generate_uuid, Npc, SpawnConfig};
+use crate::game::struct_world_config::{Quest, QuestType};
 use shared::characters_enum::Characters;
 use std::collections::HashMap;
 
@@ -16,6 +16,10 @@ pub enum Direction {
     Down,
     Left,
     Right,
+    UpRight,
+    UpLeft,
+    DownRight,
+    DownLeft,
 }
 
 #[derive(Debug, Clone)]
@@ -46,6 +50,7 @@ pub struct Entity {
     equipement: HashMap<String, Option<Uuid>>, // k: bodypart v: item_id
     movement: Option<EntityMovement>,
     kills: Vec<String>,
+    flip: bool,
 }
 
 impl Entity {
@@ -57,7 +62,7 @@ impl Entity {
         spawn_id: Uuid,
         is_npc: bool,
         hp: i32,
-        character: Characters
+        character: Characters,
     ) -> Entity {
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), hp);
@@ -98,7 +103,8 @@ impl Entity {
             character: character,
             equipement: equipement,
             movement: Some(movement),
-            kills: vec![]
+            kills: vec![],
+            flip: false,
         }
     }
 
@@ -111,6 +117,7 @@ impl Entity {
         items_conf: &HashMap<String, Item>,
         items_data: &mut HashMap<Uuid, Item>,
         npc_type: String,
+        flip: bool,
     ) -> Result<Entity, ProtocolError> {
         let asset = match npc_type.as_str() {
             "old_man" => Characters::PnjOldMan,
@@ -126,6 +133,8 @@ impl Entity {
             "rock" => Characters::PnjRockHitter,
             "vampire" => Characters::PnjVampire,
             "nacked_man" => Characters::PnjNackedGuy,
+            "soldier1" => Characters::PnjKnightStick,
+            "soldier2" => Characters::PnjKnightStick,
             _ => Characters::PnjHoodCharacter,
         };
         let mut inventory = Inventory::new(10);
@@ -156,7 +165,11 @@ impl Entity {
             items_data.insert(i.id.clone(), i);
         }
         let mut stats = HashMap::new();
-        stats.insert("hp".to_string(), npc.stats.hp.clone());
+        stats.insert("hp".to_string(), npc.stats.hp);
+        stats.insert("hp_max".to_string(), npc.stats.hp);
+        stats.insert("speed".to_string(), npc.stats.speed.unwrap_or(10));
+        stats.insert("attack".to_string(), 10);
+        stats.insert("defense".to_string(), 10);
         let result = Entity {
             id: generate_uuid(),
             name: npc.name.clone(),
@@ -167,7 +180,7 @@ impl Entity {
             location_id: spawn_id,
             coord: coord,
             in_fight: false,
-            dialogues: vec![],
+            dialogues: npc.dialogue.clone(),
             stats: stats,
             dialogue_following: HashMap::new(),
             active_quests: HashMap::new(),
@@ -177,6 +190,7 @@ impl Entity {
             equipement: HashMap::new(),
             kills: vec![],
             movement: None,
+            flip: flip,
         };
         Ok(result)
     }
@@ -201,6 +215,10 @@ impl Entity {
 
     pub fn get_npc_type(&self) -> String {
         self.npc_type.clone()
+    }
+
+    pub fn get_flip(&self) -> bool {
+        self.flip.clone()
     }
 
     pub fn get_character(&self) -> Characters {
@@ -293,7 +311,10 @@ impl Entity {
 
         self.active_quests.insert(quest.id.clone(), quest.clone());
         // TODO au lieu de renvoye ca (un string qui va jamais etre lu ici) renvoye juste Ok() ?
-        Ok(format!("Quest {} is added to your quest journal", quest.id))
+        Ok(format!(
+            "Quest {} is added to your quest journal",
+            quest.name
+        ))
     }
 
     pub fn finish_quest(&mut self, quest: &Quest) {
@@ -306,6 +327,15 @@ impl Entity {
         self.active_quests.clone()
     }
 
+    pub fn have_this_quest(&self, quest: &Quest) -> bool {
+        for (_, v) in self.active_quests.iter() {
+            if v.name == quest.name {
+                return true;
+            }
+        }
+        false
+    }
+
     pub fn rev_combat(&mut self) {
         self.in_fight = !self.in_fight
     }
@@ -316,6 +346,10 @@ impl Entity {
 
     pub fn set_fighting(&mut self, in_fight: bool) {
         self.in_fight = in_fight
+    }
+
+    pub fn set_flip(&mut self, flip: bool) {
+        self.flip = flip
     }
 
     pub fn respawn(
@@ -361,6 +395,16 @@ impl Entity {
 
     pub fn set_coord(&mut self, coord: (f32, f32)) {
         self.coord = coord;
+    }
+
+    pub fn set_coord_x(&mut self, new_x: f32) {
+        let (_, y) = self.coord;
+        self.coord = (new_x, y)
+    }
+
+    pub fn set_coord_y(&mut self, new_y: f32) {
+        let (x, _) = self.coord;
+        self.coord = (x, new_y)
     }
 
     pub fn get_coord(&self) -> (f32, f32) {
@@ -429,18 +473,6 @@ impl Entity {
         output
     }
 
-    pub fn moove(&mut self, movement: &str) {
-        let (x2, y2) = match movement {
-            "N" => (0.0, -0.1),
-            "S" => (0.0, 0.1),
-            "E" => (0.1, 0.0),
-            "W" => (-0.1, 0.0),
-            _ => (0.0, 0.0),
-        };
-        self.coord.0 += x2;
-        self.coord.1 += y2;
-    }
-
     pub fn get_group(&self) -> Option<String> {
         self.group.clone()
     }
@@ -450,6 +482,12 @@ impl Entity {
             self.group = None
         } else {
             self.group = Some(group_name.to_string())
+        }
+    }
+
+    pub fn restore_hp(&mut self) {
+        if let Some(hp_max) = self.stats.get("hp_max").copied() {
+            self.stats.insert("hp".to_string(), hp_max);
         }
     }
 }

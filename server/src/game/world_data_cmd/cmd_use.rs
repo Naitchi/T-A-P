@@ -54,6 +54,7 @@ impl WorldData {
         })?;
         let target_id = &command.parameters[2];
         let item = self.get_item(&item_id)?;
+        let item_name = item.name.clone();
         let is_equipement = matches!(item.item_type, ItemType::Equipement(_));
         let effect = match &item.item_type {
             ItemType::Consumable(consumable) => consumable.effect.clone(),
@@ -68,6 +69,7 @@ impl WorldData {
             .get_entity(changed)
             .map(|entity| entity.get_stats())
             .unwrap_or_default();
+        let result = self.use_item(command)?;
         let after = self
             .get_entity(changed)
             .map(|entity| entity.get_stats())
@@ -79,23 +81,22 @@ impl WorldData {
                 .is_ok_and(|item| matches!(&item.item_type, ItemType::Equipement(e) if e.equiped));
             if equiped {
                 FightLogAction::Equip {
-                    item: item.name.clone(),
+                    item: item_name,
                     changes,
                 }
             } else {
                 FightLogAction::Unequip {
-                    item: item.name.clone(),
+                    item: item_name,
                     changes,
                 }
             }
         } else {
             FightLogAction::UseItem {
-                item: item.name.clone(),
+                item: item_name,
                 target: self.get_entity(target_id)?.get_name(),
                 changes,
             }
         };
-        let result = self.use_item(command)?;
         Ok(ItemUse {
             result,
             action,
@@ -153,7 +154,7 @@ impl WorldData {
         let player_state = self.get_entity_state(&command.username)?;
         let event_p = ServerEvent::UpdatePlayerState(player_state);
         events.push(event_p);
-        let response = format!("{}", command.parameters[1].clone());
+        let response = format!("CONSUM {}", command.parameters[1].clone());
         if let Some(id) = targ_id_name {
             let target_state: EntityState;
             target_state = self.get_entity_state(&id)?;
@@ -167,7 +168,7 @@ impl WorldData {
         &mut self,
         command: &Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters[1] != command.parameters[2] {
+        if command.parameters[2] != command.username {
             return Err(ProtocolError::InvalidTarget);
         }
         let (player, item, old_item) =
@@ -176,22 +177,20 @@ impl WorldData {
             let mod_stat = equipement.get_mod_stats();
             equipement.equiped = !equipement.equiped;
             if !equipement.equiped {
-                println!("debug 1");
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 let mod_stat = equipement.get_mod_stats();
                 let reverse_mod = reverse_stats_mod(&mod_stat);
                 let _ = player.apply_mod_stats(&reverse_mod)?;
             } else if let Some(old_i) = old_item {
-                println!("debug 2");
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 if let ItemType::Equipement(old_equip) = &mut old_i.item_type {
                     old_equip.equiped = !old_equip.equiped;
                     let reverse_old_mod = reverse_stats_mod(&old_equip.get_mod_stats());
                     let _ = player.apply_mod_stats(&reverse_old_mod)?;
                 }
+                player.equipement_add(item.id, equipement)?;
                 let _ = player.apply_mod_stats(&mod_stat)?;
             } else {
-                println!("debug 3");
                 if let ItemType::Equipement(equip) = item.item_type.clone() {
                     let _ = player.equipement_add(item.id.clone(), &equip)?;
                     let _ = player.apply_mod_stats(&mod_stat)?;
@@ -204,7 +203,7 @@ impl WorldData {
         let player_state = self.get_entity_state(&command.username)?;
         let event = ServerEvent::UpdatePlayerState(player_state);
         events.push(event);
-        let response = format!("{}", command.parameters[1].clone());
+        let response = format!("EQUIP {}", command.parameters[1].clone());
         Ok((CommandValue::UseValue(response), Some(events)))
     }
 

@@ -42,7 +42,6 @@ impl WorldData {
             .get(&group_name)
             .ok_or(ProtocolError::NotInGroup)?;
         for name in group.members.clone() {
-            println!("{}", name);
             let chat_msg = ChatMessage {
                 from: from.clone(),
                 to: name.clone(),

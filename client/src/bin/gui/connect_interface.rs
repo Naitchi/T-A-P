@@ -231,10 +231,6 @@ pub async fn connect() -> Option<(String, Characters, TcpStream, Receiver<String
                 let player_name = ask_for_name().await?;
                 let player_character = ask_for_character().await?;
                 let character_json = serde_json::to_string(&player_character).unwrap();
-                println!(
-                    "{}",
-                    &format!("CONNECT {player_name} {:?}", player_character)
-                );
                 if let Err(error) = send_command_to_serv(
                     &mut Some(writer.try_clone().expect("Failed to clone stream")),
                     &format!("CONNECT {player_name} {character_json}"),

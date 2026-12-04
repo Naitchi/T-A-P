@@ -7,29 +7,18 @@ use crate::game::struct_world_data::WorldData;
 #[derive(Debug)]
 pub struct FightPrivate {
     id: Uuid,
-    room: String, // room dans laquel se passe le fight
+    room: String,
     room_id: Uuid,
     turn_nb: u32,
     turn_order: Vec<String>,
     player_turn: usize,
     status: Status,
-    red: Vec<String>, // player team
+    red: Vec<String>,
     blue: Vec<String>,
     ready: Vec<String>,
     log: Vec<ServerEvent>,
     effects: Vec<FightEffect>,
 }
-
-/*
-    Commandes dans world_data_cmd/cmd_attack.rs :
-     - ATTACK <pnj>          : commence un combat, ou attaque pendant son tour
-     - ATTACK JOIN <joueur>  : rejoint le combat d'un joueur (avant qu'il commence)
-     - ATTACK READY / UNREADY
-     - ATTACK FLEE           : fuir, une chance sur deux pendant son tour
-     - STATUS                : dans cmd_status.rs
-    TODO si 50% des joueurs sont pret -> timer -> changement du status ? (je sais pas trop si c'est chiant a faire mais pour moi il faut des threads et tout)
-    TODO un event pour prevenir les autres joueurs du combat (le serveur ne repond qu'a celui qui envoie la commande)
-*/
 
 impl FightPrivate {
     pub fn new_fight(room: String, room_id: Uuid) -> FightPrivate {
@@ -47,6 +36,10 @@ impl FightPrivate {
             log: Vec::new(),
             effects: Vec::new(),
         }
+    }
+
+    pub fn is_alive(&self, name: &String) -> bool {
+        self.turn_order.contains(name)
     }
 
     pub fn effects(&self) -> &Vec<FightEffect> {
@@ -121,7 +114,6 @@ impl FightPrivate {
     }
 
     pub fn add_in_team(&mut self, player_name: &String, team: Team) -> Result<(), ProtocolError> {
-        println!("{:#?}", self);
         if self.team_of(player_name).is_none() && self.status == Status::WAITING4START {
             match team {
                 Team::Red => self.red.push(player_name.clone()),
@@ -213,13 +205,15 @@ impl FightPrivate {
             .is_some_and(|name| Self::is_a_npc(name, world))
     }
 
-    // TODO Fonction qui choisi la cible des pnj, a voir si on veut autrement (le plus faible, au hasard...)
     pub fn first_opponent_of(&self, name: &String) -> Option<String> {
         let opponents = match self.team_of(name)? {
             Team::Red => &self.blue,
             Team::Blue => &self.red,
         };
-        opponents.first().cloned()
+        self.turn_order
+            .iter()
+            .find(|fighter| opponents.contains(fighter))
+            .cloned()
     }
 
     pub fn set_next_player_turn(&mut self) {
