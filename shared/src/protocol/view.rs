@@ -126,7 +126,7 @@ pub struct CurrencyItemView {
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct QuestItemView {
-    pub quest_id: String,
+    pub quest_id: Vec<String>, // not id but key
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]

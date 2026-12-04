@@ -3,8 +3,7 @@ use std::collections::HashMap;
 use super::super::struct_world_data::WorldData;
 use crate::{
     game::{
-        struct_player::Entity,
-        struct_world_config::{QuestRequirements, QuestSucess, QuestType, Reward},
+        struct_world_config::{QuestRequirements, QuestType, Reward},
         trait_view::View,
     },
     protocol::struct_commands::Command,

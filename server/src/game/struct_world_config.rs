@@ -3,7 +3,6 @@ use shared::{protocol::ProtocolError, tiles_enum::Tile};
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::game::struct_player::Entity;
 
 use super::struct_item::Item;
 

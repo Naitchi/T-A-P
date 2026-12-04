@@ -22,6 +22,7 @@ world:
           x: 9.0
           y: 5.0
         
+        
         - id: "boots"
           x: 5.0
           y: 5.0
@@ -45,7 +46,7 @@ world:
          ".   .   .   W   N1  N1  N1  N1  N1  N1  N1  E   .   .   WD  PI  WU  WU  ",
          ".   .   N1  N1  F1  F1  F1  F1  F1  F1  F1  N1  N1  E   WD  PI  WU  WU  ",
          ".   .   F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  N1  N1  WU  WU  WU",
-         "F1   F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  WB  WB  WB ",
+         ".   F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  WB  WB  WB ",
          ".   .   .  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1 ",
          ".   .   F1  F1  ASW SWC SWC SWC SWC SWC FAW F1  F1  F1  F1  F1  F1  F1 ",
          ".   F1  ASW SWC HW   PI  .   .   .   PI FPI SWC FAW F1  F1  F1  F1  F1 ",
@@ -304,14 +305,21 @@ items:
     description: "A stone used to create life to this world"
     cost: 2147483647
     item_type: !Special
-      quest_id: "test"
+      quest_id: []
   
   Secret:
     name: "The stone of reality"
     description: "A piece of the reality itself"
     cost: 2147483647
     item_type: !Special
-      quest_id: "test"
+      quest_id: []
+  
+  tile:
+    name: "Tile"
+    description: "A tile"
+    cost: 1
+    item_type: !Special
+      quest_id: ["the_truth"]
 
 
 npcs:

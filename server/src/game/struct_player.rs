@@ -1,6 +1,6 @@
 use crate::game::struct_item::{BodyPart, EquipementItem, Item, ItemType};
 use crate::game::struct_world_config::{generate_uuid, Npc, SpawnConfig};
-use crate::game::struct_world_config::{Quest, QuestType};
+use crate::game::struct_world_config::Quest;
 use shared::characters_enum::Characters;
 use std::collections::HashMap;
 

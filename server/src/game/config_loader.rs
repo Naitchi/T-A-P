@@ -1,4 +1,4 @@
-use crate::game::struct_world_config::WorldConfig;
+use crate::game::{struct_item::ItemType, struct_world_config::{QuestType, WorldConfig}};
 use shared::protocol::ProtocolError;
 use std::{fs::File, io::BufReader};
 
@@ -17,7 +17,6 @@ pub fn load_world_config() -> Result<WorldConfig, ProtocolError> {
 // verifier la key start (location start) => check
 // verifier les items et les mobs necessaire pour valider les quetes
 // verifier les exists des salles, elles doivent etre a double sens => check
-// verifier les tile bloquantes pour empecher le jouer de sortir de la map
 // TODO requete 1024octets + verifier le \n et attendre 300ms (a voir) pour les command destructuré
 
 // worlddata.get_players_in ne sert plus a rien => utiliser room.get_players_in() => check
@@ -28,26 +27,111 @@ pub fn get_oposit_dir(dir: &str) -> Result<String, ProtocolError> {
         "west" => "east",
         "north" => "south",
         "south" => "north",
-        _ => return Err(ProtocolError::internal(&format!("Direction exit unknown {}", dir)))
+        _ => {
+            return Err(ProtocolError::internal(&format!(
+                "Direction exit unknown {}",
+                dir
+            )))
+        }
     };
     Ok(oposit.to_string())
 }
 
 pub fn check_world_conf(wc: &WorldConfig) -> Result<(), ProtocolError> {
+    let _ = check_locations(wc)?;
+    let _ = check_quests(wc)?;
+    let _ = check_item(wc)?;
+    let _ = check_npc(wc)?;
+    Ok(())
+}
 
-    let _ = wc.world.locations.get("start")
+pub fn check_npc(wc: &WorldConfig) -> Result<(), ProtocolError> {
+    for (_, npc) in wc.npcs.clone() {
+        if npc.quest != "" {
+            let _ = wc.quests.get(&npc.quest.clone())
+                .ok_or(ProtocolError::internal(&format!("Error quest {} from npc {}, unknown", npc.quest.clone(), npc.name)))?;
+            }
+    }
+    Ok(())
+}
+
+pub fn check_item(wc: &WorldConfig) -> Result<(), ProtocolError> {
+    for (item_key, item) in wc.items.iter() {
+        match item.item_type.clone() {
+            ItemType::Special(tmp) => {
+                for quest in tmp.quest_id.clone() {
+                    let _ = wc.quests.get(&quest)
+                        .ok_or(ProtocolError::internal(&format!("Error parsing, quest {} unknown for special item {}",quest, item_key )))?;
+                }
+            },
+            // TODO check other item type
+            _ => continue
+        }
+    }
+    Ok(())
+}
+
+pub fn check_quests(wc: &WorldConfig) -> Result<(), ProtocolError> {
+    for (key_quest, quest) in wc.quests.iter() {
+        match quest.quest_type.clone() {
+            QuestType::Harvest(tmp) => {
+                for requierement in tmp.harvest.clone() {
+                    let _ = wc
+                        .items
+                        .get(&requierement.name)
+                        .ok_or(ProtocolError::internal(&format!(
+                            "Error, item from quest ({}) requierement unknown: {}",
+                            key_quest, &requierement.name
+                        )))?;
+                }
+            }
+            QuestType::Kill(tmp) => {
+                for requierement in tmp.kill.clone() {
+                    let _ = wc
+                        .npcs
+                        .get(&requierement.name)
+                        .ok_or(ProtocolError::internal(&format!(
+                            "Error, npc from quest ({}) requierement unknown: {}",
+                            key_quest, &requierement.name
+                        )))?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn check_locations(wc: &WorldConfig) -> Result<(), ProtocolError> {
+    let _ = wc
+        .world
+        .locations
+        .get("start")
         .ok_or(ProtocolError::internal("Missing location 'start'"))?;
 
     for (key_loc, loc) in wc.world.locations.iter() {
         for (dir, key_loc_exit) in loc.exits.clone() {
             let oposit_dir = get_oposit_dir(dir.as_str())?;
-            let exit_loc = wc.world.locations.get(&key_loc_exit)
-            .ok_or(ProtocolError::internal(&format!("Exit location with key {} not found", key_loc_exit)))?;
+            let exit_loc = wc
+                .world
+                .locations
+                .get(&key_loc_exit)
+                .ok_or(ProtocolError::internal(&format!(
+                    "Exit location with key {} not found",
+                    key_loc_exit
+                )))?;
             // let key_actual_loc = loc.exits.get(&oposit_dir)
-            let key_actual_loc = exit_loc.exits.get(&oposit_dir)
-            .ok_or(ProtocolError::internal(&format!("Error exits from {} and {} do not match", key_loc, key_loc_exit)))?;
+            let key_actual_loc = exit_loc
+                .exits
+                .get(&oposit_dir)
+                .ok_or(ProtocolError::internal(&format!(
+                    "Error exits from {} and {} do not match",
+                    key_loc, key_loc_exit
+                )))?;
             if key_actual_loc != key_loc {
-                return Err(ProtocolError::internal(&format!("Error exits from {} and {} do not match", key_loc, key_loc_exit)))
+                return Err(ProtocolError::internal(&format!(
+                    "Error exits from {} and {} do not match",
+                    key_loc, key_loc_exit
+                )));
             }
         }
     }
