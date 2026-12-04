@@ -1,6 +1,11 @@
 use super::super::struct_world_data::WorldData;
 use crate::game::struct_location::Location;
-use crate::{protocol::struct_commands::Command, utils::utiles_assets::activate_tile};
+use crate::{
+    protocol::struct_commands::Command,
+    utils::logger::{log, Level},
+    utils::utiles_assets::activate_tile,
+};
+use serde_json::json;
 use shared::{
     protocol::{CommandValue, ProtocolError, ServerEvent},
     tiles_enum::Tile,
@@ -43,6 +48,11 @@ impl WorldData {
             }
         }
         location.map[line][row] = new_cell;
+        log(
+            Level::Info,
+            "tile_opened",
+            json!({ "player": command.username, "room": location_id, "row": row, "line": line }),
+        );
         let event_update_room = self.update_room(&location_id)?;
         let mut events = Vec::new();
         events.push(event_update_room);

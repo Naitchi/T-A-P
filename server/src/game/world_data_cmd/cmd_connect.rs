@@ -5,6 +5,7 @@ use shared::{
     characters_enum::Characters,
     protocol::{CommandValue, ProtocolError, ServerEvent},
 };
+
 impl WorldData {
     pub fn cmd_connect(
         &mut self,
@@ -14,7 +15,6 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         if self.players_state.contains_key(&command.parameters[0]) {
-            eprint!("{}", format!("{:?}", self.players_state));
             return Err(ProtocolError::NameInUse);
         }
         let (_, loc_tmp) = self
@@ -26,7 +26,8 @@ impl WorldData {
             .ok_or(ProtocolError::internal("Location start not found"))?;
         let id = loc_tmp.id;
         let character: Characters = match command.parameters.get(1) {
-            Some(raw) => serde_json::from_str(raw).map_err(|_| ProtocolError::InvalidArguments)?,
+            Some(raw) => serde_json::from_str(raw)
+                .map_err(|_| ProtocolError::InvalidArguments)?,
             None => Characters::PnjBlueSkull,
         };
         let spawn_coord: (f32, f32) = (3.0, 5.0);

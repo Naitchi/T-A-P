@@ -8,7 +8,9 @@ use crate::{
         struct_location::Location,
     },
     protocol::struct_commands::Command,
+    utils::logger::{log, Level},
 };
+use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use uuid::Uuid;
 
@@ -31,6 +33,7 @@ impl WorldData {
         let item = items_state
             .get(&item_id)
             .ok_or(ProtocolError::ItemNotFound)?;
+        let item_name = item.name.clone();
         match item.item_type.clone() {
             ItemType::Special(_) => {
                 let to_add = item.clone().copy();
@@ -51,6 +54,11 @@ impl WorldData {
         let mut events = Vec::new();
         let room_id = player.get_location_id().to_owned();
         let player_name = player.get_name();
+        log(
+            Level::Info,
+            "item_taken",
+            json!({ "player": player_name, "item": item_id, "name": item_name, "room": room_id }),
+        );
         let event_update_room = self.update_room(&room_id)?;
         events.push(event_update_room);
         let event_update_inventory = self.update_inventory(&player_name)?;

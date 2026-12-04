@@ -4,7 +4,9 @@ use super::super::struct_player::Entity;
 use super::super::struct_world_config::Npc;
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
+use crate::utils::logger::{log, Level};
 use rand::Rng;
+use serde_json::json;
 use shared::entity_state::EntityState;
 use shared::protocol::ProtocolError;
 use shared::protocol::{
@@ -102,6 +104,21 @@ impl WorldData {
             players_in_room: players_in_room,
         };
         let fight = self.new_fight_against(&player_name, &npc_id)?;
+        let npc_name = self
+            .get_entity(&npc_id)
+            .map(|npc| npc.get_name())
+            .unwrap_or_default();
+        log(
+            Level::Info,
+            "fight_started",
+            json!({
+                "fight": fight.id(),
+                "room": fight.room_id(),
+                "player": player_name,
+                "npc": npc_id,
+                "npc_name": npc_name,
+            }),
+        );
         let mut events: Vec<ServerEvent> = Vec::new();
         let event = ServerEvent::InitFight(player_init_fight);
         events.push(event);
@@ -181,6 +198,11 @@ impl WorldData {
             // }
             let player_mut = self.get_entity_mut(&player_name)?;
             player_mut.set_fighting(true);
+            log(
+                Level::Info,
+                "fight_joined",
+                json!({ "fight": fight.id(), "player": player_name }),
+            );
         }
         let info = self.get_info_for_client(&fight)?;
         self.store_or_finish(fight)?;
@@ -536,6 +558,11 @@ impl WorldData {
             .get_entity(actor)
             .map(|entity| entity.get_name())
             .unwrap_or(actor.to_string());
+        log(
+            Level::Info,
+            "combat_action",
+            json!({ "fight": fight.id(), "actor": actor, "action": action }),
+        );
         fight.add_log(ServerEvent::FightLog(FightLog {
             players,
             actor,
@@ -626,11 +653,16 @@ impl WorldData {
             npc.set_fighting(false);
             let room_id = npc.get_location_id();
             let npc_id = npc.get_id();
-            // npc.set_location("", "");
+            let npc_name = npc.get_name();
             if let Some(location) = self.locations_state.get_mut(&room_id) {
                 location.npcs_id.retain(|id| *id != npc_id);
                 location.dead_npcs_id.push(npc_id);
             }
+            log(
+                Level::Info,
+                "npc_died",
+                json!({ "npc": npc_id, "npc_name": npc_name, "room": room_id }),
+            );
         }
         Ok(())
     }
@@ -659,6 +691,11 @@ impl WorldData {
             .iter()
             .any(|name| self.players_state.contains_key(name));
         if !players_left {
+            log(
+                Level::Info,
+                "fight_abandoned",
+                json!({ "fight": fight.id(), "room": fight.room_id() }),
+            );
             self.release_fighters(&fight);
             events.extend(self.room_update_of(&fight.room_id()));
             return Ok(events);
@@ -668,6 +705,11 @@ impl WorldData {
                 Status::BLUEWIN => Team::Blue,
                 _ => Team::Red,
             };
+            log(
+                Level::Info,
+                "fight_ended",
+                json!({ "fight": fight.id(), "room": fight.room_id(), "winner": winner }),
+            );
             let (players, npcs): (Vec<String>, Vec<String>) = fight
                 .members()
                 .into_iter()
@@ -711,6 +753,11 @@ impl WorldData {
                         }
                     }
                 }
+                log(
+                    Level::Info,
+                    "fight_reward",
+                    json!({ "fight": fight.id(), "player": name, "won": won, "items": reward }),
+                );
                 events.push(ServerEvent::PlayerReward(FightResult {
                     player_name: name.clone(),
                     result: if won {
