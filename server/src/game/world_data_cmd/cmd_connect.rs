@@ -5,7 +5,7 @@ use shared::{
     characters_enum::Characters,
     protocol::{CommandValue, ProtocolError, ServerEvent},
 };
-use uuid::Uuid;
+
 impl WorldData {
     pub fn cmd_connect(
         &mut self,
@@ -18,7 +18,7 @@ impl WorldData {
             eprint!("{}", format!("{:?}", self.players_state));
             return Err(ProtocolError::NameInUse);
         }
-        let (id_tmp, loc_tmp) = self
+        let (_, loc_tmp) = self
             .world_config
             .world
             .locations

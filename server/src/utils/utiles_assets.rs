@@ -1,4 +1,4 @@
-use shared::tiles_enum::Tile::{self, HalfWall};
+use shared::tiles_enum::Tile::{self};
 
 pub fn fill_walls(map_walls: &Vec<String>) -> Vec<Vec<Vec<Tile>>> {
     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls

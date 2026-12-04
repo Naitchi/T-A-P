@@ -1,7 +1,5 @@
-use super::super::struct_world_config::LocationConfig;
 use super::super::struct_world_data::WorldData;
 use crate::{
-    game::{struct_item::ItemType, struct_world_config::ItemPos},
     protocol::struct_commands::Command,
     utils::utiles_assets::activate_tile,
 };
@@ -22,11 +20,11 @@ impl WorldData {
         }
         let row = match command.parameters[0].parse::<usize>() {
             Ok(n) => n,
-            Err(e) => return Err(ProtocolError::InvalidArguments),
+            Err(_) => return Err(ProtocolError::InvalidArguments),
         };
         let line = match command.parameters[1].parse::<usize>() {
             Ok(n) => n,
-            Err(e) => return Err(ProtocolError::InvalidArguments),
+            Err(_) => return Err(ProtocolError::InvalidArguments),
         };
         let location_id = {
             let player = self.get_entity_mut(&command.username.clone())?;

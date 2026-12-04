@@ -15,9 +15,9 @@ pub fn load_world_config() -> Result<WorldConfig, ProtocolError> {
     Ok(config)
 }
 
-// verifier la key start (location start)
+// verifier la key start (location start) => check
 // verifier les items et les mobs necessaire pour valider les quetes
-// verifier les exists des salles, elles doivent etre a double sens
+// verifier les exists des salles, elles doivent etre a double sens => check
 // verifier les tile bloquantes pour empecher le jouer de sortir de la map
 
 // worlddata.get_players_in ne sert plus a rien => utiliser room.get_players_in()

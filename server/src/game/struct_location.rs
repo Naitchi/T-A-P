@@ -1,7 +1,6 @@
 use crate::game::{struct_world_config::LocationConfig, struct_world_data::WorldData};
 use serde::Deserialize;
 use shared::{protocol::ProtocolError, tiles_enum::Tile};
-use crate::game::struct_world_config::ItemPos;
 use std::collections::HashMap;
 use uuid::Uuid;
 
