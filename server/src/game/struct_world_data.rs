@@ -149,7 +149,7 @@ impl WorldData {
                         ))?;
                 exits.insert(direction.clone(), lc_exit.id.clone());
             }
-            let map = fill_walls(&lc.seed);
+            let map = fill_walls(&lc.seed)?;
             let loc = Location::new(&lc, items_id, npcs_id, exits, map);
             locations.insert(loc.id.clone(), loc);
         }

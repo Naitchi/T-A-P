@@ -109,6 +109,10 @@ pub fn check_locations(wc: &WorldConfig) -> Result<(), ProtocolError> {
         .ok_or(ProtocolError::internal("Missing location 'start'"))?;
 
     for (key_loc, loc) in wc.world.locations.iter() {
+        for spawn in loc.spawns.clone() {
+            let _ = wc.npcs.get(&spawn.npc_type)
+                .ok_or(ProtocolError::internal(&format!("Error during parsing world config, npc type {} unkown", spawn.npc_type)))?;
+        }
         for (dir, key_loc_exit) in loc.exits.clone() {
             let oposit_dir = get_oposit_dir(dir.as_str())?;
             let exit_loc = wc
