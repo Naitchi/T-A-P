@@ -3,6 +3,8 @@ use crate::game::struct_item::{reverse_stats_mod, ItemType};
 use crate::game::struct_player::Entity;
 use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
+use crate::utils::logger::{log, Level};
+use serde_json::json;
 use shared::entity_state::EntityState;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use uuid::Uuid;
@@ -33,6 +35,11 @@ impl WorldData {
         }
 
         let used = self.use_item_logged(command)?;
+        log(
+            Level::Info,
+            "item_used",
+            json!({ "player": command.username, "item": command.parameters[1], "action": used.action }),
+        );
         let (value, events) = used.result;
         let mut events = events.unwrap_or_default();
         if let Ok(event) = self.update_inventory(&command.username) {
@@ -119,7 +126,7 @@ impl WorldData {
         result
     }
 
-    // TODO: Verifier la quantite et tout ce qui s'en suit
+    // TODO: Verifier la quantite et tout ce qui s'en suit + split stack
     pub fn cmd_use_consumable(
         &mut self,
         command: &Command,

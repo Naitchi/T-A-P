@@ -96,7 +96,8 @@ impl WorldData {
         for p in lst_player {
             let p_name = p.get_name();
             let room_id = &p.get_location_id();
-            let p_in_room = self.get_players_in(room_id);
+            let room = self.get_location(room_id)?;
+            let p_in_room = room.players_name.clone();
             players_in.insert(p_name, p_in_room);
         }
 

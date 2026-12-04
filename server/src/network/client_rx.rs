@@ -4,6 +4,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 
+use crate::utils::logger::{log, Level};
+use serde_json::json;
+
 pub fn client_rx(
     is_connect: Arc<AtomicBool>,
     quit: Arc<AtomicBool>,
@@ -25,7 +28,12 @@ pub fn client_rx(
             }
             _ => {
                 if let Err(error) = writer_stream.write_all(message.as_bytes()) {
-                    eprintln!("Write error: {error}");
+                    let player = username.lock().unwrap().clone();
+                    log(
+                        Level::Warn,
+                        "write_error",
+                        json!({ "player": player, "error": error.to_string() }),
+                    );
                     break;
                 }
             }

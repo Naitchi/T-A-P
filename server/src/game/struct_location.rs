@@ -45,6 +45,7 @@ impl Location {
             map: map,
         }
     }
+
 }
 
 impl WorldData {

@@ -4,11 +4,13 @@ use super::super::struct_world_data::WorldData;
 use crate::{
     game::{
         struct_player::Entity,
-        struct_world_config::{QuestRequirements, QuestSucess, QuestType, Reward},
+        struct_world_config::{QuestRequirements, QuestType, Reward},
         trait_view::View,
     },
     protocol::struct_commands::Command,
+    utils::logger::{log, Level},
 };
+use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError, QuestsView, ServerEvent};
 use uuid::Uuid;
 
@@ -21,8 +23,8 @@ impl WorldData {
             return self.cmd_quest_complete(command, 1);
         }
 
-        let pnj_id =
-            Uuid::parse_str(&command.parameters[0]).map_err(|_| ProtocolError::NpcNotFound)?;
+        let pnj_id = Uuid::parse_str(&command.parameters[0])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
         let player = self
             .players_state
             .get(&command.username)
@@ -51,6 +53,11 @@ impl WorldData {
             .get_mut(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?
             .add_quest(quest.clone())?;
+        log(
+            Level::Info,
+            "quest_accepted",
+            json!({ "player": command.username, "npc": pnj_id, "quest": quest.id }),
+        );
         let player = self
             .players_state
             .get(&command.username)
@@ -93,13 +100,19 @@ impl WorldData {
             .players_state
             .get(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?;
-        let (completed, message, removing): (bool, String, Option<Vec<QuestRequirements>>);
+        let (completed, message, removing): (
+            bool,
+            String,
+            Option<Vec<QuestRequirements>>,
+        );
         if !player.have_this_quest(quest) {
             (completed, message, removing) =
                 (false, "You don't have this quest !".to_string(), None);
         } else {
             (completed, message, removing) = match quest.quest_type.clone() {
-                QuestType::Kill(kill_quest) => kill_quest.complete(player.get_kills()),
+                QuestType::Kill(kill_quest) => {
+                    kill_quest.complete(player.get_kills())
+                }
                 QuestType::Harvest(harvest_quest) => {
                     let mut items_name: Vec<String> = vec![];
                     for id in player.get_inventory().items.iter() {
@@ -125,7 +138,8 @@ impl WorldData {
             player.finish_quest(quest);
         }
         let mut events = Vec::new();
-        let event_update_inventory = self.update_inventory(&command.username.clone())?;
+        let event_update_inventory =
+            self.update_inventory(&command.username.clone())?;
         events.push(event_update_inventory);
         Ok((CommandValue::TalkValue(pnj_name, message), Some(events)))
     }
