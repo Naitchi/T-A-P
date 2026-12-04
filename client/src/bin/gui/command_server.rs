@@ -244,8 +244,6 @@ impl Game {
     }
 
     pub fn send_command(&self, command: &str) {
-        println!("{}", command);
-
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,

@@ -77,6 +77,7 @@ impl WorldData {
         if pnj.get_location_id() != location_id {
             return Err(ProtocolError::NpcNotFound);
         }
+        let pnj_name = pnj.get_name();
         let (quest, _) = &self.get_pnj_quest(pnj.get_npc_type())?;
         let player = self
             .players_state
@@ -114,7 +115,10 @@ impl WorldData {
             player.finish_quest(quest);
         }
         println!("Completed: {}, Message: {}", completed, message);
-        Ok((CommandValue::HelloValue, None))
+        let mut events = Vec::new();
+        let event_update_inventory = self.update_inventory(&command.username.clone())?;
+        events.push(event_update_inventory);
+        Ok((CommandValue::TalkValue(pnj_name, message), Some(events)))
     }
 
     fn reward_player(
@@ -127,7 +131,6 @@ impl WorldData {
             if let Some(item) = self.world_config.items.get(&reward.name) {
                 self.items_state.insert(item.id, item.clone());
                 item_ids.push(item.id);
-                println!("{:#?}", item);
             }
         }
         let player = self

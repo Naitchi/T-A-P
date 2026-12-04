@@ -37,10 +37,6 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.is_empty() || command.parameters.len() > 3 {
-            return Err(ProtocolError::InvalidArguments);
-        }
-
         let (value, events) = match command.parameters[0].as_str() {
             "JOIN" => self.cmd_attack_join(command),
             "READY" => self.cmd_attack_ready(command, true),
@@ -60,10 +56,9 @@ impl WorldData {
             team.iter()
                 .filter_map(|name| self.get_entity(name).ok())
                 .map(|entity| -> Result<EntityState, ProtocolError> {
-                    if entity.is_npc(){
+                    if entity.is_npc() {
                         self.get_entity_state(String::from(entity.get_id()).as_str())
-                    }
-                    else {
+                    } else {
                         self.get_entity_state(&entity.get_name().as_str())
                     }
                 })
@@ -126,8 +121,8 @@ impl WorldData {
 
         let player_name = command.username.clone();
         let fight_id = self.fight_id_of(&player_name)?;
-        let npc_id = Uuid::parse_str(&command.parameters[1])
-            .map_err(|_| ProtocolError::NpcNotFound)?;
+        let npc_id =
+            Uuid::parse_str(&command.parameters[1]).map_err(|_| ProtocolError::NpcNotFound)?;
         self.check_can_attack(&player_name, &npc_id)?;
         let npc_id = npc_id.to_string();
         let mut fight = self
@@ -135,8 +130,7 @@ impl WorldData {
             .remove(&fight_id)
             .ok_or(ProtocolError::internal("Err fight unknown"))?;
 
-        let result =
-            self.attack_in_fight(&mut fight, &player_name, &npc_id, attack);
+        let result = self.attack_in_fight(&mut fight, &player_name, &npc_id, attack);
         let end_events = self.store_or_finish(fight)?;
         with_events(result, end_events)
     }
@@ -154,12 +148,8 @@ impl WorldData {
         if self.fight_id_of(&player_name).is_ok() {
             return Err(ProtocolError::AlreadyInFight);
         }
-        let player_room = self
-            .get_entity(&player_name)?
-            .get_location_id();
-        let target_room = self
-            .get_entity(&target_name)?
-            .get_location_id();
+        let player_room = self.get_entity(&player_name)?.get_location_id();
+        let target_room = self.get_entity(&target_name)?.get_location_id();
         if player_room != target_room {
             return Err(ProtocolError::PlayerNotFound);
         }
@@ -368,11 +358,7 @@ impl WorldData {
     }
 
     // TODO revoir si on peut attaquer n'importe qui ou pas pour l'instant non
-    fn check_can_attack(
-        &self,
-        player_name: &str,
-        npc_id: &Uuid,
-    ) -> Result<(), ProtocolError> {
+    fn check_can_attack(&self, player_name: &str, npc_id: &Uuid) -> Result<(), ProtocolError> {
         let player = self.get_entity(player_name)?;
         let npc_id_str = String::from(npc_id.clone());
         let npc = self.get_entity(&npc_id_str)?;
@@ -426,7 +412,10 @@ impl WorldData {
             return Err(ProtocolError::NpcAlreadyInFight);
         }
         let entity_player = self.get_entity(player_name)?;
-        let mut fight = FightPrivate::new_fight(entity_player.get_location(), entity_player.get_location_id());
+        let mut fight = FightPrivate::new_fight(
+            entity_player.get_location(),
+            entity_player.get_location_id(),
+        );
         fight.add_in_team(player_name, Team::Red)?;
         fight.add_in_team(npc_id, Team::Blue)?;
         self.get_entity_mut(player_name)?.set_fighting(true);
@@ -626,10 +615,12 @@ impl WorldData {
         let mut events = Vec::new();
         if self.players_state.contains_key(name) {
             let (spawn_id, spawn) = self
-            .locations_state
-            .iter()
-            .find(|(_, loc)| loc.name == "entrance")
-            .ok_or(ProtocolError::internal("Error, entrance location not found"))?;
+                .locations_state
+                .iter()
+                .find(|(_, loc)| loc.name == "entrance")
+                .ok_or(ProtocolError::internal(
+                    "Error, entrance location not found",
+                ))?;
             let spawn_id_clone = spawn_id.clone();
             let spawn_name = spawn.name.clone();
             let player = self.get_entity_mut(name)?;
@@ -663,7 +654,10 @@ impl WorldData {
         Ok(events)
     }
 
-    fn store_or_finish(&mut self, mut fight: FightPrivate) -> Result<Vec<ServerEvent>, ProtocolError> {
+    fn store_or_finish(
+        &mut self,
+        mut fight: FightPrivate,
+    ) -> Result<Vec<ServerEvent>, ProtocolError> {
         let mut events = fight.take_log();
         let players_left = fight
             .members()

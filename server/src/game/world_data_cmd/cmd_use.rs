@@ -176,13 +176,11 @@ impl WorldData {
             let mod_stat = equipement.get_mod_stats();
             equipement.equiped = !equipement.equiped;
             if !equipement.equiped {
-                println!("debug 1");
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 let mod_stat = equipement.get_mod_stats();
                 let reverse_mod = reverse_stats_mod(&mod_stat);
                 let _ = player.apply_mod_stats(&reverse_mod)?;
             } else if let Some(old_i) = old_item {
-                println!("debug 2");
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 if let ItemType::Equipement(old_equip) = &mut old_i.item_type {
                     old_equip.equiped = !old_equip.equiped;
@@ -191,7 +189,6 @@ impl WorldData {
                 }
                 let _ = player.apply_mod_stats(&mod_stat)?;
             } else {
-                println!("debug 3");
                 if let ItemType::Equipement(equip) = item.item_type.clone() {
                     let _ = player.equipement_add(item.id.clone(), &equip)?;
                     let _ = player.apply_mod_stats(&mod_stat)?;

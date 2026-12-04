@@ -76,6 +76,7 @@ impl Command {
                 if Command::check_len(2, &self.parameters).is_err()
                     && Command::check_len(3, &self.parameters).is_err()
                 {
+                    println!("ICI, {:#?}", self.parameters);
                     Err(ProtocolError::InvalidArguments)
                 } else {
                     Ok(())
