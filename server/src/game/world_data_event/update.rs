@@ -1,5 +1,7 @@
 use crate::game::{struct_world_data::WorldData, trait_view::View};
 use crate::game::struct_location::Location;
+use crate::utils::logger::{log, Level};
+use serde_json::json;
 use shared::entity_state::EntityState;
 use shared::protocol::{
     PlayerRespawn, ProtocolError, Room, ServerEvent, UpdateInventory,
@@ -114,6 +116,11 @@ impl WorldData {
         let old_room_id = player.get_location_id();
         player.respawn(&spawn_name, &spawn_id)?;
         let hp = *player.get_hp()?;
+        log(
+            Level::Info,
+            "player_respawned",
+            json!({ "player": name, "from": old_room_id, "room": spawn_id, "room_name": spawn_name, "hp": hp }),
+        );
         events.push(ServerEvent::Respawn(PlayerRespawn {
             player_name: name.to_string(),
             room: spawn_name,
@@ -146,6 +153,11 @@ impl WorldData {
                 npc.restore_hp();
                 npc.set_location(&room_name, room_id);
                 location.npcs_id.push(npc_id);
+                log(
+                    Level::Info,
+                    "npc_respawned",
+                    json!({ "npc": npc_id, "npc_name": npc.get_name(), "room": room_id }),
+                );
             }
         }
         Ok(())

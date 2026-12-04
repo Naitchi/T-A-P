@@ -1,5 +1,7 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
+use crate::utils::logger::{log, Level};
+use serde_json::json;
 use shared::protocol::{CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent};
 
 // TODO HERE WIP
@@ -59,6 +61,16 @@ impl WorldData {
 
         player.set_location(&next_room_name, &tmp);
         player.set_coord(new_pos);
+        log(
+            Level::Info,
+            "player_moved",
+            json!({
+                "player": command.username,
+                "from": actual_room_id,
+                "to": tmp,
+                "to_name": next_room_name,
+            }),
+        );
         let evt_update_room = self.update_room(&tmp)?;
         events.push(evt_update_room);
 
