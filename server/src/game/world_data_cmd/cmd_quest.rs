@@ -18,24 +18,34 @@ impl WorldData {
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if command.parameters.len() == 2 {
-            return self.cmd_quest_complete(command);
+            return self.cmd_quest_complete(command, 1);
         }
+
         let pnj_id =
             Uuid::parse_str(&command.parameters[0]).map_err(|_| ProtocolError::NpcNotFound)?;
+        let player = self
+            .players_state
+            .get(&command.username)
+            .ok_or(ProtocolError::internal("Err player unknown\n"))?;
+        let pnj: &Entity = self
+            .pnj_state
+            .get(&pnj_id)
+            .ok_or(ProtocolError::NpcNotFound)?;
+        let (quest, _) = &self.get_pnj_quest(pnj.get_npc_type())?;
+
+        if player.have_this_quest(quest) {
+            return self.cmd_quest_complete(command, 0);
+        }
+
         let location_id = self
             .players_state
             .get(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?
             .get_location_id();
-        let pnj = self
-            .pnj_state
-            .get(&pnj_id)
-            .ok_or(ProtocolError::NpcNotFound)?;
+
         if pnj.get_location_id() != location_id {
             return Err(ProtocolError::NpcNotFound);
         }
-        let (quest, _) = &self.get_pnj_quest(pnj.get_npc_type())?;
-        // let quest_description = quest.description.clone();
         let result = self
             .players_state
             .get_mut(&command.username)
@@ -45,9 +55,6 @@ impl WorldData {
             .players_state
             .get(&command.username)
             .ok_or(ProtocolError::internal("Err player unknown\n"))?;
-        if player.have_this_quest(quest) {
-            return self.cmd_quest_complete(command);
-        }
         let mut tmp = Vec::new();
         for (_, q) in player.get_active_quests() {
             let q_view = q.get_view();
@@ -64,9 +71,10 @@ impl WorldData {
     pub fn cmd_quest_complete(
         &mut self,
         command: &mut Command,
+        id_index: usize,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        let pnj_id =
-            Uuid::parse_str(&command.parameters[1]).map_err(|_| ProtocolError::NpcNotFound)?;
+        let pnj_id = Uuid::parse_str(&command.parameters[id_index])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
         let location_id = self
             .players_state
             .get(&command.username)
