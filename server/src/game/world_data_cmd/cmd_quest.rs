@@ -114,7 +114,6 @@ impl WorldData {
                 .ok_or(ProtocolError::internal("Error username unknown."))?;
             player.finish_quest(quest);
         }
-        println!("Completed: {}, Message: {}", completed, message);
         let mut events = Vec::new();
         let event_update_inventory = self.update_inventory(&command.username.clone())?;
         events.push(event_update_inventory);

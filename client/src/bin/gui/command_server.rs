@@ -79,7 +79,7 @@ impl Game {
         if let Some(_) = interaction.strip_prefix("TRY_MOVE ") {
             return;
         }
-        if let Some(item_id) = interaction.strip_prefix("USE ") {
+        if let Some(item_id) = interaction.strip_prefix("USE EQUIP") {
             let texture = self.s_entities.stuff_texture.clone();
             let Some(player) = self.s_entities.player_mut() else {
                 return;
@@ -244,6 +244,7 @@ impl Game {
     }
 
     pub fn send_command(&self, command: &str) {
+        ("{command}");
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,

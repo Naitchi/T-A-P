@@ -62,6 +62,7 @@ pub struct ChatDungeon {
     pub current_message: String,
 }
 
+#[derive(Debug)]
 pub struct EntitiesGui {
     pub player_name: String,
     pub entities: Vec<GraphicEntity>,

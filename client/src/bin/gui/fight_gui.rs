@@ -14,29 +14,11 @@ impl Game {
         let select_color = Color::new(2.0, 0.5, 0.5, 0.5);
         let transparancy = Color::new(0.78, 0.78, 0.78, 0.00);
         for (_i, fighter) in fight.blue.iter().enumerate() {
-            if fighter.name == self.s_entities.player_name {
-                let Some(player) = self.s_entities.player() else {
-                    return;
-                };
-                let (x, y) = player.fight_pos;
-                if draw_button(
-                    x * PIX_PER_CELL * self.zoom,
-                    y * PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    "",
-                    self.zoom,
-                    select_color,
-                    transparancy,
-                    transparancy,
-                ) {
-                    self.s_fight.target = Some(player.id.clone());
-                }
-            } else if let Some(entity) = self
+            if let Some(entity) = self
                 .s_entities
                 .entities
                 .iter()
-                .find(|entity| entity.name == fighter.name)
+                .find(|entity| entity.id == String::from(fighter.id))
             {
                 let (x, y) = entity.fight_pos;
                 if draw_button(
@@ -55,29 +37,11 @@ impl Game {
             }
         }
         for (_i, fighter) in fight.red.iter().enumerate() {
-            if fighter.name == self.s_entities.player_name {
-                let Some(player) = self.s_entities.player() else {
-                    return;
-                };
-                let (x, y) = player.fight_pos;
-                if draw_button(
-                    x * PIX_PER_CELL * self.zoom,
-                    y * PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    "",
-                    self.zoom,
-                    select_color,
-                    transparancy,
-                    transparancy,
-                ) {
-                    self.s_fight.target = Some(player.id.clone());
-                }
-            } else if let Some(entity) = self
+            if let Some(entity) = self
                 .s_entities
                 .entities
                 .iter()
-                .find(|entity| entity.name == fighter.name)
+                .find(|entity| entity.id == String::from(fighter.id))
             {
                 let (x, y) = entity.fight_pos;
                 if draw_button(
@@ -112,7 +76,7 @@ impl Game {
             let Some(player) = self.s_entities.player() else {
                 return;
             };
-            if player_turn == player.id.clone() {
+            if player_turn == player.name.clone() {
                 self.select_entity_fight();
             };
         }
@@ -139,7 +103,7 @@ impl Game {
             let Some(player) = self.s_entities.player() else {
                 return;
             };
-            if player.id == player_turn {
+            if player.name == player_turn {
                 let mut next_y = y + spacing;
 
                 if let Some(target) = target_opt {
@@ -328,7 +292,7 @@ impl Game {
                     ) {
                         if let Some(target) = self.s_fight.target.clone() {
                             self.s_fight.selected_fight_item = None;
-                            command_to_send = Some(format!("USE {} {}", item.id, target));
+                            command_to_send = Some(format!("USE CONSUM {} {}", item.id, target));
                         }
                     }
                 }
@@ -351,7 +315,7 @@ impl Game {
                         TEXT_COLOR,
                     ) {
                         self.s_fight.selected_fight_item = None;
-                        command_to_send = Some(format!("USE {} {}", item.id, player.id))
+                        command_to_send = Some(format!("USE EQUIP {} {}", item.id, player.name))
                     }
                 }
             }

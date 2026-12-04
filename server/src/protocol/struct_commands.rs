@@ -73,10 +73,7 @@ impl Command {
             CommandType::Inventory => Command::check_len(0, &self.parameters),
             CommandType::Talk => Command::check_len(1, &self.parameters),
             CommandType::Attack => {
-                if Command::check_len(2, &self.parameters).is_err()
-                    && Command::check_len(3, &self.parameters).is_err()
-                {
-                    println!("ICI, {:#?}", self.parameters);
+                if !(1..=3).contains(&self.parameters.len()) {
                     Err(ProtocolError::InvalidArguments)
                 } else {
                     Ok(())
@@ -138,7 +135,7 @@ impl Command {
                 }
             }
             CommandType::Use => {
-                Command::check_len(2, &self.parameters)?;
+                Command::check_len(3, &self.parameters)?;
                 let options = vec!["CONSUM", "EQUIP"];
                 if !options.contains(&self.parameters[0].to_uppercase().as_str()) {
                     Err(ProtocolError::InvalidArguments)

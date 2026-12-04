@@ -13,6 +13,7 @@ pub struct Location {
     pub seed: Vec<String>,
     pub items: Vec<Uuid>, // item_id
     pub npcs_id: Vec<Uuid>,
+    pub dead_npcs_id: Vec<Uuid>,
     pub players_name: Vec<String>,
     pub map: Vec<Vec<Vec<Tile>>>,
 }
@@ -39,6 +40,7 @@ impl Location {
             seed: lc.seed.clone(),
             items: items_id.clone(),
             npcs_id: npcs_id,
+            dead_npcs_id: Vec::new(),
             players_name: Vec::new(),
             map: map,
         }

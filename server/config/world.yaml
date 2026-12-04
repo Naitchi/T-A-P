@@ -273,7 +273,7 @@ items:
     cost: 50
     item_type: !Equipement
       equiped: false
-      body_part: Arms
+      body_part: Chest
       stat_mod:
         defense: 8
   
@@ -534,4 +534,3 @@ quests:
       rewards:
         - name: "Stone_of_creation"
           qtt: 1
-
