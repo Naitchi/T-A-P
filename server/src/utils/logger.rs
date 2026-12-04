@@ -54,7 +54,11 @@ pub fn log(level: Level, event: &str, fields: Value) {
     let mut details = String::new();
     if let Value::Object(map) = &fields {
         for (key, value) in map {
-            details.push_str(&format!(" {}={}", key, value));
+            details.push_str(&format!(
+                " {}={}",
+                key,
+                short(&value.to_string())
+            ));
         }
     }
 

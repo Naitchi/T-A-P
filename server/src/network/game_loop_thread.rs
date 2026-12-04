@@ -2,7 +2,7 @@ use crate::game::struct_world_data::WorldData;
 use crate::network::server::send_error;
 use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::struct_commands::{Command, CommandType};
-use crate::utils::logger::{log, short, Level};
+use crate::utils::logger::{log, Level};
 use serde_json::json;
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -39,23 +39,34 @@ pub fn game_loop_thread(
                     match cmd_result.to_response() {
                         Ok(line_result) => {
                             let message = format!("{}\n", line_result);
-                            if connections.send_event_result(&username, message).is_ok() {
+                            if connections
+                                .send_event_result(&username, message)
+                                .is_ok()
+                            {
                                 log(
                                     Level::Info,
                                     "response_sent",
-                                    json!({ "player": username, "line": short(&line_result) }),
+                                    json!({ "player": username, "line": line_result }),
                                 );
                             }
 
                             if command.command_type == CommandType::Connect {
-                                let sender = connections.remove(command.username.clone());
+                                let sender = connections
+                                    .remove(command.username.clone());
                                 if let Some(tx) = sender {
-                                    connections.add(command.parameters[0].clone(), tx);
+                                    connections.add(
+                                        command.parameters[0].clone(),
+                                        tx,
+                                    );
                                 }
-                                let to_send =
-                                    format!("CLIENT CONNECT {}", command.parameters[0].clone());
-                                let _ = connections
-                                    .send_event_result(&command.parameters[0].clone(), to_send);
+                                let to_send = format!(
+                                    "CLIENT CONNECT {}",
+                                    command.parameters[0].clone()
+                                );
+                                let _ = connections.send_event_result(
+                                    &command.parameters[0].clone(),
+                                    to_send,
+                                );
                             }
 
                             if let Some(events) = event_result {
@@ -67,14 +78,17 @@ pub fn game_loop_thread(
                                                     Level::Info,
                                                     "event_sent",
                                                     json!({
-                                                        "line": short(&line_event),
+                                                        "line": line_event,
                                                         "recipients": recipients,
                                                     }),
                                                 );
                                             }
                                             for player in recipients.iter() {
                                                 let _ = connections
-                                                    .send_event_result(player, line_event.clone());
+                                                    .send_event_result(
+                                                        player,
+                                                        line_event.clone(),
+                                                    );
                                             }
                                         }
                                         Err(error) => log(
@@ -94,7 +108,10 @@ pub fn game_loop_thread(
                     }
 
                     if command.command_type == CommandType::Quit {
-                        let _ = connections.send_event_result(&username, "CLIENT QUIT".to_string());
+                        let _ = connections.send_event_result(
+                            &username,
+                            "CLIENT QUIT".to_string(),
+                        );
                     }
                 }
                 Err(error) => {
@@ -116,9 +133,12 @@ pub fn game_loop_thread(
         while count_late >= fix_delta && updates < MAX_STEPS {
             if let Ok(events) = world.update_players_movement(fix_delta) {
                 for event in events {
-                    if let Ok((line_event, recipients)) = world.encode_event(event) {
+                    if let Ok((line_event, recipients)) =
+                        world.encode_event(event)
+                    {
                         for player in recipients.iter() {
-                            let _ = connections.send_event_result(player, line_event.clone());
+                            let _ = connections
+                                .send_event_result(player, line_event.clone());
                         }
                     }
                 }

@@ -15,7 +15,7 @@ use crate::game::struct_world_data::WorldData;
 use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::decoder::decode;
 use crate::protocol::struct_commands::{Command, CommandType};
-use crate::utils::logger::{log, short, Level};
+use crate::utils::logger::{log, Level};
 use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
@@ -73,7 +73,11 @@ pub fn run_server() -> Result<(), ProtocolError> {
     Ok(())
 }
 
-pub fn send_error(tx: &mpsc::Sender<String>, error: &ProtocolError, player: &str) {
+pub fn send_error(
+    tx: &mpsc::Sender<String>,
+    error: &ProtocolError,
+    player: &str,
+) {
     let level = match error {
         ProtocolError::InternalError(_)
         | ProtocolError::ConnectionFailed
@@ -95,7 +99,9 @@ pub fn handle_connection(
 ) -> Result<(), ProtocolError> {
     let address = stream
         .peer_addr()
-        .map_err(|e| ProtocolError::internal(&format!("Error stream.peer_addr: {}", e)))?
+        .map_err(|e| {
+            ProtocolError::internal(&format!("Error stream.peer_addr: {}", e))
+        })?
         .to_string();
     let connected_at = Instant::now();
     log(Level::Info, "client_connected", json!({ "addr": address }));
@@ -111,9 +117,9 @@ pub fn handle_connection(
 
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
-    let writer_stream: TcpStream = stream
-        .try_clone()
-        .map_err(|e| ProtocolError::internal(&format!("Error try clone stream: {}", e)))?;
+    let writer_stream: TcpStream = stream.try_clone().map_err(|e| {
+        ProtocolError::internal(&format!("Error try clone stream: {}", e))
+    })?;
 
     // receive msg from rx and send it to TcpStream
     let quit = Arc::new(AtomicBool::new(false));
@@ -143,10 +149,14 @@ pub fn handle_connection(
         .inspect_err(|_| {
             send_error(&tx, &ProtocolError::ConnectionFailed, &tmp_id);
         })
-        .map_err(|e| ProtocolError::internal(&format!("Error try clone stream: {}", e)))?;
+        .map_err(|e| {
+            ProtocolError::internal(&format!("Error try clone stream: {}", e))
+        })?;
     reader_stream
         .set_read_timeout(Some(Duration::from_millis(100)))
-        .map_err(|e| ProtocolError::internal(&format!("Error set read timeout: {}", e)))?;
+        .map_err(|e| {
+            ProtocolError::internal(&format!("Error set read timeout: {}", e))
+        })?;
 
     let mut reader = BufReader::new(reader_stream);
 
@@ -169,7 +179,11 @@ pub fn handle_connection(
                 break;
             }
             Ok(_) => {
-                let keyword = line.split_whitespace().next().unwrap_or("").to_uppercase();
+                let keyword = line
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or("")
+                    .to_uppercase();
                 let command = match decode(&line) {
                     Ok(mut command) => {
                         let mutex_username = username.lock().unwrap().clone();
@@ -189,7 +203,7 @@ pub fn handle_connection(
                         log(
                             Level::Warn,
                             "invalid_command",
-                            json!({ "addr": address, "player": player, "line": short(&line) }),
+                            json!({ "addr": address, "player": player, "line": line }),
                         );
                         send_error(&tx, &error, &player);
                         continue;
@@ -208,13 +222,21 @@ pub fn handle_connection(
                 if !(command.command_type == CommandType::Connect)
                     && !is_connect.load(Ordering::SeqCst)
                 {
-                    send_error(&tx, &ProtocolError::NotConnected, &command.username);
+                    send_error(
+                        &tx,
+                        &ProtocolError::NotConnected,
+                        &command.username,
+                    );
                     continue;
                 }
                 if command.command_type == CommandType::Connect
                     && is_connect.load(Ordering::SeqCst)
                 {
-                    send_error(&tx, &ProtocolError::AlreadyConnected, &command.username);
+                    send_error(
+                        &tx,
+                        &ProtocolError::AlreadyConnected,
+                        &command.username,
+                    );
                     continue;
                 }
 
