@@ -85,3 +85,14 @@ pub fn log(level: Level, event: &str, fields: Value) {
         }
     }
 }
+
+const MAX_LINE_LEN: usize = 200;
+
+pub fn short(line: &str) -> String {
+    let line = line.trim_end();
+    if line.chars().count() <= MAX_LINE_LEN {
+        return line.to_string();
+    }
+    let cut: String = line.chars().take(MAX_LINE_LEN).collect();
+    format!("{}...", cut)
+}

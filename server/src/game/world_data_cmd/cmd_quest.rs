@@ -1,5 +1,10 @@
 use super::super::struct_world_data::WorldData;
-use crate::{game::trait_view::View, protocol::struct_commands::Command};
+use crate::{
+    game::trait_view::View,
+    protocol::struct_commands::Command,
+    utils::logger::{log, Level},
+};
+use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError, QuestsView, ServerEvent};
 use uuid::Uuid;
 
@@ -32,6 +37,11 @@ impl WorldData {
             .get_mut(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?
             .add_quest(quest.clone())?;
+        log(
+            Level::Info,
+            "quest_accepted",
+            json!({ "player": command.username, "npc": pnj_id, "quest": quest.id }),
+        );
         let player = self
             .players_state
             .get(&command.username)

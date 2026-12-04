@@ -5,7 +5,7 @@ use shared::{
     characters_enum::Characters,
     protocol::{CommandValue, ProtocolError, ServerEvent},
 };
-use uuid::Uuid;
+
 impl WorldData {
     pub fn cmd_connect(
         &mut self,
@@ -15,7 +15,6 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         if self.players_state.contains_key(&command.parameters[0]) {
-            eprint!("{}", format!("{:?}", self.players_state));
             return Err(ProtocolError::NameInUse);
         }
         let (id_tmp, loc_tmp) = self

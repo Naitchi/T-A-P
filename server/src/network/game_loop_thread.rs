@@ -2,6 +2,8 @@ use crate::game::struct_world_data::WorldData;
 use crate::network::server::send_error;
 use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::struct_commands::{Command, CommandType};
+use crate::utils::logger::{log, short, Level};
+use serde_json::json;
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -29,37 +31,66 @@ pub fn game_loop_thread(
             // .take(max_cmd_per_loop) par securité on peut limiter le nombre de cmd
 
             let username = command.username.clone();
-            println!("debug {:#?}", command);
 
             let cmd_result = world.handle_command(&mut command);
 
             match cmd_result {
                 Ok((cmd_result, event_result)) => {
-                    if let Ok(line_result) = cmd_result.to_response() {
-                        let message = format!("{}\n", line_result);
-                        let _ = connections.send_event_result(&username, message);
-
-                        if command.command_type == CommandType::Connect {
-                            let sender = connections.remove(command.username.clone());
-                            if let Some(tx) = sender {
-                                connections.add(command.parameters[0].clone(), tx);
+                    match cmd_result.to_response() {
+                        Ok(line_result) => {
+                            let message = format!("{}\n", line_result);
+                            if connections.send_event_result(&username, message).is_ok() {
+                                log(
+                                    Level::Info,
+                                    "response_sent",
+                                    json!({ "player": username, "line": short(&line_result) }),
+                                );
                             }
-                            let to_send =
-                                format!("CLIENT CONNECT {}", command.parameters[0].clone());
-                            let _ = connections
-                                .send_event_result(&command.parameters[0].clone(), to_send);
-                        }
 
-                        if let Some(events) = event_result {
-                            for event in events {
-                                if let Ok((line_event, recipients)) = world.encode_event(event) {
-                                    for player in recipients.iter() {
-                                        let _ = connections
-                                            .send_event_result(player, line_event.clone());
+                            if command.command_type == CommandType::Connect {
+                                let sender = connections.remove(command.username.clone());
+                                if let Some(tx) = sender {
+                                    connections.add(command.parameters[0].clone(), tx);
+                                }
+                                let to_send =
+                                    format!("CLIENT CONNECT {}", command.parameters[0].clone());
+                                let _ = connections
+                                    .send_event_result(&command.parameters[0].clone(), to_send);
+                            }
+
+                            if let Some(events) = event_result {
+                                for event in events {
+                                    match world.encode_event(event) {
+                                        Ok((line_event, recipients)) => {
+                                            if !recipients.is_empty() {
+                                                log(
+                                                    Level::Info,
+                                                    "event_sent",
+                                                    json!({
+                                                        "line": short(&line_event),
+                                                        "recipients": recipients,
+                                                    }),
+                                                );
+                                            }
+                                            for player in recipients.iter() {
+                                                let _ = connections
+                                                    .send_event_result(player, line_event.clone());
+                                            }
+                                        }
+                                        Err(error) => log(
+                                            Level::Warn,
+                                            "event_not_sent",
+                                            json!({ "player": username, "error": format!("{:?}", error) }),
+                                        ),
                                     }
                                 }
                             }
                         }
+                        Err(error) => log(
+                            Level::Error,
+                            "response_not_sent",
+                            json!({ "player": username, "error": error.to_string() }),
+                        ),
                     }
 
                     if command.command_type == CommandType::Quit {
@@ -68,9 +99,13 @@ pub fn game_loop_thread(
                 }
                 Err(error) => {
                     if let Ok(tx) = connections.get_sender(username.clone()) {
-                        send_error(&tx, &error);
+                        send_error(&tx, &error, &username);
                     } else {
-                        eprintln!("Cannot send error: user '{}'", username);
+                        log(
+                            Level::Error,
+                            "error_not_delivered",
+                            json!({ "player": username, "line": error.to_response() }),
+                        );
                     }
                 }
             }
@@ -94,7 +129,11 @@ pub fn game_loop_thread(
         drop(connections);
         drop(world);
         if count_late >= fix_delta {
-            eprintln!("Server sim late: {:?}", count_late);
+            log(
+                Level::Warn,
+                "tick_late",
+                json!({ "late_ms": count_late.as_millis() as u64 }),
+            );
 
             continue;
         }

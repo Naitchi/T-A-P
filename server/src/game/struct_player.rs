@@ -1,6 +1,8 @@
 use crate::game::struct_item::{BodyPart, EquipementItem, Item, ItemType};
 use crate::game::struct_world_config::Quest;
 use crate::game::struct_world_config::{generate_uuid, Npc, SpawnConfig};
+use crate::utils::logger::{log, Level};
+use serde_json::json;
 use shared::characters_enum::Characters;
 use std::collections::HashMap;
 
@@ -302,6 +304,11 @@ impl Entity {
 
     pub fn finish_quest(&mut self, quest: &Quest) {
         if let Some(removed) = self.active_quests.remove(&quest.id) {
+            log(
+                Level::Info,
+                "quest_completed",
+                json!({ "player": self.get_name(), "quest": removed.id }),
+            );
             self.finished_quests.insert(removed.id.clone(), removed);
         }
     }
