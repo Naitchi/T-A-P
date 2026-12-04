@@ -68,7 +68,9 @@ impl WorldData {
             .players_state
             .get(&from)
             .ok_or(ProtocolError::internal("Err player unknown"))?;
-        let players_name = self.get_players_in(&player.get_location_id());
+        let player_loc_id = player.get_location_id();
+        let loc = self.get_location(&player_loc_id)?;
+        let players_name = loc.players_name.clone();
         for name in players_name {
             let chat_msg = ChatMessage {
                 from: from.clone(),

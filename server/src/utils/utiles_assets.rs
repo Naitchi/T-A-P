@@ -1,6 +1,6 @@
-use shared::tiles_enum::Tile;
+use shared::{protocol::ProtocolError, tiles_enum::Tile};
 
-pub fn fill_walls(map_walls: &Vec<String>) -> Vec<Vec<Vec<Tile>>> {
+pub fn fill_walls(map_walls: &Vec<String>) -> Result<Vec<Vec<Vec<Tile>>>, ProtocolError> {
     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
     let mut map_objects: Vec<Vec<Vec<Tile>>> = Vec::new();
     let mut line: usize = 0;
@@ -16,7 +16,7 @@ pub fn fill_walls(map_walls: &Vec<String>) -> Vec<Vec<Vec<Tile>>> {
         for token in row_str.split_whitespace() {
             let mut cell_infos: Vec<Tile> = vec![];
             for index in token.split(',') {
-                let tile_wall: Tile = str_to_tile(index);
+                let tile_wall: Tile = str_to_tile(index)?;
                 if tile_wall != Tile::Empty {
                     cell_infos.push(tile_wall)
                 }
@@ -36,12 +36,12 @@ pub fn fill_walls(map_walls: &Vec<String>) -> Vec<Vec<Vec<Tile>>> {
         map_objects.push(vec![vec![Tile::Void]; max_cols]);
         line += 1;
     }
-    map_objects
+    Ok(map_objects)
 }
 
-pub fn str_to_tile(index: &str) -> Tile {
+pub fn str_to_tile(index: &str) -> Result<Tile, ProtocolError> {
     // usefull for the passage from seed to map. convert a str to its corresponding enum
-    match index {
+    let tile = match index {
         "WU" => Tile::WallUp,
         "WB" => Tile::WallSub,
         "WE" => Tile::WallEnd,
@@ -94,8 +94,9 @@ pub fn str_to_tile(index: &str) -> Tile {
         "RC" => Tile::RedCarpet,
         "JN" => Tile::JailN,
         "JE" => Tile::JailE,
-        _ => Tile::Empty,
-    }
+        _ => return Err(ProtocolError::internal(&format!("Error during fill walls, index {} unknown", index)))
+    };
+    Ok(tile)
 }
 
 pub fn activate_tile(tile: &Tile) -> Tile {

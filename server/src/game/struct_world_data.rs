@@ -149,7 +149,7 @@ impl WorldData {
                         ))?;
                 exits.insert(direction.clone(), lc_exit.id.clone());
             }
-            let map = fill_walls(&lc.seed);
+            let map = fill_walls(&lc.seed)?;
             let loc = Location::new(&lc, items_id, npcs_id, exits, map);
             locations.insert(loc.id.clone(), loc);
         }
@@ -168,7 +168,7 @@ impl WorldData {
                 CommandType::Inventory,
                 WorldData::cmd_inventory as FnCmdResult,
             ),
-            (CommandType::Talk, WorldData::cmd_talk as FnCmdResult), // TODO
+            (CommandType::Talk, WorldData::cmd_talk as FnCmdResult),
             (CommandType::Status, WorldData::cmd_status as FnCmdResult),
             (CommandType::Quest, WorldData::cmd_quest as FnCmdResult),
             (CommandType::Quests, WorldData::cmd_quests as FnCmdResult),
@@ -203,16 +203,6 @@ impl WorldData {
                 .collect();
         }
         Ok(players_in_fight)
-    }
-
-    pub fn get_players_in(&self, room_id: &Uuid) -> Vec<String> {
-        let lst_players = self
-            .players_state
-            .iter()
-            .filter(|(_, v)| v.get_location_id() == *room_id)
-            .map(|(key, _)| key.to_string())
-            .collect();
-        lst_players
     }
 
     pub fn add_player(&mut self, to_add: Entity) {

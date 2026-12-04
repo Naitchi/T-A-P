@@ -305,14 +305,21 @@ items:
     description: "A stone used to create life to this world"
     cost: 2147483647
     item_type: !Special
-      quest_id: "test"
+      quest_id: []
   
   Secret:
     name: "The stone of reality"
     description: "A piece of the reality itself"
     cost: 2147483647
     item_type: !Special
-      quest_id: "test"
+      quest_id: []
+  
+  tile:
+    name: "Tile"
+    description: "A tile"
+    cost: 1
+    item_type: !Special
+      quest_id: ["the_truth"]
 
 
 npcs:
