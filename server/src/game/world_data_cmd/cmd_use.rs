@@ -126,7 +126,7 @@ impl WorldData {
         result
     }
 
-    // TODO: Verifier la quantite et tout ce qui s'en suit
+    // TODO: Verifier la quantite et tout ce qui s'en suit + split stack
     pub fn cmd_use_consumable(
         &mut self,
         command: &Command,

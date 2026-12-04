@@ -4,7 +4,6 @@ use crate::utils::logger::{log, Level};
 use serde_json::json;
 use shared::protocol::{CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent};
 
-// TODO HERE WIP
 impl WorldData {
     pub fn cmd_move(
         &mut self,
@@ -76,8 +75,4 @@ impl WorldData {
 
         Ok((result, Some(events)))
     }
-
-    // pub fn get_mut_cmd_move(&mut self) -> Result<&mut Entity, >{
-
-    // }
 }

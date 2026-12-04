@@ -127,7 +127,6 @@ pub fn check_locations(wc: &WorldConfig) -> Result<(), ProtocolError> {
                     "Exit location with key {} not found",
                     key_loc_exit
                 )))?;
-            // let key_actual_loc = loc.exits.get(&oposit_dir)
             let key_actual_loc = exit_loc
                 .exits
                 .get(&oposit_dir)
