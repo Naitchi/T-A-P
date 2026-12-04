@@ -4,4 +4,3 @@ pub mod entity_state;
 pub mod protocol;
 pub mod struct_fight;
 pub mod tiles_enum;
-pub mod struct_info_display;

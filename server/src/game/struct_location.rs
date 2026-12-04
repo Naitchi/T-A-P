@@ -1,7 +1,6 @@
 use crate::game::{struct_world_config::LocationConfig, struct_world_data::WorldData};
 use serde::Deserialize;
 use shared::{protocol::ProtocolError, tiles_enum::Tile};
-use crate::game::struct_world_config::ItemPos;
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -16,7 +15,7 @@ pub struct Location {
     pub npcs_id: Vec<Uuid>,
     pub dead_npcs_id: Vec<Uuid>,
     pub players_name: Vec<String>,
-    pub map: Vec<Vec<Vec<Tile>>>
+    pub map: Vec<Vec<Vec<Tile>>>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -31,7 +30,7 @@ impl Location {
         items_id: Vec<Uuid>,
         npcs_id: Vec<Uuid>,
         exits: HashMap<String, Uuid>,
-        map: Vec<Vec<Vec<Tile>>>
+        map: Vec<Vec<Vec<Tile>>>,
     ) -> Location {
         Location {
             id: lc.id.clone(),

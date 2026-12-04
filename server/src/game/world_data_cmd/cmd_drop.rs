@@ -3,7 +3,7 @@ use crate::game::struct_item::Item;
 use crate::game::struct_location::Location;
 use crate::game::struct_player::Entity;
 use crate::{
-    game::{struct_item::ItemType},
+    game::struct_item::ItemType,
     protocol::struct_commands::Command,
     utils::logger::{log, Level},
 };
@@ -15,15 +15,16 @@ impl WorldData {
     pub fn get_mut_cmd_drop(
         &mut self,
         player_name: &str,
-        item_id: Uuid
-    ) -> Result<(&mut Entity,&mut Location, &mut Item), ProtocolError> {
+        item_id: Uuid,
+    ) -> Result<(&mut Entity, &mut Location, &mut Item), ProtocolError> {
         let WorldData {
             players_state,
             locations_state,
             items_state,
             ..
         } = self;
-        let item_mut = items_state.get_mut(&item_id)
+        let item_mut = items_state
+            .get_mut(&item_id)
             .ok_or(ProtocolError::ItemNotFound)?;
         let player = players_state
             .get_mut(player_name)
@@ -45,8 +46,8 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         let player_name = command.username.clone();
-        let item_id =
-            Uuid::parse_str(&command.parameters[0]).map_err(|_| ProtocolError::InvalidArguments)?;
+        let item_id = Uuid::parse_str(&command.parameters[0])
+            .map_err(|_| ProtocolError::InvalidArguments)?;
 
         let (mut_player, mut_location, item_mut) = {
             let player = self.get_entity(&player_name)?;
@@ -76,8 +77,12 @@ impl WorldData {
         let event_update_room = self.update_room(&location_id)?;
         let mut events = Vec::new();
         events.push(event_update_room);
-        let event_update_inventory = self.update_inventory(&command.username.clone())?;
+        let event_update_inventory =
+            self.update_inventory(&command.username.clone())?;
         events.push(event_update_inventory);
-        return Ok((CommandValue::DropValue(item_id.to_string()), Some(events)));
+        return Ok((
+            CommandValue::DropValue(item_id.to_string()),
+            Some(events),
+        ));
     }
 }

@@ -17,7 +17,7 @@ impl WorldData {
         if self.players_state.contains_key(&command.parameters[0]) {
             return Err(ProtocolError::NameInUse);
         }
-        let (id_tmp, loc_tmp) = self
+        let (_, loc_tmp) = self
             .world_config
             .world
             .locations
@@ -26,7 +26,8 @@ impl WorldData {
             .ok_or(ProtocolError::internal("Location start not found"))?;
         let id = loc_tmp.id;
         let character: Characters = match command.parameters.get(1) {
-            Some(raw) => serde_json::from_str(raw).map_err(|_| ProtocolError::InvalidArguments)?,
+            Some(raw) => serde_json::from_str(raw)
+                .map_err(|_| ProtocolError::InvalidArguments)?,
             None => Characters::PnjBlueSkull,
         };
         let spawn_coord: (f32, f32) = (3.0, 5.0);

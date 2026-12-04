@@ -358,8 +358,7 @@ player who starts a fight also takes the hits for the group.
 
 - **Player death**: the player respawns at the entrance with **half of their max HP**
   (`EVT PLAYER RESPAWN`). The subject forbids permadeath.
-- **NPC death**: the NPC is removed from the room and does not come back until the
-  server restarts.
+- **NPC death**: the NPC is removed from the room and respawn when a player enter the empty from players room.
 - **Loot**: each player on the winning team receives **their own copy** of the
   inventory of every defeated NPC, as defined in `world.yaml` (Zombie: Rotten Flesh,
   Benoit the orc: underware). Groups are not penalised for fighting together.
@@ -601,7 +600,7 @@ Also check `TAKE` and `DROP` on the Stone of creation (a copy stays in the room,
 
 ## Resources
 
-- [RFC 42TAP](protocol-rfc.html): the protocol specification for this project.
+- RFC 42TAP: the protocol specification for this project.
 - [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), [RFC 5234 (ABNF)](https://www.rfc-editor.org/rfc/rfc5234), [RFC 3629 (UTF-8)](https://www.rfc-editor.org/rfc/rfc3629).
 - [The Rust Programming Language](https://doc.rust-lang.org/book/), especially the
   chapter on concurrency (threads, `mpsc` channels, `Arc<Mutex>`) and the final project

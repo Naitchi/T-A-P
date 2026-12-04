@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 use std::collections::HashMap;
+use uuid::Uuid;
 
 use crate::{entity_state::EntityState, tiles_enum::Tile};
 
@@ -29,8 +29,7 @@ fn join_and(words: &[&str]) -> String {
 
 impl Room {
     pub fn get_id_by_name(&self, name: &str) -> Option<Uuid> {
-        let rslt: Vec<&EntityState> =
-            self.npcs.iter().filter(|npc| npc.name == name).collect();
+        let rslt: Vec<&EntityState> = self.npcs.iter().filter(|npc| npc.name == name).collect();
 
         if rslt.is_empty() {
             return None;
@@ -146,15 +145,47 @@ pub struct ItemView {
     // pub details: serde_json::Value, // Consommable, equipement
 }
 
-#[derive(Debug, Serialize, Clone, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub enum QuestTypeView {
+    Kill(KillQuestView),
+    Harvest(HarvestQuestView),
+}
 
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct KillQuestView {
+    pub kill: Vec<QuestRequirementsView>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct HarvestQuestView {
+    pub harvest: Vec<QuestRequirementsView>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct QuestRequirementsView {
+    pub name: String,
+    pub qtt: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct QuestSucessView {
+    pub rewards: Vec<RewardView>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct RewardView {
+    pub name: String,
+    pub qtt: usize,
+}
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
 pub struct QuestView {
     pub id: Uuid,
     pub name: String,
     pub giver: String,
     pub description: String,
-    pub needs: Vec<(String, u32)>,
-    pub succes: Vec<(String, u32)>,
+    pub quest_type: QuestTypeView,
+    pub sucess: QuestSucessView,
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]

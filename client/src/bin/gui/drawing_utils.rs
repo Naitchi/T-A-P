@@ -2,6 +2,7 @@ use crate::assets::*;
 use crate::color_def::{
     BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
 };
+use crate::game::EntitiesGui;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
@@ -213,8 +214,7 @@ pub fn draw_fight_scene(
     fight: &Fight,
     tw: f32,
     th: f32,
-    entities: &mut Vec<GraphicEntity>,
-    player: &mut GraphicEntity,
+    entities_struct: &mut EntitiesGui,
     zoom: f32,
 ) {
     let title = "COMBAT";
@@ -226,73 +226,28 @@ pub fn draw_fight_scene(
         30.0 * zoom,
         TEXT_COLOR,
     );
-    for (i, fighter) in fight.blue.iter().enumerate() {
-        let x = 5.0;
-        let y = 5.0 + i as f32 * 2.0;
-        let hp = fighter.stats.get("hp").copied().unwrap_or(0);
-        let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
-        if fighter.name == player.name {
-            draw_health_bar(
-                x * PIX_PER_CELL * zoom,
-                (y * PIX_PER_CELL - 10.0) * zoom,
-                tw,
-                2.0 * zoom,
-                hp,
-                hp_max,
-                zoom,
-            );
-            player.draw_entity(tw, th, (y, x), zoom);
-            player.fight_pos = (x, y);
-        } else if let Some(entity) = entities
-            .iter_mut()
-            .find(|entity| entity.name == fighter.name)
-        {
-            draw_health_bar(
-                x * PIX_PER_CELL * zoom,
-                (y * PIX_PER_CELL - 10.0) * zoom,
-                tw,
-                2.0 * zoom,
-                hp,
-                hp_max,
-                zoom,
-            );
-            entity.draw_entity(tw, th, (y, x), zoom);
-            entity.fight_pos = (x, y);
-        }
-    }
-    for (i, fighter) in fight.red.iter().enumerate() {
-        let x = 15.0;
-        let y = 5.0 + i as f32 * 2.0;
-        let hp = fighter.stats.get("hp").copied().unwrap_or(0);
-        let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
-
-        if fighter.name == player.name {
-            draw_health_bar(
-                x * PIX_PER_CELL * zoom,
-                (y * PIX_PER_CELL - 10.0) * zoom,
-                tw,
-                2.0 * zoom,
-                hp,
-                hp_max,
-                zoom,
-            );
-            player.draw_entity(tw, th, (y, x), zoom);
-            player.fight_pos = (x, y);
-        } else if let Some(entity) = entities
-            .iter_mut()
-            .find(|entity| entity.name == fighter.name)
-        {
-            draw_health_bar(
-                x * PIX_PER_CELL * zoom,
-                (y * PIX_PER_CELL - 10.0) * zoom,
-                tw,
-                2.0 * zoom,
-                hp,
-                hp_max,
-                zoom,
-            );
-            entity.draw_entity(tw, th, (y, x), zoom);
-            entity.fight_pos = (x, y);
+    for (team, x) in [(&fight.blue, 5.0), (&fight.red, 15.0)] {
+        for (i, fighter) in team.iter().enumerate() {
+            let y = 5.0 + i as f32 * 2.0;
+            let hp = fighter.stats.get("hp").copied().unwrap_or(0);
+            let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
+            if let Some(entity) = entities_struct
+                .entities
+                .iter_mut()
+                .find(|entity| entity.id == String::from(fighter.id))
+            {
+                draw_health_bar(
+                    x * PIX_PER_CELL * zoom,
+                    (y * PIX_PER_CELL - 10.0) * zoom,
+                    tw,
+                    2.0 * zoom,
+                    hp,
+                    hp_max,
+                    zoom,
+                );
+                entity.draw_entity(tw, th, (y, x), zoom);
+                entity.fight_pos = (x, y);
+            }
         }
     }
 }

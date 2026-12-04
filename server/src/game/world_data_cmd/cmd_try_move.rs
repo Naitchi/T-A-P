@@ -1,7 +1,6 @@
 use super::super::struct_player::{Direction, Entity};
 use crate::game::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use crate::utils::utiles_assets::fill_walls;
 use crate::utils::utiles_assets::is_blocking;
 use shared::const_def::PLAYER_SPEED;
 use shared::protocol::UpdateMovement;
@@ -50,6 +49,10 @@ impl WorldData {
             "S" => movement.direction = Some(Direction::Down),
             "E" => movement.direction = Some(Direction::Right),
             "W" => movement.direction = Some(Direction::Left),
+            "NE" => movement.direction = Some(Direction::UpRight),
+            "NW" => movement.direction = Some(Direction::UpLeft),
+            "SE" => movement.direction = Some(Direction::DownRight),
+            "SW" => movement.direction = Some(Direction::DownLeft),
             _ => return Err(ProtocolError::InvalidArguments),
         }
         let response = "OK TRY_MOVE START".to_string();
@@ -137,8 +140,7 @@ impl WorldData {
                 .locations_state
                 .get(&loc_id)
                 .ok_or(ProtocolError::LocationNotFound)?;
-            let map = fill_walls(&loc.seed.clone());
-            let _ = WorldData::update_player_coord(player, direction, delta_time, &map);
+            let _ = WorldData::update_player_coord(player, direction, delta_time, &loc.map);
             let p_in_room = players_in
                 .get(&player.get_name())
                 .ok_or(ProtocolError::internal(
@@ -148,6 +150,7 @@ impl WorldData {
                 player_name: player.get_name(),
                 player_coord: player.get_coord(),
                 players_in_room: p_in_room.clone(),
+                player_flip: player.get_flip(),
             };
             let event = ServerEvent::UpdatePlayerMovement(update_mov);
             events.push(event);
@@ -165,6 +168,7 @@ impl WorldData {
         let new_x: f32;
         let new_y: f32;
         let (x, y) = player.get_coord();
+        let diag = 2.0_f32.sqrt() / 2.0;
         match direction {
             Direction::Up => {
                 new_y = y + PLAYER_SPEED * d_time_sec * -1.0;
@@ -175,17 +179,43 @@ impl WorldData {
                 new_x = x;
             }
             Direction::Right => {
+                player.set_flip(false);
                 new_x = x + PLAYER_SPEED * d_time_sec * 1.0;
                 new_y = y;
             }
             Direction::Left => {
+                player.set_flip(true);
                 new_x = x + PLAYER_SPEED * d_time_sec * -1.0;
                 new_y = y;
             }
+            Direction::UpRight => {
+                player.set_flip(false);
+                new_x = x + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
+                new_y = y + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+            }
+            Direction::UpLeft => {
+                player.set_flip(true);
+                new_x = x + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_y = y + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+            }
+            Direction::DownRight => {
+                player.set_flip(false);
+                new_x = x + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
+                new_y = y + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
+            }
+            Direction::DownLeft => {
+                player.set_flip(true);
+                new_x = x + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_y = y + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
+            }
         }
 
-        if can_moove(map, (new_x, new_y)) {
-            player.set_coord((new_x, new_y));
+        if can_moove(map, (x, new_y)) {
+            player.set_coord_y(new_y);
+        }
+        let (_, y) = player.get_coord();
+        if can_moove(map, (new_x, y)) {
+            player.set_coord_x(new_x);
         } else {
             let mov = player
                 .get_mut_movement()

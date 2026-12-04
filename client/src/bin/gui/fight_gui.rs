@@ -14,26 +14,11 @@ impl Game {
         let select_color = Color::new(2.0, 0.5, 0.5, 0.5);
         let transparancy = Color::new(0.78, 0.78, 0.78, 0.00);
         for (_i, fighter) in fight.blue.iter().enumerate() {
-            if fighter.name == self.s_entities.player.name {
-                let (x, y) = self.s_entities.player.fight_pos;
-                if draw_button(
-                    x * PIX_PER_CELL * self.zoom,
-                    y * PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    "",
-                    self.zoom,
-                    select_color,
-                    transparancy,
-                    transparancy,
-                ) {
-                    self.s_fight.target = Some(self.s_entities.player.id.clone());
-                }
-            } else if let Some(entity) = self
+            if let Some(entity) = self
                 .s_entities
                 .entities
                 .iter()
-                .find(|entity| entity.name == fighter.name)
+                .find(|entity| entity.id == String::from(fighter.id))
             {
                 let (x, y) = entity.fight_pos;
                 if draw_button(
@@ -52,26 +37,11 @@ impl Game {
             }
         }
         for (_i, fighter) in fight.red.iter().enumerate() {
-            if fighter.name == self.s_entities.player.name {
-                let (x, y) = self.s_entities.player.fight_pos;
-                if draw_button(
-                    x * PIX_PER_CELL * self.zoom,
-                    y * PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    "",
-                    self.zoom,
-                    select_color,
-                    transparancy,
-                    transparancy,
-                ) {
-                    self.s_fight.target = Some(self.s_entities.player.id.clone());
-                }
-            } else if let Some(entity) = self
+            if let Some(entity) = self
                 .s_entities
                 .entities
                 .iter()
-                .find(|entity| entity.name == fighter.name)
+                .find(|entity| entity.id == String::from(fighter.id))
             {
                 let (x, y) = entity.fight_pos;
                 if draw_button(
@@ -103,7 +73,10 @@ impl Game {
             return;
         };
         if let Some(player_turn) = fight.player_turn.clone() {
-            if player_turn == self.s_entities.player.id.clone() {
+            let Some(player) = self.s_entities.player() else {
+                return;
+            };
+            if player_turn == player.name.clone() {
                 self.select_entity_fight();
             };
         }
@@ -127,12 +100,15 @@ impl Game {
                 self.send_command(&command);
             }
         } else if let Some(player_turn) = fight.player_turn.clone() {
-            if self.s_entities.player.id == player_turn {
+            let Some(player) = self.s_entities.player() else {
+                return;
+            };
+            if player.name == player_turn {
                 let mut next_y = y + spacing;
 
                 if let Some(target) = target_opt {
-                    let target_name = if target == self.s_entities.player.id {
-                        self.s_entities.player.name.clone()
+                    let target_name = if target == player.id {
+                        player.name.clone()
                     } else {
                         self.s_entities
                             .entities
@@ -201,18 +177,17 @@ impl Game {
         rect_height: f32,
         category: InventoryCategory,
     ) {
-        let inventory_tab_category: Vec<ItemView> = self
-            .s_entities
-            .player
+        let Some(player) = self.s_entities.player() else {
+            return;
+        };
+        let inventory_tab_category: Vec<ItemView> = player
             .inventory
             .items
             .iter()
             .filter(|item| InventoryCategory::matches_category(item, category))
             .cloned()
             .collect();
-        let inventory_tab: Vec<ItemView> = self
-            .s_entities
-            .player
+        let inventory_tab: Vec<ItemView> = player
             .inventory
             .items
             .iter()
@@ -269,7 +244,8 @@ impl Game {
             if button_y < content_top || button_y + button_height > content_bottom {
                 continue;
             }
-            let is_selected = self.s_fight.selected_fight_item.as_deref() == Some(String::from(item.id).as_str());
+            let is_selected =
+                self.s_fight.selected_fight_item.as_deref() == Some(String::from(item.id).as_str());
             let (hovered_color, button_color, text_color) = if is_selected {
                 (ORANGE, GOLD, TEXT_DIM)
             } else {
@@ -316,7 +292,7 @@ impl Game {
                     ) {
                         if let Some(target) = self.s_fight.target.clone() {
                             self.s_fight.selected_fight_item = None;
-                            command_to_send = Some(format!("USE {} {}", item.id, target));
+                            command_to_send = Some(format!("USE CONSUM {} {}", item.id, target));
                         }
                     }
                 }
@@ -339,8 +315,7 @@ impl Game {
                         TEXT_COLOR,
                     ) {
                         self.s_fight.selected_fight_item = None;
-                        command_to_send =
-                            Some(format!("USE {} {}", item.id, self.s_entities.player.id))
+                        command_to_send = Some(format!("USE EQUIP {} {}", item.id, player.name))
                     }
                 }
             }
@@ -353,7 +328,10 @@ impl Game {
             //COLOR
         }
         if let Some(selected) = &self.s_fight.selected_fight_item {
-            if !inventory_tab.iter().any(|item| String::from(item.id).as_str() == selected) {
+            if !inventory_tab
+                .iter()
+                .any(|item| String::from(item.id).as_str() == selected)
+            {
                 self.s_fight.selected_fight_item = None;
             }
         }
