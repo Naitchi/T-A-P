@@ -19,8 +19,9 @@ pub fn load_world_config() -> Result<WorldConfig, ProtocolError> {
 // verifier les items et les mobs necessaire pour valider les quetes
 // verifier les exists des salles, elles doivent etre a double sens => check
 // verifier les tile bloquantes pour empecher le jouer de sortir de la map
+// TODO requete 1024octets + verifier le \n et attendre 300ms (a voir) pour les command destructuré
 
-// worlddata.get_players_in ne sert plus a rien => utiliser room.get_players_in()
+// worlddata.get_players_in ne sert plus a rien => utiliser room.get_players_in() => check
 
 pub fn get_oposit_dir(dir: &str) -> Result<String, ProtocolError> {
     let oposit = match dir {

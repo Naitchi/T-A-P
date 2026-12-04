@@ -39,9 +39,8 @@ impl WorldData {
             npcs_view.push(npc_view);
         }
         let players_fight = self.get_players_fight(&player_loc_id)?;
-        let npc_descriptions = self.npc_descriptions(&npcs_view); // TODO WIP HERE
+        let npc_descriptions = self.npc_descriptions(&npcs_view);
 
-        // let players_in = self.get_players_in(&player_loc_id);
         let mut players_view: Vec<EntityState>= Vec::new();
         for p in players_in.clone() {
             let state = self.get_entity_state(&p)?;
