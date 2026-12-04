@@ -205,16 +205,6 @@ impl WorldData {
         Ok(players_in_fight)
     }
 
-    // pub fn get_players_in(&self, room_id: &Uuid) -> Vec<String> {
-    //     let lst_players = self
-    //         .players_state
-    //         .iter()
-    //         .filter(|(_, v)| v.get_location_id() == *room_id)
-    //         .map(|(key, _)| key.to_string())
-    //         .collect();
-    //     lst_players
-    // }
-
     pub fn add_player(&mut self, to_add: Entity) {
         if !self
             .players_state

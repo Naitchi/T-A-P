@@ -1,6 +1,8 @@
 use crate::game::{struct_item::ItemType, struct_world_config::{QuestType, WorldConfig}};
+use serde_json::json;
 use shared::protocol::ProtocolError;
 use std::{fs::File, io::BufReader};
+use crate::utils::logger::{log, Level};
 
 pub fn load_world_config() -> Result<WorldConfig, ProtocolError> {
     let file = File::open("server/config/world.yaml")
@@ -9,9 +11,15 @@ pub fn load_world_config() -> Result<WorldConfig, ProtocolError> {
 
     let config: WorldConfig = yaml_serde::from_reader(reader)
         .map_err(|e| ProtocolError::internal(&format!("Error during world loading: {}", e)))?;
-    let _ = check_world_conf(&config)?;
+    if let Err(error) = check_world_conf(&config) {
+        log(Level::Error, "nok_parsing_validation", json!({"parsing": "NOK", "error": format!("{:#?}", error)}));
+        return Err(error)
+    }
+    else {
+        log(Level::Info, "ok_parsing_validation", json!({"parsing": "OK"}));
+        return Ok(config)
+    }
 
-    Ok(config)
 }
 
 // TODO requete 1024octets + verifier le \n et attendre 300ms (a voir) pour les command destructuré
@@ -60,7 +68,7 @@ pub fn check_item(wc: &WorldConfig) -> Result<(), ProtocolError> {
                         .ok_or(ProtocolError::internal(&format!("Error parsing, quest {} unknown for special item {}",quest, item_key )))?;
                 }
             },
-            // TODO check other item type
+            // TODO check other item type ?
             _ => continue
         }
     }

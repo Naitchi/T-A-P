@@ -46,10 +46,6 @@ impl Location {
         }
     }
 
-    pub fn get_players_in(&self) -> Vec<String> {
-        self.players_name.clone()
-    }
-
 }
 
 impl WorldData {
