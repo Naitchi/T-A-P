@@ -3,7 +3,6 @@ use crate::color_def::{BACKGROUND_COLOR, TEXT_COLOR};
 use crate::drawing_utils::*;
 use crate::graphical_entity::GraphicEntity;
 use client::net::ServerListener;
-use macroquad::audio::play_sound;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
@@ -63,8 +62,9 @@ pub struct ChatDungeon {
     pub current_message: String,
 }
 
+#[derive(Debug)]
 pub struct EntitiesGui {
-    pub player: GraphicEntity,
+    pub player_name: String,
     pub entities: Vec<GraphicEntity>,
     pub npcs: Vec<EntityState>, // DEBUG PURPOSE
     pub players: Vec<EntityState>,
@@ -73,6 +73,17 @@ pub struct EntitiesGui {
     player_texture: Texture2D,
     players_connected: u32,
     pub players_in_room: u32,
+}
+
+impl EntitiesGui {
+    pub fn player(&self) -> Option<&GraphicEntity> {
+        self.entities.iter().find(|e| e.name == self.player_name)
+    }
+
+    pub fn player_mut(&mut self) -> Option<&mut GraphicEntity> {
+        let name = &self.player_name;
+        self.entities.iter_mut().find(|e| &e.name == name)
+    }
 }
 
 pub struct WorldGUI {
@@ -115,23 +126,24 @@ impl ServerListener for Game {
             }
             return;
         }
-        if let Some(rest) = line.strip_prefix("try_move=") {
-            if let Some((x, y)) = rest.split_once(',') {
-                if let (Ok(x), Ok(y)) = (x.parse::<f32>(), y.parse::<f32>()) {
-                    self.s_entities.player.pos = (x, y);
-                    return;
-                }
-            }
-            return;
-        }
-        println!("{}", line);
         match ServerMessage::from_response(&line) {
             Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
-                self.s_entities.player.update_from_server(&state);
+                if let Some(p) = self.s_entities.player_mut() {
+                    p.update_from_server(&state);
+                } else {
+                    let texture = self.s_entities.player_texture.clone();
+                    let entity = Game::create_entity(&state, vec![], texture);
+                    self.s_entities.entities.push(entity);
+                }
             }
             Some(ServerMessage::Event(ServerEvent::UpdateFight(fight))) => {
-                self.s_entities.player.flip = true;
+                if let Some(p) = self.s_entities.player_mut() {
+                    p.flip = true;
+                }
                 self.interpret_fight(fight);
+            }
+            Some(ServerMessage::Event(ServerEvent::UpdatePlayerMovement(update_move))) => {
+                self.interpret_movement(update_move);
             }
             Some(ServerMessage::Event(ServerEvent::RoomLeave(player))) => {
                 self.interpret_leave(player);
@@ -163,7 +175,7 @@ impl ServerListener for Game {
 
 impl Game {
     pub async fn init(
-        player_state: EntityState,
+        player_name: String,
         map_objects: Vec<Vec<Vec<Tile>>>,
         writer: TcpStream,
         event_box: Option<Receiver<String>>,
@@ -178,8 +190,6 @@ impl Game {
         player_texture.set_filter(FilterMode::Nearest);
         let stuff_texture = load_texture("data/assets/stuff_assets.png").await.unwrap();
         stuff_texture.set_filter(FilterMode::Nearest);
-        let player: GraphicEntity =
-            Game::create_entity(&player_state, vec![], player_texture.clone());
         let s_fight = FightGUI {
             fight_scene: None,
             target: None,
@@ -197,7 +207,7 @@ impl Game {
             current_message: "".to_string(),
         };
         let s_entities = EntitiesGui {
-            player,
+            player_name,
             entities: vec![],
             npcs: vec![],
             players: vec![],
@@ -246,7 +256,7 @@ impl Game {
             stuff,
             player_state.character.clone(),
             player_state.coord,
-            false,
+            player_state.flip,
             player_state.stats.clone(),
             player_state.location.clone(),
             player_state.inventory.clone(),
@@ -270,22 +280,13 @@ impl Game {
     }
 
     fn add_new_entities(&mut self) {
-        let player_name = &self.s_entities.player.name;
-        let candidates_npcs = self.s_entities.npcs.iter().chain(
-            self.s_entities
-                .players
-                .iter()
-                .filter(|p| &p.name != player_name),
-        );
+        let candidates = self
+            .s_entities
+            .npcs
+            .iter()
+            .chain(self.s_entities.players.iter());
 
-        let candidates_players = self.s_entities.players.iter().chain(
-            self.s_entities
-                .players
-                .iter()
-                .filter(|p| &p.name != player_name),
-        );
-
-        for state in candidates_npcs.chain(candidates_players) {
+        for state in candidates {
             if self
                 .s_entities
                 .entities
@@ -294,27 +295,27 @@ impl Game {
             {
                 continue;
             }
-            let is_player = character_type(&state.character);
-            let texture: Texture2D;
-            if !is_player {
-                texture = self.s_entities.pnj_texture.clone()
+            let texture = if character_type(&state.character) {
+                self.s_entities.player_texture.clone()
             } else {
-                texture = self.s_entities.player_texture.clone()
-            }
+                self.s_entities.pnj_texture.clone()
+            };
             let entity = Game::create_entity(state, vec![], texture);
             self.s_entities.entities.push(entity);
         }
     }
 
     fn display_game(&mut self) -> u8 {
-        if self.s_entities.player.is_fighting {
+        let Some(player) = self.s_entities.player() else {
+            return CONTINUE;
+        };
+        if player.is_fighting {
             if let Some(fight) = &self.s_fight.fight_scene {
                 draw_fight_scene(
                     fight,
                     self.s_world.tile_width,
                     self.s_world.tile_height,
-                    &mut self.s_entities.entities,
-                    &mut self.s_entities.player,
+                    &mut self.s_entities,
                     self.zoom,
                 );
                 self.draw_interaction_menu_fight();
@@ -334,7 +335,7 @@ impl Game {
             let map_height =
                 self.s_world.map_objects.len() as f32 * self.s_world.tile_height * self.zoom;
             draw_hud(
-                &self.s_entities.player,
+                player,
                 self.s_entities.players_connected,
                 self.s_entities.players_in_room,
                 self.zoom,
@@ -358,7 +359,6 @@ impl Game {
     pub async fn run_game(&mut self) -> u8 {
         let mut nb_dots: u32 = 0;
         let mut tick = 0;
-        self.send_command("INFO_DISPLAY");
         self.send_command("STATUS");
         loop {
             tick += 1;

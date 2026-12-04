@@ -29,7 +29,6 @@ pub fn game_loop_thread(
             // .take(max_cmd_per_loop) par securité on peut limiter le nombre de cmd
 
             let username = command.username.clone();
-            println!("debug {:#?}", command);
 
             let cmd_result = world.handle_command(&mut command);
 

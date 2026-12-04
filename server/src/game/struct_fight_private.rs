@@ -114,7 +114,6 @@ impl FightPrivate {
     }
 
     pub fn add_in_team(&mut self, player_name: &String, team: Team) -> Result<(), ProtocolError> {
-        println!("{:#?}", self);
         if self.team_of(player_name).is_none() && self.status == Status::WAITING4START {
             match team {
                 Team::Red => self.red.push(player_name.clone()),

@@ -137,8 +137,10 @@ impl Game {
             10.0 * zoom,
             TEXT_COLOR,
         );
-
-        let stats = &self.s_entities.player.stats;
+        let Some(player) = self.s_entities.player() else {
+            return;
+        };
+        let stats = player.stats.clone();
         let mut y = min_height + title_size.height + margin + line_height;
 
         if let (Some(hp), Some(hp_max)) = (stats.get("hp"), stats.get("hp_max")) {
@@ -203,18 +205,29 @@ impl Game {
     }
 
     pub fn draw_interaction_menu_dungon(&self) {
+        let Some(player) = self.s_entities.player() else {
+            return;
+        };
         for entity in self.s_entities.entities.iter() {
-            if self.dist(entity.pos, self.s_entities.player.pos) <= 1.0 {
+            if self
+                .s_entities
+                .players
+                .iter()
+                .any(|p| String::from(p.id) == entity.id)
+            {
+                continue;
+            }
+            if self.dist(entity.pos, player.pos) <= 1.0 {
                 self.draw_pnj_menu(entity);
             }
         }
         let mut placed: Vec<Rect> = Vec::new();
         for item in self.s_world.items.iter() {
-            if self.dist(self.s_entities.player.pos, item.pos) <= 1.0 {
+            if self.dist(player.pos, item.pos) <= 1.0 {
                 self.draw_item_menu(item, &mut placed);
             }
         }
-        let (x, y) = self.s_entities.player.pos;
+        let (x, y) = player.pos;
         let (mx, my) = (x.round() as usize, y.round() as usize);
         for y in my.saturating_sub(1)..=(my + 1) {
             if y >= self.s_world.map_objects.len() {

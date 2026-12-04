@@ -18,7 +18,6 @@ impl Game {
         for entity in self.s_entities.entities.iter() {
             all_entities.push(entity);
         }
-        all_entities.push(&self.s_entities.player);
         all_entities.sort_by(|a, b| a.pos.1.total_cmp(&b.pos.1));
 
         for (row, line) in self.s_world.map_objects.iter().enumerate() {

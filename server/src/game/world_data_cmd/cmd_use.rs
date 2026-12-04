@@ -154,7 +154,7 @@ impl WorldData {
         let player_state = self.get_entity_state(&command.username)?;
         let event_p = ServerEvent::UpdatePlayerState(player_state);
         events.push(event_p);
-        let response = format!("{}", command.parameters[1].clone());
+        let response = format!("CONSUM {}", command.parameters[1].clone());
         if let Some(id) = targ_id_name {
             let target_state: EntityState;
             target_state = self.get_entity_state(&id)?;
@@ -203,7 +203,7 @@ impl WorldData {
         let player_state = self.get_entity_state(&command.username)?;
         let event = ServerEvent::UpdatePlayerState(player_state);
         events.push(event);
-        let response = format!("{}", command.parameters[1].clone());
+        let response = format!("EQUIP {}", command.parameters[1].clone());
         Ok((CommandValue::UseValue(response), Some(events)))
     }
 

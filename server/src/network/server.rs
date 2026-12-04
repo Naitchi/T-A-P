@@ -65,25 +65,23 @@ pub fn handle_connection(
 ) -> Result<(), ProtocolError> {
     let address = stream
         .peer_addr()
-        .map_err(|e| ProtocolError::internal("Error stream.peer_addr"))?;
+        .map_err(|_| ProtocolError::internal("Error stream.peer_addr"))?;
     println!("Client connected: {:?}", address);
 
     // transmitter and receiver
     let (tx, rx) = mpsc::channel::<String>();
     let mut tmp_id = Uuid::new_v4().to_string();
 
-    println!("Debug server response");
     let mut conn = client_connections
         .lock()
         .map_err(|e| ProtocolError::internal(&e.to_string()))
         .unwrap();
-    println!("Debug server response");
 
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
     let writer_stream: TcpStream = stream
         .try_clone()
-        .map_err(|e| ProtocolError::internal("Error try clone stream"))?;
+        .map_err(|_| ProtocolError::internal("Error try clone stream"))?;
 
     // receive msg from rx and send it to TcpStream
     let quit = Arc::new(AtomicBool::new(false));
@@ -114,10 +112,10 @@ pub fn handle_connection(
         .inspect_err(|_| {
             send_error(&tx, &ProtocolError::ConnectionFailed);
         })
-        .map_err(|e| ProtocolError::internal("Error try clone stream"))?;
+        .map_err(|_| ProtocolError::internal("Error try clone stream"))?;
     reader_stream
         .set_read_timeout(Some(Duration::from_millis(100)))
-        .map_err(|e| ProtocolError::internal("Error set read timeout"))?;
+        .map_err(|_| ProtocolError::internal("Error set read timeout"))?;
 
     let mut reader = BufReader::new(reader_stream);
 
@@ -207,7 +205,7 @@ pub fn handle_connection(
     println!("Client disconnected");
     stream
         .shutdown(Shutdown::Both)
-        .map_err(|e| ProtocolError::internal("Error durung stream.shutdown"))?;
+        .map_err(|_| ProtocolError::internal("Error durung stream.shutdown"))?;
 
     Ok(())
 }
