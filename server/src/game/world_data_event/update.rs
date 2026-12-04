@@ -17,7 +17,8 @@ impl WorldData {
 
     pub fn update_room(&self, room_id: &Uuid) -> Result<ServerEvent, ProtocolError> {
         let location: &Location = self.get_location(room_id)?;
-        let lst_player = self.get_players_in(room_id);
+        // let lst_player = self.get_players_in(room_id);
+        let lst_player = location.players_name.clone();
         let mut items_view = Vec::new();
         for i in location.items.clone() {
             let item = self

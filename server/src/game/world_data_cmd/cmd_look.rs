@@ -20,8 +20,9 @@ impl WorldData {
         let player_loc_id = player.get_location_id();
         let loc = self.get_location(&player_loc_id)?;
         let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
-        let players_name = self.get_players_in(&player_loc_id);
-        for name in players_name {
+        let players_in = loc.players_name.clone();
+
+        for name in players_in.clone() {
             let entity_player = self.get_entity(&name)?;
             players_coord.push((name.clone(), entity_player.get_coord()));
         }
@@ -39,9 +40,10 @@ impl WorldData {
         }
         let players_fight = self.get_players_fight(&player_loc_id)?;
         let npc_descriptions = self.npc_descriptions(&npcs_view); // TODO WIP HERE
-        let players_in = self.get_players_in(&player_loc_id);
+
+        // let players_in = self.get_players_in(&player_loc_id);
         let mut players_view: Vec<EntityState>= Vec::new();
-        for p in players_in {
+        for p in players_in.clone() {
             let state = self.get_entity_state(&p)?;
             players_view.push(state);
         }

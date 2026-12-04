@@ -18,7 +18,6 @@ world:
           x: 9.0
           y: 5.0
         
-        
         - id: "boots"
           x: 5.0
           y: 5.0
@@ -41,7 +40,7 @@ world:
          ".   .   .   W   N1  N1  N1  N1  N1  N1  N1  E   .   .   WD  PI  WU  WU  ",
          ".   .   N1  N1  F1  F1  F1  F1  F1  F1  F1  N1  N1  E   WD  PI  WU  WU  ",
          ".   .   F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  N1  N1  WU  WU  WU",
-         ".   F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  WB  WB  WB ",
+         "F1   F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  WB  WB  WB ",
          ".   .   .  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1  F1 ",
          ".   .   F1  F1  ASW SWC SWC SWC SWC SWC FAW F1  F1  F1  F1  F1  F1  F1 ",
          ".   F1  ASW SWC HW   PI  .   .   .   PI FPI SWC FAW F1  F1  F1  F1  F1 ",
