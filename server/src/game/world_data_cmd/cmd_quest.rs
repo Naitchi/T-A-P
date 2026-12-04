@@ -45,7 +45,9 @@ impl WorldData {
             .players_state
             .get(&command.username)
             .ok_or(ProtocolError::internal("Err player unknown\n"))?;
-
+        if player.have_this_quest(quest) {
+            return self.cmd_quest_complete(command);
+        }
         let mut tmp = Vec::new();
         for (_, q) in player.get_active_quests() {
             let q_view = q.get_view();
