@@ -249,7 +249,12 @@ impl App {
             Some(inventory) => inventory
                 .items
                 .iter()
-                .map(|item| SelectOption::new(&item_label(item), String::from(item.id).as_str()))
+                .map(|item| {
+                    SelectOption::new(
+                        &item_label(item),
+                        String::from(item.id).as_str(),
+                    )
+                })
                 .collect(),
             None => vec![],
         }
@@ -278,11 +283,11 @@ impl App {
     }
 
     pub fn use_command(&self, item_id: &str, target: &str) -> String {
-        let kind = match self.inventory_item(item_id).map(|item| item.item_type)
-        {
-            Some(ItemTypeView::Equipement(_)) => "EQUIP",
-            _ => "CONSUM",
-        };
+        let kind =
+            match self.inventory_item(item_id).map(|item| item.item_type) {
+                Some(ItemTypeView::Equipement(_)) => "EQUIP",
+                _ => "CONSUM",
+            };
         format!("USE {} {} {}", kind, item_id, target)
     }
 
@@ -352,8 +357,7 @@ impl App {
     }
 
     pub fn fn_chat(&mut self, args: Vec<String>) {
-        // TODO PRIVATE pas encore code dans le back
-        let scopes = to_options(&["GLOBAL", "ROOM", "GROUP", "PRIVATE"]);
+        let scopes = to_options(&["GLOBAL", "ROOM", "GROUP"]);
 
         if !args.is_empty() {
             if args.len() > 1 {
@@ -381,7 +385,12 @@ impl App {
         let items: Vec<SelectOption> = if let Some(room) = &self.data.room {
             room.items
                 .iter()
-                .map(|item| SelectOption::new(&item.name, String::from(item.id).as_str()))
+                .map(|item| {
+                    SelectOption::new(
+                        &item.name,
+                        String::from(item.id).as_str(),
+                    )
+                })
                 .collect()
         } else {
             vec![]
