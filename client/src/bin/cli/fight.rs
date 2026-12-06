@@ -8,8 +8,7 @@ use shared::protocol::ItemTypeView;
 use shared::struct_fight::{Fight, Status, Team};
 
 const ACTIONS: [&str; 3] = ["Attack", "Items", "Flee"];
-// TODO en dur le serveur a pas encore d'attaques mais le but des attacks serait de check les items equiper et faire des competences en consequences
-const ATTACKS: [(&str, &str); 2] = [("Punch", "punch"), ("Death glare", "death_glare")];
+const ATTACKS: [(&str, &str); 2] = [("Standard attack", "punch"), ("Death glare", "death_glare")];
 
 impl App {
     pub fn update_fight_screen(&mut self, fight: Fight) {
