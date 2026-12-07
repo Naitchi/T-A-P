@@ -188,10 +188,7 @@ impl WorldData {
         let lst_fight: Vec<&FightPrivate> = self
             .fights_state
             .values()
-            .filter(|f| {
-                f.room_id() == *room_id
-                    && *f.status() == Status::WAITING4START
-            })
+            .filter(|f| f.room_id() == *room_id && *f.status() == Status::WAITING4START)
             .collect();
         for f in lst_fight {
             let players = self.get_player_in_fight(&f.id())?;
@@ -373,5 +370,15 @@ impl WorldData {
             flip: entity.get_flip(),
         };
         Ok(entity_state)
+    }
+
+    pub fn get_players_in(&self, room_id: &Uuid) -> Vec<String> {
+        let lst_players = self
+            .players_state
+            .iter()
+            .filter(|(_, v)| v.get_location_id() == *room_id)
+            .map(|(key, _)| key.to_string())
+            .collect();
+        lst_players
     }
 }

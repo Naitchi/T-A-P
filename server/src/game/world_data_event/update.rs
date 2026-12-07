@@ -21,7 +21,8 @@ impl WorldData {
 
     pub fn update_room(&self, room_id: &Uuid) -> Result<ServerEvent, ProtocolError> {
         let location: &Location = self.get_location(room_id)?;
-        let lst_player = location.players_name.clone();
+        // let lst_player = location.players_name.clone();
+        let lst_player = self.get_players_in(room_id);
         let mut items_view = Vec::new();
         for i in location.items.clone() {
             let item = self
@@ -138,8 +139,8 @@ impl WorldData {
     }
 
     pub fn respawn_dead_npcs(&mut self, room_id: &Uuid) -> Result<(), ProtocolError>{
-        let room = self.get_location(room_id)?;
-        if !room.players_name.clone().is_empty() {
+        let players_in = self.get_players_in(room_id);
+        if !players_in.is_empty() {
             return Ok(());
         }
         let Some(location) = self.locations_state.get_mut(room_id) else {
