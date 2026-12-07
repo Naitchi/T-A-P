@@ -11,12 +11,15 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        let entity_player = self.players_state.get(&command.username).unwrap();
+        let entity_player = self
+            .players_state
+            .get(&command.username)
+            .ok_or(ProtocolError::PlayerNotFound)?;
         if command.parameters.len() != 1 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let pnj_id =
-            Uuid::parse_str(&command.parameters[0]).map_err(|_| ProtocolError::NpcNotFound)?;
+        let pnj_id = Uuid::parse_str(&command.parameters[0])
+            .map_err(|_| ProtocolError::NpcNotFound)?;
         let Some(pnj_entity) = self.pnj_state.get_mut(&pnj_id) else {
             return Err(ProtocolError::NpcNotFound);
         };

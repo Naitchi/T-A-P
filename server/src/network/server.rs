@@ -15,6 +15,7 @@ use crate::game::struct_world_data::WorldData;
 use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::decoder::decode;
 use crate::protocol::struct_commands::{Command, CommandType};
+use crate::utils::lock::lock_or_recover;
 use crate::utils::logger::{log, Level};
 use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError};
@@ -110,10 +111,7 @@ pub fn handle_connection(
     let (tx, rx) = mpsc::channel::<String>();
     let mut tmp_id = Uuid::new_v4().to_string();
 
-    let mut conn = client_connections
-        .lock()
-        .map_err(|e| ProtocolError::internal(&e.to_string()))
-        .unwrap();
+    let mut conn = lock_or_recover(&client_connections);
 
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
@@ -170,8 +168,8 @@ pub fn handle_connection(
         line.clear();
         match reader.read_line(&mut line) {
             Ok(0) => {
-                let mut conn = client_connections.lock().unwrap();
-                let usr_name = username.lock().unwrap().clone();
+                let mut conn = lock_or_recover(&client_connections);
+                let usr_name = lock_or_recover(&username).clone();
                 conn.remove(usr_name.clone());
                 drop(conn);
                 drop(usr_name);
@@ -186,11 +184,13 @@ pub fn handle_connection(
                     .to_uppercase();
                 let command = match decode(&line) {
                     Ok(mut command) => {
-                        let mutex_username = username.lock().unwrap().clone();
+                        let mutex_username =
+                            lock_or_recover(&username).clone();
                         if mutex_username == tmp_id {
                             command.username = tmp_id.clone();
                         } else {
-                            let mut conn = client_connections.lock().unwrap();
+                            let mut conn =
+                                lock_or_recover(&client_connections);
                             conn.add(mutex_username.clone(), tx.clone());
                             conn.remove(tmp_id.clone());
                             tmp_id = mutex_username.clone();
@@ -199,7 +199,7 @@ pub fn handle_connection(
                         command
                     }
                     Err(error) => {
-                        let player = username.lock().unwrap().clone();
+                        let player = lock_or_recover(&username).clone();
                         log(
                             Level::Warn,
                             "invalid_command",
@@ -255,7 +255,7 @@ pub fn handle_connection(
                 continue;
             }
             Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
-                let player = username.lock().unwrap().clone();
+                let player = lock_or_recover(&username).clone();
                 log(
                     Level::Warn,
                     "invalid_command",
@@ -266,7 +266,7 @@ pub fn handle_connection(
             }
 
             Err(error) => {
-                let player = username.lock().unwrap().clone();
+                let player = lock_or_recover(&username).clone();
                 log(
                     Level::Warn,
                     "read_error",
@@ -277,7 +277,7 @@ pub fn handle_connection(
             }
         }
     }
-    let usr_name = username.lock().unwrap().clone();
+    let usr_name = lock_or_recover(&username).clone();
     if is_connect.load(Ordering::SeqCst) && !quit_sent {
         let command_quit = Command {
             command_type: CommandType::Quit,
