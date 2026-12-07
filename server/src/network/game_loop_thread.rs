@@ -2,6 +2,7 @@ use crate::game::struct_world_data::WorldData;
 use crate::network::server::send_error;
 use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::struct_commands::{Command, CommandType};
+use crate::utils::lock::lock_or_recover;
 use crate::utils::logger::{log, Level};
 use serde_json::json;
 use std::sync::{mpsc, Arc, Mutex};
@@ -25,8 +26,8 @@ pub fn game_loop_thread(
         previous_time = loop_start;
         count_late += frame_time;
 
-        let mut connections = client_connections.lock().unwrap();
-        let mut world = world_data.lock().unwrap();
+        let mut connections = lock_or_recover(client_connections);
+        let mut world = lock_or_recover(world_data);
         for mut command in server_box_rx.try_iter() {
             // .take(max_cmd_per_loop) par securité on peut limiter le nombre de cmd
 

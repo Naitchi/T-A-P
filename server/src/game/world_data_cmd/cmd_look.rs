@@ -20,7 +20,8 @@ impl WorldData {
         let player_loc_id = player.get_location_id();
         let loc = self.get_location(&player_loc_id)?;
         let mut players_coord: Vec<(String, (f32, f32))> = Vec::new();
-        let players_in = loc.players_name.clone();
+        // let players_in = loc.players_name.clone();
+        let players_in = self.get_players_in(&player_loc_id);
 
         for name in players_in.clone() {
             let entity_player = self.get_entity(&name)?;
