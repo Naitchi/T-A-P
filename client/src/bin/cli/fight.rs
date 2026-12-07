@@ -147,7 +147,6 @@ impl App {
                 Some(FightAction::Item(_)) => self.go_to_step(Step::SelectItem),
                 _ => self.go_to_step(Step::SelectAttack),
             },
-            // TODO enlever ca pour eviter les missclick ?
             Step::WaitingForStart | Step::WaitTurn | Step::SelectAction => self.exit(),
             Step::FightOver => self.data.fight = None,
         }

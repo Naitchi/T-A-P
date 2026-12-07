@@ -62,7 +62,7 @@ impl App {
     pub fn select_option(&mut self) {
         let action: &Actions = &Actions::ALL[self.menu_selected];
         match action {
-            Actions::Quit => self.exit(),
+            Actions::Quit => self.quit(),
             Actions::Talk => self.fn_talk(vec![]),
             Actions::Look => self.fn_look(),
             Actions::Move => self.fn_move(vec![]),
