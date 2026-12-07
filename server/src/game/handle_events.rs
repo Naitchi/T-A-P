@@ -25,7 +25,7 @@ impl WorldData {
             ServerEvent::RoomEnter(event) => self.evt_move_to_room(event),
             ServerEvent::RoomLeave(event) => {
                 let room = self.get_location(&event.from_room)?;
-                let p_in_room = room.players_name.clone();
+                let p_in_room = self.get_players_in(&room.id);
                 Ok(p_in_room)
             },
             ServerEvent::UpdateRoom(event) => {
@@ -63,8 +63,7 @@ impl WorldData {
     fn evt_move_to_room(&self, event: PlayerMoveRoom) -> Result<Vec<String>, ProtocolError> {
         let mut to_lst_player = Vec::new();
         if let Some(next_room_id) = event.to_room.clone() {
-            let room = self.get_location(&next_room_id)?;
-            to_lst_player = room.players_name.clone();
+            to_lst_player = self.get_players_in(&next_room_id);
             let idx_player = to_lst_player
                 .iter()
                 .position(|p| *p == event.player_name)

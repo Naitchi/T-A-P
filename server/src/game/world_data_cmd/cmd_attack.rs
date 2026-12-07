@@ -94,8 +94,9 @@ impl WorldData {
 
         let entity_player = self.get_entity(&player_name)?;
         let room_id = entity_player.get_location_id();
-        let room = self.get_location(&room_id)?;
-        let mut players_in_room = room.players_name.clone();
+        // let room = self.get_location(&room_id)?;
+        // let mut players_in_room = room.players_name.clone();
+        let mut players_in_room = self.get_players_in(&room_id);
         let idx = players_in_room
             .iter()
             .position(|p| *p == player_name)
