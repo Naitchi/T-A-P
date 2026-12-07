@@ -186,6 +186,8 @@ impl Game {
 
     pub fn move_room(&mut self, dir: &str) {
         let delta_time = get_frame_time();
+        println!("{}", delta_time);
+
         self.move_timer += get_frame_time();
 
         // TEST JSAM

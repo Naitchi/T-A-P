@@ -94,7 +94,39 @@ pub fn str_to_tile(index: &str) -> Result<Tile, ProtocolError> {
         "RC" => Tile::RedCarpet,
         "JN" => Tile::JailN,
         "JE" => Tile::JailE,
-        _ => return Err(ProtocolError::internal(&format!("Error during fill walls, index {} unknown", index)))
+        "AH" => Tile::ArmorHelmet,
+        "AC" => Tile::ArmorChest,
+        "AA" => Tile::ArmorArm,
+        "AL" => Tile::ArmorLegs,
+        "Ax" => Tile::Axe,
+        "Sw" => Tile::Sword,
+        "Sh" => Tile::Shield,
+        "Ar" => Tile::Armor,
+        "CF" => Tile::ChairFront,
+        "CS" => Tile::ChairSide,
+        "Ta" => Tile::Table,
+        "B" => Tile::Bed,
+        "G1" => Tile::Grass1,
+        "G2" => Tile::Grass2,
+        "Tre" => Tile::Tree,
+        "SB" => Tile::BrickPath,
+        "HC" => Tile::HouseCorner,
+        "Hw" => Tile::HouseWall,
+        "Gr1" => Tile::Grave1,
+        "Gr2" => Tile::Grave2,
+        "Gr3" => Tile::Grave3,
+        "C1" => Tile::Circle1,
+        "C2" => Tile::Circle2,
+        "C3" => Tile::Circle3,
+        "C4" => Tile::Circle4,
+        "Al" => Tile::Alambic,
+        "Bi" => Tile::Bibli,
+        _ => {
+            return Err(ProtocolError::internal(&format!(
+                "Error during fill walls, index {} unknown",
+                index
+            )))
+        }
     };
     Ok(tile)
 }
