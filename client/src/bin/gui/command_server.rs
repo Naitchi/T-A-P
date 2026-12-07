@@ -2,6 +2,7 @@ use crate::game::Game;
 use client::net::send_command_to_serv;
 use macroquad::prelude::*;
 use shared::const_def::PLAYER_SPEED;
+use shared::protocol::ProtocolError::InvalidArguments;
 use shared::protocol::QuestsView;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
@@ -128,16 +129,25 @@ impl Game {
     }
 
     pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
-        if update_move.player_name == self.s_entities.player_name {
-            if let Some(player) = self.s_entities.player_mut() {
-                player.pos = update_move.player_coord;
-                player.flip = update_move.player_flip
-            }
-        }
+        let mut status = true;
         for entity in self.s_entities.entities.iter_mut() {
+            if entity.name == self.s_entities.player_name {
+                if update_move.status {
+                    continue;
+                } else {
+                    status = false;
+                }
+            }
             if entity.name == update_move.player_name {
                 entity.update_pos(update_move.player_coord);
                 entity.flip = update_move.player_flip
+            }
+        }
+        if !status {
+            if let Some(player) = self.s_entities.player_mut() {
+                player.pos = update_move.player_coord;
+                player.flip = update_move.player_flip;
+                self.last_movement = None;
             }
         }
     }
@@ -184,31 +194,16 @@ impl Game {
         self.s_fight.fight_scene = Some(fight);
     }
 
-    pub fn move_room(&mut self, dir: &str) {
-        let delta_time = get_frame_time();
-        self.move_timer += get_frame_time();
+    // pub fn move_room(&mut self, dir: &str) {
+    pub fn move_room(&mut self) {
+        let start_move_room = Instant::now();
+        let delta_time = start_move_room.duration_since(self.last_mov_frame);
+        let delta_time_sec = delta_time.as_secs_f32();
+        self.last_mov_frame = Instant::now();
+        // let delta_time = get_frame_time();
+        // println!("{}", delta_time);
+        // self.move_timer += get_frame_time();
 
-        // TEST JSAM
-        // let (x, y) = self.player.pos;
-        // let mut move_x = 0.0;
-        // let mut move_y = 0.0;
-        // match dir {
-        //     "N" => move_y = -0.1,
-        //     "S" => move_y = 0.1,
-        //     "E" => {
-        //         self.player.flip = false;
-        //         move_x = 0.1
-        //     }
-        //     "W" => {
-        //         self.player.flip = true;
-        //         move_x = -0.1
-        //     }
-        //     _ => (),
-        // }
-        // if self.map_objects.len() <= 0 {
-        //     return;
-        // }
-        // let (new_x, new_y) = (move_x + x, move_y + y);
         let Some(player) = self.s_entities.player_mut() else {
             return;
         };
@@ -216,25 +211,68 @@ impl Game {
         if self.s_world.map_objects.len() <= 0 {
             return;
         }
-        if x < 0.0 {
-            self.change_room("MOVE west");
-        } else if x.round() >= self.s_world.map_objects[0].len() as f32 {
-            self.change_room("MOVE east");
-        } else if y < 0.0 {
-            self.change_room("MOVE north");
-        } else if y.round() >= self.s_world.map_objects.len() as f32 {
-            self.change_room("MOVE south");
-        } else {
-            if let Some(ref last_dir) = self.last_movement {
-                if *last_dir != dir.to_string() {
-                    self.send_command(&format!("TRY_MOVE STOP"));
-                    self.send_command(&format!("TRY_MOVE START {}", dir));
-                    self.last_movement = Some(dir.to_string());
+        // let new_x: f32;
+        // let new_y: f32;
+        let (mut new_x, mut new_y) = player.pos.clone();
+        let diag = 2.0_f32.sqrt() / 2.0;
+        if let Some(dir) = self.last_movement.clone() {
+            match dir.as_str() {
+                "N" => {
+                    new_y = y + PLAYER_SPEED * delta_time_sec * -1.0;
+                    new_x = x;
                 }
-            } else {
-                self.last_movement = Some(dir.to_string());
-                self.send_command(&format!("TRY_MOVE START {}", dir));
+                "S" => {
+                    new_y = y + PLAYER_SPEED * delta_time_sec * 1.0;
+                    new_x = x;
+                }
+                "E" => {
+                    new_x = x + PLAYER_SPEED * delta_time_sec * 1.0;
+                    new_y = y;
+                }
+                "W" => {
+                    new_x = x + PLAYER_SPEED * delta_time_sec * -1.0;
+                    new_y = y;
+                }
+                "NE" => {
+                    new_x = x + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
+                    new_y = y + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
+                }
+                "NW" => {
+                    new_x = x + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
+                    new_y = y + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
+                }
+                "SE" => {
+                    new_x = x + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
+                    new_y = y + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
+                }
+                "SW" => {
+                    new_x = x + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
+                    new_y = y + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
+                }
+                _ => {}
             }
+            player.pos = (new_x, new_y);
+            if x < 0.0 {
+                self.change_room("MOVE west");
+            } else if x.round() >= self.s_world.map_objects[0].len() as f32 {
+                self.change_room("MOVE east");
+            } else if y < 0.0 {
+                self.change_room("MOVE north");
+            } else if y.round() >= self.s_world.map_objects.len() as f32 {
+                self.change_room("MOVE south");
+            }
+            // } else {
+            //     if let Some(ref last_dir) = self.last_movement {
+            //         if *last_dir != dir.to_string() {
+            //             self.send_command(&format!("TRY_MOVE STOP"));
+            //             self.send_command(&format!("TRY_MOVE START {}", dir));
+            //             self.last_movement = Some(dir.to_string());
+            //         }
+            //     } else {
+            //         self.last_movement = Some(dir.to_string());
+            //         self.send_command(&format!("TRY_MOVE START {}", dir));
+            //     }
+            // }
         }
     }
 

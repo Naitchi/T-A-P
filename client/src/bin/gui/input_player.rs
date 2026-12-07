@@ -85,37 +85,78 @@ impl Game {
             self.s_chat.current_message.push('>');
             while let Some(_) = get_char_pressed() {}
         }
-        let up = is_key_down(KeyCode::W);
-        let left = is_key_down(KeyCode::A);
-        let down = is_key_down(KeyCode::S);
-        let right = is_key_down(KeyCode::D);
-        if let Some(_) = self.last_movement.clone() {
-            if !(up || right || left || down) {
+        let up = is_key_pressed(KeyCode::W);
+        let left = is_key_pressed(KeyCode::A);
+        let down = is_key_pressed(KeyCode::S);
+        let right = is_key_pressed(KeyCode::D);
+        // let allowed_mov = ["NE", "NW", "SE", "SW", "N", "W", "S", "E"];
+        // if let Some(_) = self.last_movement.clone() {
+        //     if !(up || right || down || left) {
+        //         self.last_movement = None;
+        //         self.send_command(&format!("TRY_MOVE STOP"));
+        //         // self.send_command("MOVE_STOP");
+        //     }
+        // }
+        if up && right {
+            if self.last_movement.is_some() {
+                self.send_command("TRY_MOVE STOP");
+            }
+            self.send_command("TRY_MOVE START NE");
+            self.last_movement = Some("NE".to_string());
+        } else if up && left {
+            if self.last_movement.is_some() {
+                self.send_command("TRY_MOVE STOP");
+            }
+            self.send_command("TRY_MOVE START NW");
+            self.last_movement = Some("NW".to_string());
+        } else if down && right {
+            if self.last_movement.is_some() {
+                self.send_command("TRY_MOVE STOP");
+            }
+            self.send_command("TRY_MOVE START SE");
+            self.last_movement = Some("SE".to_string());
+        } else if down && left {
+            if self.last_movement.is_some() {
+                self.send_command("TRY_MOVE STOP");
+            }
+            self.send_command("TRY_MOVE START SW");
+            self.last_movement = Some("SW".to_string());
+        } else if up {
+            if self.last_movement.is_some() {
+                self.send_command("TRY_MOVE STOP");
+            }
+            self.send_command("TRY_MOVE START N");
+            self.last_movement = Some("N".to_string());
+        } else if left {
+            if self.last_movement.is_some() {
+                self.send_command("TRY_MOVE STOP");
+            }
+            self.send_command("TRY_MOVE START W");
+            self.last_movement = Some("W".to_string());
+        } else if down {
+            if self.last_movement.is_some() {
+                self.send_command("TRY_MOVE STOP");
+            }
+            self.send_command("TRY_MOVE START S");
+            self.last_movement = Some("S".to_string());
+        } else if right {
+            if self.last_movement.is_some() {
+                self.send_command("TRY_MOVE STOP");
+            }
+            self.send_command("TRY_MOVE START E");
+            self.last_movement = Some("E".to_string());
+        } else {
+            if self.last_movement != None
+                && !is_key_down(KeyCode::W)
+                && !is_key_down(KeyCode::A)
+                && !is_key_down(KeyCode::S)
+                && !is_key_down(KeyCode::D)
+            {
                 self.last_movement = None;
-                self.send_command(&format!("TRY_MOVE STOP"));
-                // self.send_command("MOVE_STOP");
+                self.send_command("TRY_MOVE STOP");
             }
         }
-        if up && right {
-            self.move_room("NE");
-        } else if up && left {
-            self.move_room("NW");
-        } else if down && right {
-            self.move_room("SE");
-        } else if down && left {
-            self.move_room("SW");
-        } else if up {
-            self.move_room("N");
-        } else if left {
-            self.move_room("W");
-        } else if down {
-            self.move_room("S");
-        } else if right {
-            self.move_room("E");
-        } else if self.last_movement != None {
-            self.last_movement = None;
-            self.send_command("TRY_MOVE STOP");
-        }
+        self.move_room();
 
         if is_key_pressed(KeyCode::I) {
             if let Some(player) = self.s_entities.player_mut() {

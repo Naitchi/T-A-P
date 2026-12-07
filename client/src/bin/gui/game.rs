@@ -96,7 +96,7 @@ pub struct WorldGUI {
 }
 
 pub struct Game {
-    pub move_timer: f32,
+    pub last_mov_frame: Instant,
     pub writer: TcpStream,
     event_box: Option<Receiver<String>>,
     pub display_quests: bool,
@@ -228,7 +228,7 @@ impl Game {
             items: vec![],
         };
         Game {
-            move_timer: 0.0,
+            last_mov_frame: Instant::now(),
             writer,
             event_box,
             display_quests: false,
