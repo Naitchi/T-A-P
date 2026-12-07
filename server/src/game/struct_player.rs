@@ -139,6 +139,7 @@ impl Entity {
             "nacked_man" => Characters::PnjNackedGuy,
             "soldier1" => Characters::PnjKnightStick,
             "soldier2" => Characters::PnjKnightStick,
+            "creator" => Characters::PnjAbsoluteGuy,
             _ => Characters::PnjHoodCharacter,
         };
         let mut inventory = Inventory::new(10);

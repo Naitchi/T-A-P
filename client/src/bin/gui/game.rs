@@ -291,7 +291,7 @@ impl Game {
                 .s_entities
                 .entities
                 .iter()
-                .any(|e| e.id == String::from(state.id))
+                .any(|e| e.name == state.name)
             {
                 continue;
             }
