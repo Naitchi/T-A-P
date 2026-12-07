@@ -1,5 +1,6 @@
+use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
-use std::net::{Shutdown, TcpListener, TcpStream};
+use std::net::{IpAddr, Shutdown, TcpListener, TcpStream};
 use std::result::Result;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
@@ -7,6 +8,10 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::abuse::{
+    track_connection, RateWindow, CONN_MAX_PER_IP, CONN_WINDOW,
+    FLOOD_MAX_COMMANDS, FLOOD_WINDOW,
+};
 use super::client_rx::client_rx;
 use super::game_loop_thread::game_loop_thread;
 use crate::game::config_loader::load_world_config;
@@ -15,6 +20,7 @@ use crate::game::struct_world_data::WorldData;
 use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::decoder::decode;
 use crate::protocol::struct_commands::{Command, CommandType};
+use crate::utils::lock::lock_or_recover;
 use crate::utils::logger::{log, Level};
 use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError};
@@ -41,9 +47,28 @@ pub fn run_server() -> Result<(), ProtocolError> {
     thread::spawn(move || {
         game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx)
     });
+    let mut conn_history: HashMap<IpAddr, Vec<Instant>> = HashMap::new();
     for result in listener.incoming() {
         match result {
             Ok(stream) => {
+                if let Ok(peer) = stream.peer_addr() {
+                    let count = track_connection(&mut conn_history, peer.ip());
+                    if count > CONN_MAX_PER_IP {
+                        if count == CONN_MAX_PER_IP + 1 {
+                            log(
+                                Level::Warn,
+                                "rapid_connections",
+                                json!({
+                                    "ip": peer.ip().to_string(),
+                                    "limit": CONN_MAX_PER_IP,
+                                    "window_s": CONN_WINDOW.as_secs(),
+                                }),
+                            );
+                        }
+                        let _ = stream.shutdown(Shutdown::Both);
+                        continue;
+                    }
+                }
                 let connections = client_connections.clone();
 
                 let clone_tx_box = srv_box_tx.clone();
@@ -110,10 +135,7 @@ pub fn handle_connection(
     let (tx, rx) = mpsc::channel::<String>();
     let mut tmp_id = Uuid::new_v4().to_string();
 
-    let mut conn = client_connections
-        .lock()
-        .map_err(|e| ProtocolError::internal(&e.to_string()))
-        .unwrap();
+    let mut conn = lock_or_recover(&client_connections);
 
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
@@ -166,12 +188,13 @@ pub fn handle_connection(
     let mut reason = "quit";
     let mut quit_sent = false;
     let mut line = String::new();
+    let mut flood = RateWindow::new();
     while !quit.load(Ordering::SeqCst) {
         line.clear();
         match reader.read_line(&mut line) {
             Ok(0) => {
-                let mut conn = client_connections.lock().unwrap();
-                let usr_name = username.lock().unwrap().clone();
+                let mut conn = lock_or_recover(&client_connections);
+                let usr_name = lock_or_recover(&username).clone();
                 conn.remove(usr_name.clone());
                 drop(conn);
                 drop(usr_name);
@@ -179,6 +202,22 @@ pub fn handle_connection(
                 break;
             }
             Ok(_) => {
+                let count = flood.hit();
+                if count > FLOOD_MAX_COMMANDS {
+                    if count == FLOOD_MAX_COMMANDS + 1 {
+                        log(
+                            Level::Warn,
+                            "command_flood",
+                            json!({
+                                "addr": address,
+                                "player": username.lock().unwrap().clone(),
+                                "limit": FLOOD_MAX_COMMANDS,
+                                "window_ms": FLOOD_WINDOW.as_millis() as u64,
+                            }),
+                        );
+                    }
+                    continue;
+                }
                 let keyword = line
                     .split_whitespace()
                     .next()
@@ -186,11 +225,13 @@ pub fn handle_connection(
                     .to_uppercase();
                 let command = match decode(&line) {
                     Ok(mut command) => {
-                        let mutex_username = username.lock().unwrap().clone();
+                        let mutex_username =
+                            lock_or_recover(&username).clone();
                         if mutex_username == tmp_id {
                             command.username = tmp_id.clone();
                         } else {
-                            let mut conn = client_connections.lock().unwrap();
+                            let mut conn =
+                                lock_or_recover(&client_connections);
                             conn.add(mutex_username.clone(), tx.clone());
                             conn.remove(tmp_id.clone());
                             tmp_id = mutex_username.clone();
@@ -199,7 +240,7 @@ pub fn handle_connection(
                         command
                     }
                     Err(error) => {
-                        let player = username.lock().unwrap().clone();
+                        let player = lock_or_recover(&username).clone();
                         log(
                             Level::Warn,
                             "invalid_command",
@@ -255,7 +296,7 @@ pub fn handle_connection(
                 continue;
             }
             Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
-                let player = username.lock().unwrap().clone();
+                let player = lock_or_recover(&username).clone();
                 log(
                     Level::Warn,
                     "invalid_command",
@@ -266,7 +307,7 @@ pub fn handle_connection(
             }
 
             Err(error) => {
-                let player = username.lock().unwrap().clone();
+                let player = lock_or_recover(&username).clone();
                 log(
                     Level::Warn,
                     "read_error",
@@ -277,7 +318,7 @@ pub fn handle_connection(
             }
         }
     }
-    let usr_name = username.lock().unwrap().clone();
+    let usr_name = lock_or_recover(&username).clone();
     if is_connect.load(Ordering::SeqCst) && !quit_sent {
         let command_quit = Command {
             command_type: CommandType::Quit,

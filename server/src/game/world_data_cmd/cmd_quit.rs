@@ -1,6 +1,8 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::{Command, CommandType};
-use shared::protocol::{CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent};
+use shared::protocol::{
+    CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent,
+};
 
 impl WorldData {
     pub fn cmd_quit(
@@ -16,7 +18,7 @@ impl WorldData {
             to_room: None,
         };
         events.push(ServerEvent::RoomLeave(evt_leave_room));
-        if !player_entity.get_group().is_none() {
+        if player_entity.get_group().is_some() {
             let param = vec!["LEAVE".to_string()];
             let mut cmd_leave = Command {
                 command_type: CommandType::Group,
@@ -24,10 +26,8 @@ impl WorldData {
                 username: command.username.clone(),
             };
             let (_, evt_leave_grp) = self.cmd_group_leave(&mut cmd_leave)?;
-            if !evt_leave_grp.is_none() {
-                for i in evt_leave_grp.unwrap() {
-                    events.push(i)
-                }
+            if let Some(evt_leave_grp) = evt_leave_grp {
+                events.extend(evt_leave_grp);
             }
         }
         if self.players_state.contains_key(&command.username) {

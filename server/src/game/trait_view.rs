@@ -1,13 +1,16 @@
 use crate::game::struct_item::{
-    BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem,
+    BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType,
+    QuestItem,
 };
 use crate::game::struct_world_config::{
-    HarvestQuest, KillQuest, Quest, QuestRequirements, QuestSucess, QuestType, Reward,
+    HarvestQuest, KillQuest, Quest, QuestRequirements, QuestSucess, QuestType,
+    Reward,
 };
 use shared::protocol::{
-    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, HarvestQuestView,
-    ItemTypeView, ItemView, KillQuestView, QuestItemView, QuestRequirementsView, QuestSucessView,
-    QuestTypeView, QuestView, RewardView,
+    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView,
+    HarvestQuestView, ItemTypeView, ItemView, KillQuestView, QuestItemView,
+    QuestRequirementsView, QuestSucessView, QuestTypeView, QuestView,
+    RewardView,
 };
 
 pub trait View {
@@ -21,7 +24,7 @@ impl View for Quest {
         QuestView {
             id: self.id.clone(),
             name: self.name.clone(),
-            giver: self.giver.clone().unwrap(),
+            giver: self.giver.clone().unwrap_or_default(),
             description: self.description.clone(),
             quest_type: self.quest_type.get_view().clone(),
             sucess: self.sucess.get_view(),
@@ -54,8 +57,12 @@ impl View for QuestType {
     type StructView = QuestTypeView;
     fn get_view(&self) -> QuestTypeView {
         let view = match self {
-            QuestType::Kill(kill_quest) => QuestTypeView::Kill(kill_quest.get_view()),
-            QuestType::Harvest(harvest_quest) => QuestTypeView::Harvest(harvest_quest.get_view()),
+            QuestType::Kill(kill_quest) => {
+                QuestTypeView::Kill(kill_quest.get_view())
+            }
+            QuestType::Harvest(harvest_quest) => {
+                QuestTypeView::Harvest(harvest_quest.get_view())
+            }
         };
         view
     }
@@ -150,9 +157,15 @@ impl View for ItemType {
     type StructView = ItemTypeView;
     fn get_view(&self) -> ItemTypeView {
         match self {
-            ItemType::Consumable(item) => ItemTypeView::Consumable(item.get_view()),
-            ItemType::Equipement(item) => ItemTypeView::Equipement(item.get_view()),
-            ItemType::Currency(item) => ItemTypeView::Currency(item.get_view()),
+            ItemType::Consumable(item) => {
+                ItemTypeView::Consumable(item.get_view())
+            }
+            ItemType::Equipement(item) => {
+                ItemTypeView::Equipement(item.get_view())
+            }
+            ItemType::Currency(item) => {
+                ItemTypeView::Currency(item.get_view())
+            }
             ItemType::Special(item) => ItemTypeView::Special(item.get_view()),
         }
     }
