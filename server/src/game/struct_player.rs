@@ -2,6 +2,7 @@ use crate::game::struct_item::{BodyPart, EquipementItem, Item, ItemType};
 use crate::game::struct_world_config::Quest;
 use crate::game::struct_world_config::{generate_uuid, Npc, SpawnConfig};
 use crate::utils::logger::{log, Level};
+use crate::utils::utiles_assets::get_character_for_pnj;
 use serde_json::json;
 use shared::characters_enum::Characters;
 use std::collections::HashMap;
@@ -121,28 +122,7 @@ impl Entity {
         npc_type: String,
         flip: bool,
     ) -> Result<Entity, ProtocolError> {
-        let asset = match npc_type.as_str() {
-            "old_man" => Characters::PnjOldMan,
-            "merchant" => Characters::PnjHoodCharacter,
-            "priest" => Characters::PnjPriest,
-            "skull" => Characters::PnjBlueSkull,
-            "death" => Characters::PnjSquelettonSickle,
-            "zombie" => Characters::PnjZombie,
-            "zombie1" => Characters::PnjZombie,
-            "zombie2" => Characters::PnjZombie,
-            "cat" => Characters::PnjCat,
-            "knight" => Characters::PnjKnightStick,
-            "orc" => Characters::PnjOrc,
-            "prisoner" => Characters::PnjPrisoner,
-            "rock" => Characters::PnjRockHitter,
-            "vampire" => Characters::PnjVampire,
-            "nacked_man" => Characters::PnjNackedGuy,
-            "soldier1" => Characters::PnjKnightStick,
-            "soldier2" => Characters::PnjKnightStick,
-            "creator" => Characters::PnjAbsoluteGuy,
-            "chief" => Characters::PnjCooker,
-            _ => Characters::PnjHoodCharacter,
-        };
+        let asset = get_character_for_pnj(&npc_type);
         let mut inventory = Inventory::new(10);
         let mut items = Vec::new();
         for (key, count) in npc.stats.inventory.clone() {

@@ -1,4 +1,29 @@
-use shared::{protocol::ProtocolError, tiles_enum::Tile};
+use shared::{characters_enum::Characters, protocol::ProtocolError, tiles_enum::Tile};
+
+pub fn get_character_for_pnj(pnj_type: &str) -> Characters {
+    match pnj_type {
+        "old_man" => Characters::PnjOldMan,
+        "merchant" => Characters::PnjHoodCharacter,
+        "priest" => Characters::PnjPriest,
+        "skull" => Characters::PnjBlueSkull,
+        "death" => Characters::PnjSquelettonSickle,
+        "zombie" => Characters::PnjZombie,
+        "zombie1" => Characters::PnjZombie,
+        "zombie2" => Characters::PnjZombie,
+        "cat" => Characters::PnjCat,
+        "knight" => Characters::PnjKnightStick,
+        "orc" => Characters::PnjOrc,
+        "prisoner" => Characters::PnjPrisoner,
+        "rock" => Characters::PnjRockHitter,
+        "vampire" => Characters::PnjVampire,
+        "nacked_man" => Characters::PnjNackedGuy,
+        "soldier1" => Characters::PnjKnightStick,
+        "soldier2" => Characters::PnjKnightStick,
+        "creator" => Characters::PnjAbsoluteGuy,
+        "chief" => Characters::PnjCooker,
+        _ => Characters::PnjHoodCharacter,
+    }
+}
 
 pub fn fill_walls(map_walls: &Vec<String>) -> Result<Vec<Vec<Vec<Tile>>>, ProtocolError> {
     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
@@ -174,6 +199,7 @@ pub fn is_blocking(tile: &Tile) -> bool {
         | Tile::FlipAngleWall
         | Tile::SouthWallClose
         | Tile::HalfWall
+        | Tile::DoubleWall
         | Tile::WWall1
         | Tile::WWall2
         | Tile::NWall1
@@ -185,29 +211,17 @@ pub fn is_blocking(tile: &Tile) -> bool {
         | Tile::EWall2
         | Tile::S5
         | Tile::S4
+        | Tile::DirtyWater
+        | Tile::Bed
+        | Tile::Table
+        | Tile::Table1
+        | Tile::Table2
+        | Tile::Table3
+        | Tile::JailE
+        | Tile::JailN
         | Tile::Void => true,
 
         Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,
         _ => false,
-    }
-}
-
-pub fn get_object(tile: &Tile) -> Option<&'static str> {
-    // convert a tile into an item (useful for grab)
-    match tile {
-        Tile::Pot => Some("Potion"),
-        Tile::Key1 => Some("Silver key"),
-        Tile::Key2 => Some("Golden key"),
-        _ => None,
-    }
-}
-
-pub fn get_tile_from_object(name: &str) -> Tile {
-    // convert an item into a tile (useful if dropped)
-    match name {
-        "Potion" => Tile::Pot,
-        "Silver key" => Tile::Key1,
-        "Golden key" => Tile::Key2,
-        _ => Tile::Void,
     }
 }
