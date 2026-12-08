@@ -87,4 +87,10 @@ pub enum Tile {
     Sewers,
     DirtyWater,
     RevSpider,
+    ChairBack,
+    Table1,
+    Table2,
+    Table3,
+    CarpetLeft,
+    CarpetRight,
 }

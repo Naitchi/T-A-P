@@ -89,6 +89,8 @@ pub fn str_to_tile(index: &str) -> Result<Tile, ProtocolError> {
         "TR" => Tile::Trone,
         "CU" => Tile::CarpetUp,
         "CD" => Tile::CarpetDown,
+        "CL" => Tile::CarpetLeft,
+        "CR" => Tile::CarpetRight,
         "RC" => Tile::RedCarpet,
         "JN" => Tile::JailN,
         "JE" => Tile::JailE,
@@ -102,6 +104,7 @@ pub fn str_to_tile(index: &str) -> Result<Tile, ProtocolError> {
         "Ar" => Tile::Armor,
         "CF" => Tile::ChairFront,
         "CS" => Tile::ChairSide,
+        "CB" => Tile::ChairBack,
         "Ta" => Tile::Table,
         "B" => Tile::Bed,
         "G1" => Tile::Grass1,
@@ -124,6 +127,10 @@ pub fn str_to_tile(index: &str) -> Result<Tile, ProtocolError> {
         "Pu" => Tile::Puddle,
         "Sew" => Tile::Sewers,
         "Dw" => Tile::DirtyWater,
+        "T1" => Tile::Table1,
+        "T2" => Tile::Table2,
+        "T3" => Tile::Table3,
+
         _ => {
             return Err(ProtocolError::internal(&format!(
                 "Error during fill walls, index {} unknown",

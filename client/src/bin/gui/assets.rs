@@ -66,6 +66,7 @@ pub fn character_coord(character: &Characters) -> (f32, f32) {
         Characters::PnjNackedGuy => (4.0, 1.0),
         Characters::PnjAbsoluteGuy => (5.0, 1.0),
         Characters::PnjSquelettonSickle => (6.0, 1.0),
+        Characters::PnjCooker => (0.0, 2.0),
     }
 }
 
@@ -165,6 +166,8 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::Trone => (9.0, 4.0, 1.0),
         Tile::CarpetUp => (8.0, 5.0, 0.0),
         Tile::CarpetDown => (8.0, 6.0, 0.0),
+        Tile::CarpetLeft => (9.0, 6.0, 0.0),
+        Tile::CarpetRight => (9.0, 7.0, 0.0),
         Tile::RedCarpet => (9.0, 5.0, 0.0),
         Tile::JailN => (9.0, 8.0, 1.0),
         Tile::JailE => (8.0, 8.0, 2.0),
@@ -207,6 +210,10 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::Puddle => (7.0, 2.0, 0.0),
         Tile::Sewers => (8.0, 2.0, 0.0),
         Tile::DirtyWater => (6.0, 3.0, 0.0),
+        Tile::ChairBack => (5.0, 3.0, 0.0),
+        Tile::Table1 => (4.0, 4.0, 0.0),
+        Tile::Table2 => (3.0, 4.0, 0.0),
+        Tile::Table3 => (2.0, 4.0, 0.0),
     }
 }
 
