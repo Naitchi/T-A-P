@@ -72,22 +72,49 @@ impl Game {
         for item in self.s_world.items.iter() {
             let (x, y) = item.pos;
             let (asset_x, asset_y, order) = items_coord(&item.name);
-            draw_asset(
-                tw,
-                th,
-                &self.s_world.texture_items,
-                (y, x),
-                (asset_x, asset_y),
-                (false, false),
-                0.0,
-                self.zoom,
-            );
+            match order {
+                0.0 => {
+                    draw_asset(
+                        tw,
+                        th,
+                        &self.s_world.texture_items,
+                        (y, x),
+                        (asset_x, asset_y),
+                        (false, false),
+                        0.0,
+                        self.zoom,
+                    );
+                }
+                1.0 => {
+                    not_printed.push((
+                        y as usize,
+                        x as usize,
+                        asset_x,
+                        asset_y,
+                        0.0,
+                        (false, false),
+                        &self.s_world.texture_items,
+                    ));
+                }
+
+                _ => {
+                    always_last.push((
+                        y as usize,
+                        x as usize,
+                        asset_x,
+                        asset_y,
+                        0.0,
+                        (false, false),
+                        &self.s_world.texture_items,
+                    ));
+                }
+            }
         }
 
         for row in 0..self.s_world.map_objects.len() {
             for joueur in all_entities.iter() {
                 let (px, py) = joueur.pos;
-                if py.round() as usize == row {
+                if (py + 0.5).round() as usize == row {
                     let text = joueur.name.clone();
                     let text_width =
                         measure_text(&text, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
