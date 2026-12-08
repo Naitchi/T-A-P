@@ -10,5 +10,6 @@ use app::App;
 use std::io::Result;
 
 fn main() -> Result<()> {
+    dotenvy::dotenv().ok();
     ratatui::run(|terminal| App::default().run(terminal))
 }

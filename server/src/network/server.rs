@@ -26,13 +26,24 @@ use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
 
+pub fn get_port() -> String {
+    let mut adress =
+        std::env::var("SERVER_ADDR").unwrap_or("127.0.0.1:4242".to_string());
+    let splited_string = adress.split_once(":");
+    if let Some((_, port)) = splited_string {
+        if port.parse::<u16>() > 0 && port.parse::<u16>() < 10000 {
+            return port;
+        }
+    }
+    "4242".to_string()
+}
+
 pub fn run_server() -> Result<(), ProtocolError> {
     let world_config: WorldConfig = load_world_config()?;
     let world_data: Arc<Mutex<WorldData>> =
         Arc::new(Mutex::new(WorldData::new(world_config)?));
     let (srv_box_tx, srv_box_rx) = mpsc::channel::<Command>();
 
-    // TODO mettre l'adress dans un .env pour la modifier
     let server_address = "0.0.0.0:4242";
     let listener = TcpListener::bind(server_address).map_err(|e| {
         ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref())

@@ -463,8 +463,7 @@ impl App {
                 self.input.show = true;
                 self.input.title = " Enter your Username: ".to_string()
             } else {
-                // TODO lie ca a un .env pour facilite la modification par un utilisateur
-                match init("0.0.0.0:4242") {
+                match init() {
                     Ok((writer, event_box)) => {
                         self.connection.writer = Some(writer);
                         self.connection.event_box = Some(event_box);
