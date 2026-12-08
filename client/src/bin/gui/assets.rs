@@ -151,8 +151,6 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::Void => (8.0, 7.0, 0.0), // bg color
 
         //decorations
-        Tile::Spider1 => (4.0, 6.0, 0.0),
-        Tile::Spider2 => (5.0, 6.0, 0.0),
         Tile::Door => (7.0, 3.0, 1.0),
         Tile::Doorrev => (7.0, 3.0, 1.0),
         Tile::DoorOpen0 => (7.0, 5.0, 1.0),
@@ -204,6 +202,11 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::Circle4 => (5.0, 7.0, 0.0),
         Tile::Alambic => (6.0, 7.0, 2.0),
         Tile::Bibli => (6.0, 6.0, 2.0),
+        Tile::Spider => (6.0, 2.0, 0.0),
+        Tile::RevSpider => (5.0, 2.0, 0.0),
+        Tile::Puddle => (7.0, 2.0, 0.0),
+        Tile::Sewers => (8.0, 2.0, 0.0),
+        Tile::DirtyWater => (6.0, 3.0, 0.0),
     }
 }
 
