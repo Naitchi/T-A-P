@@ -213,7 +213,6 @@ pub fn is_blocking(tile: &Tile) -> bool {
         | Tile::S4
         | Tile::DirtyWater
         | Tile::Bed
-        | Tile::Table
         | Tile::Table1
         | Tile::Table2
         | Tile::Table3
