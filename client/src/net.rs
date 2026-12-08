@@ -39,8 +39,10 @@ pub fn server_address() -> String {
 }
 
 pub fn init() -> Result<(TcpStream, Receiver<String>), String> {
-    let stream = TcpStream::connect(server_address())
-        .map_err(|e| format!("Error while connecting to the server: {e}"))?;
+    let address = server_address();
+    let stream = TcpStream::connect(&address).map_err(|e| {
+        format!("Error while connecting to the server {address} (SERVER_ADDR in .env): {e}")
+    })?;
     let writer = stream
         .try_clone()
         .map_err(|e| format!("Error while cloning the stream: {e}"))?;

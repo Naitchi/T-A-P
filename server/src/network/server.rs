@@ -27,14 +27,21 @@ use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
 
 pub fn get_port() -> String {
-    let mut adress =
+    let address =
         std::env::var("SERVER_ADDR").unwrap_or("127.0.0.1:4242".to_string());
-    let splited_string = adress.split_once(":");
+    let splited_string = address.rsplit_once(":");
     if let Some((_, port)) = splited_string {
-        if port.parse::<u16>() > 0 && port.parse::<u16>() < 10000 {
-            return port;
+        if let Ok(port_nbr) = port.parse::<u16>() {
+            if port_nbr > 0 {
+                return port.to_string();
+            }
         }
     }
+    log(
+        Level::Warn,
+        "address_env_invalid",
+        json!({"value":address, "fallback":"4242"}),
+    );
     "4242".to_string()
 }
 
@@ -44,8 +51,8 @@ pub fn run_server() -> Result<(), ProtocolError> {
         Arc::new(Mutex::new(WorldData::new(world_config)?));
     let (srv_box_tx, srv_box_rx) = mpsc::channel::<Command>();
 
-    let server_address = "0.0.0.0:4242";
-    let listener = TcpListener::bind(server_address).map_err(|e| {
+    let server_address = format!("0.0.0.0:{}", get_port());
+    let listener = TcpListener::bind(&server_address).map_err(|e| {
         ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref())
     })?;
     log(
