@@ -1,6 +1,6 @@
 use crate::{
     assets::{items_coord, rotate_tile, tile_coord},
-    color_def::TEXT_COLOR,
+    color_def::{SHADOW, TEXT_COLOR},
     drawing_utils::draw_asset,
     game::Game,
     graphical_entity::GraphicEntity,
@@ -12,19 +12,32 @@ impl Game {
     pub fn draw_dungeon(&self) {
         let tw = self.s_world.tile_width;
         let th = self.s_world.tile_height;
-        let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool), &Texture2D)> = vec![];
-        let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool), &Texture2D)> = vec![];
+        let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool), &Texture2D, Color)> =
+            vec![];
+        let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool), &Texture2D, Color)> =
+            vec![];
         let mut all_entities: Vec<&GraphicEntity> = Vec::new();
         for entity in self.s_entities.entities.iter() {
             all_entities.push(entity);
         }
         all_entities.sort_by(|a, b| a.pos.1.total_cmp(&b.pos.1));
-
+        let Some(player) = self.s_entities.player() else {
+            return;
+        };
+        let (pl_x, pl_y) = player.pos;
         for (row, line) in self.s_world.map_objects.iter().enumerate() {
             for (col, cell) in line.iter().enumerate() {
                 for tile in cell {
                     if *tile == Tile::Empty {
                         continue;
+                    }
+                    let color: Color;
+                    if player.location != "basement" {
+                        color = WHITE;
+                    } else if self.dist((pl_x, pl_y), (col as f32, row as f32)) <= 1.5 {
+                        color = ORANGE;
+                    } else {
+                        color = SHADOW;
                     }
                     let (rotation, flipx, flipy) = rotate_tile(tile);
                     let (x, y, order) = tile_coord(tile);
@@ -39,6 +52,7 @@ impl Game {
                                 (flipx, flipy),
                                 rotation,
                                 self.zoom,
+                                color,
                             );
                         }
                         1.0 => {
@@ -50,6 +64,7 @@ impl Game {
                                 rotation,
                                 (flipx, flipy),
                                 &self.s_world.texture_tile,
+                                color,
                             ));
                         }
 
@@ -62,6 +77,7 @@ impl Game {
                                 rotation,
                                 (flipx, flipy),
                                 &self.s_world.texture_tile,
+                                color,
                             ));
                         }
                         _ => {}
@@ -72,33 +88,78 @@ impl Game {
         for item in self.s_world.items.iter() {
             let (x, y) = item.pos;
             let (asset_x, asset_y, order) = items_coord(&item.name);
-            draw_asset(
-                tw,
-                th,
-                &self.s_world.texture_items,
-                (y, x),
-                (asset_x, asset_y),
-                (false, false),
-                0.0,
-                self.zoom,
-            );
+            let color: Color;
+            if player.location != "basement" {
+                color = WHITE;
+            } else if self.dist((pl_x, pl_y), (x, y)) <= 1.5 {
+                color = ORANGE;
+            } else {
+                color = SHADOW;
+            }
+            match order {
+                0.0 => {
+                    draw_asset(
+                        tw,
+                        th,
+                        &self.s_world.texture_items,
+                        (y, x),
+                        (asset_x, asset_y),
+                        (false, false),
+                        0.0,
+                        self.zoom,
+                        color,
+                    );
+                }
+                1.0 => {
+                    not_printed.push((
+                        y as usize,
+                        x as usize,
+                        asset_x,
+                        asset_y,
+                        0.0,
+                        (false, false),
+                        &self.s_world.texture_items,
+                        color,
+                    ));
+                }
+
+                _ => {
+                    always_last.push((
+                        y as usize,
+                        x as usize,
+                        asset_x,
+                        asset_y,
+                        0.0,
+                        (false, false),
+                        &self.s_world.texture_items,
+                        color,
+                    ));
+                }
+            }
         }
 
         for row in 0..self.s_world.map_objects.len() {
             for joueur in all_entities.iter() {
                 let (px, py) = joueur.pos;
-                if py.round() as usize == row {
+                if (py + 0.5).round() as usize == row {
                     let text = joueur.name.clone();
                     let text_width =
                         measure_text(&text, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
                     let text_x = px * tw * self.zoom + (tw * self.zoom - text_width) / 2.0;
                     let text_y = py * th * self.zoom - 5.0;
-
+                    let color: Color;
+                    if player.location != "basement" {
+                        color = WHITE;
+                    } else if joueur.id == player.id || self.dist(joueur.pos, player.pos) <= 1.5 {
+                        color = ORANGE;
+                    } else {
+                        color = SHADOW;
+                    }
                     draw_text(&text, text_x, text_y, FONT_SIZE * self.zoom, TEXT_COLOR);
-                    joueur.draw_entity(tw, th, (py, px), self.zoom);
+                    joueur.draw_entity(tw, th, (py, px), self.zoom, color);
                 }
             }
-            for (tile_row, col, x, y, rotation, flip, asset) in not_printed.iter() {
+            for (tile_row, col, x, y, rotation, flip, asset, color) in not_printed.iter() {
                 if *tile_row == row {
                     draw_asset(
                         tw,
@@ -109,11 +170,12 @@ impl Game {
                         *flip,
                         *rotation,
                         self.zoom,
+                        *color,
                     );
                 }
             }
         }
-        for (row, col, x, y, rotation, flip, asset) in always_last.iter() {
+        for (row, col, x, y, rotation, flip, asset, color) in always_last.iter() {
             draw_asset(
                 tw,
                 th,
@@ -123,6 +185,7 @@ impl Game {
                 *flip,
                 *rotation,
                 self.zoom,
+                *color,
             );
         }
     }

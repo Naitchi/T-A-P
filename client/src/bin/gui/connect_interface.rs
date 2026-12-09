@@ -177,6 +177,7 @@ async fn ask_for_character() -> Option<Characters> {
                 (false, false),
                 0.0,
                 sprite_zoom,
+                WHITE,
             );
             let button_text: &str = "Choose";
             let button_font_size = 15.0 * zoom;
