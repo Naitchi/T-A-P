@@ -9,9 +9,11 @@ use shared::entity_state::EntityState;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
+use std::hash::Hash;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
+use std::collections::HashMap;
 pub struct FightGUI {
     pub fight_scene: Option<Fight>,
     pub target: Option<String>,
@@ -102,7 +104,10 @@ pub struct Game {
     pub display_quests: bool,
     pub zoom: f32,
     pub loading_screen: bool,
-    pub last_movement: Option<String>,
+    pub ts_direction: HashMap<char, Instant>,
+    pub is_moving: bool,
+    pub direction: Vec<char>,
+    pub last_direction: String,
 
     pub s_fight: FightGUI,
     pub s_inventory: InventoryGUI,
@@ -227,6 +232,12 @@ impl Game {
             tile_height,
             items: vec![],
         };
+        let ts_direction = HashMap::from([
+            ('N', Instant::now()),
+            ('S', Instant::now()),
+            ('E', Instant::now()),
+            ('W', Instant::now()),
+        ]);
         Game {
             last_mov_frame: Instant::now(),
             writer,
@@ -234,7 +245,10 @@ impl Game {
             display_quests: false,
             zoom: 1.0,
             loading_screen: true,
-            last_movement: None,
+            ts_direction: ts_direction,
+            direction: Vec::new(),
+            last_direction: "".to_string(),
+            is_moving: false,
             s_fight,
             s_inventory,
             s_chat,

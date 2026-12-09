@@ -1,6 +1,7 @@
 use crate::game::Game;
 use client::net::send_command_to_serv;
 use macroquad::prelude::*;
+use serde_json::Error;
 use shared::const_def::PLAYER_SPEED;
 use shared::protocol::ProtocolError::InvalidArguments;
 use shared::protocol::QuestsView;
@@ -8,7 +9,7 @@ use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::struct_fight::Status::{BLUEWIN, REDWIN};
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 impl Game {
     pub fn interpret_fight_log(&mut self, fight_log: FightLog) {
@@ -147,7 +148,8 @@ impl Game {
             if let Some(player) = self.s_entities.player_mut() {
                 player.pos = update_move.player_coord;
                 player.flip = update_move.player_flip;
-                self.last_movement = None;
+                // self.last_movement = None;
+                self.is_moving = false;
             }
         }
     }
@@ -194,11 +196,49 @@ impl Game {
         self.s_fight.fight_scene = Some(fight);
     }
 
+    pub fn get_direction(&self, dir: Vec<char>) -> Option<String> {
+        let mut dir_ts: Vec<(char, Option<Instant>)> = Vec::new();
+        for d in dir {
+            let ts = self.ts_direction.get(&d);
+                // .ok_or(Ok(None)).unwrap_or_default();
+            dir_ts.push((d.clone(), ts.copied()));
+        }
+        dir_ts.sort_by(|a, b| b.1.cmp(&a.1));
+        dir_ts.truncate(2);
+        if dir_ts.len() == 2 {
+            let c1 = dir_ts[0].0;
+            let c2 = dir_ts[1].0;
+
+            match (c1, c2) {
+                ('N', 'W') | ('W', 'N') => return Some("NW".to_string()),
+                ('N', 'E') | ('E', 'N') => return Some("NE".to_string()),
+                ('S', 'W') | ('W', 'S') => return Some("SW".to_string()),
+                ('S', 'E') | ('E', 'S') => return Some("SE".to_string()),
+                _ => {
+                    dir_ts.truncate(1);
+                    let c3 = dir_ts[0].0.clone().to_string();
+                    return Some(c3);
+                },
+            };
+
+        }
+        else if dir_ts.len() > 0 {
+            dir_ts.truncate(1);
+            let c3 = dir_ts[0].0.clone().to_string();
+            return Some(c3)
+        }
+        else {
+            return None
+        }
+    }
+
+
     // pub fn move_room(&mut self, dir: &str) {
-    pub fn move_room(&mut self) {
+    pub fn move_room(&mut self, dir: Option<String>) {
         let start_move_room = Instant::now();
         let delta_time = start_move_room.duration_since(self.last_mov_frame);
         let delta_time_sec = delta_time.as_secs_f32();
+        let delta_time_sec = Duration::from_secs_f64(1.0 / 60.0).as_secs_f32();
         self.last_mov_frame = Instant::now();
         // let delta_time = get_frame_time();
         // println!("{}", delta_time);
@@ -211,12 +251,13 @@ impl Game {
         if self.s_world.map_objects.len() <= 0 {
             return;
         }
-        // let new_x: f32;
-        // let new_y: f32;
+
+        // println!("delta time sec {}", delta_time_sec);
+
         let (mut new_x, mut new_y) = player.pos.clone();
         let diag = 2.0_f32.sqrt() / 2.0;
-        if let Some(dir) = self.last_movement.clone() {
-            match dir.as_str() {
+        if let Some(d) = dir {
+            match d.as_ref() {
                 "N" => {
                     new_y = y + PLAYER_SPEED * delta_time_sec * -1.0;
                     new_x = x;
