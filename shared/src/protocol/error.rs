@@ -20,6 +20,7 @@ pub enum ProtocolError {
     InvalidCommand,
     InvalidArguments,
     InvalidUtf8,
+    LineTooLong,
     NotInvited,
     PlayerNotFound,
     GroupNotFound,
@@ -62,6 +63,7 @@ impl ProtocolError {
             ProtocolError::NotConnected => "ERR 203 NOT_CONNECTED",
             ProtocolError::InvalidCommand => "ERR 400 INVALID_COMMAND",
             ProtocolError::InvalidArguments => "ERR 400 INVALID_ARGUMENTS",
+            ProtocolError::LineTooLong => "ERR 400 LINE_TOO_LONG",
             ProtocolError::InvalidUtf8 => "ERR 400 INVALID_UTF8",
             ProtocolError::NotInvited => "ERR 403 NOT_INVITED",
             ProtocolError::PlayerNotFound => "ERR 404 PLAYER_NOT_FOUND",
@@ -79,8 +81,8 @@ impl ProtocolError {
             ProtocolError::TargetNotFound => "ERR 412 TARGET_NOT_FOUND",
             ProtocolError::ItemNotUsable => "ERR 413 ITEM_NOT_USABLE",
             ProtocolError::ItemInUse => "ERR 414 ITEM_IN_USE",
-            ProtocolError::InvalidTarget=> "ERR 415 INVALID_TARGET",
-            ProtocolError::LocationNotFound=> "ERR 416 LOCATION_NOT_FOUND",
+            ProtocolError::InvalidTarget => "ERR 415 INVALID_TARGET",
+            ProtocolError::LocationNotFound => "ERR 416 LOCATION_NOT_FOUND",
             ProtocolError::InternalError(_) => "ERR 902 INTERNAL_ERROR",
         }
     }
@@ -112,6 +114,7 @@ impl ProtocolError {
             "ERR 400 INVALID_ARGUMENTS" => {
                 Some(ProtocolError::InvalidArguments)
             }
+            "ERR 400 LINE_TOO_LONG" => Some(ProtocolError::LineTooLong),
             "ERR 400 INVALID_UTF8" => Some(ProtocolError::InvalidUtf8),
             "ERR 403 NOT_INVITED" => Some(ProtocolError::NotInvited),
             "ERR 404 PLAYER_NOT_FOUND" => Some(ProtocolError::PlayerNotFound),
@@ -132,6 +135,13 @@ impl ProtocolError {
                 Some(ProtocolError::FightNotStarted)
             }
             "ERR 412 NPC_NOT_OPPONENT" => Some(ProtocolError::NpcNotOpponent),
+            "ERR 412 TARGET_NOT_FOUND" => Some(ProtocolError::TargetNotFound),
+            "ERR 413 ITEM_NOT_USABLE" => Some(ProtocolError::ItemNotUsable),
+            "ERR 414 ITEM_IN_USE" => Some(ProtocolError::ItemInUse),
+            "ERR 415 INVALID_TARGET" => Some(ProtocolError::InvalidTarget),
+            "ERR 416 LOCATION_NOT_FOUND" => {
+                Some(ProtocolError::LocationNotFound)
+            }
             "ERR 902 INTERNAL_ERROR" => {
                 Some(ProtocolError::InternalError(String::new()))
             }
@@ -164,6 +174,9 @@ impl ProtocolError {
             ProtocolError::InvalidArguments => {
                 "Invalid arguments for this command."
             }
+            ProtocolError::LineTooLong => {
+                "Line is too long. Need to be max 1024o."
+            }
             ProtocolError::InvalidUtf8 => "This message is not valid UTF-8.",
             ProtocolError::NotInvited => "You are not invited to this group.",
             ProtocolError::PlayerNotFound => "This player is not here.",
@@ -183,11 +196,17 @@ impl ProtocolError {
             ProtocolError::FightNotStarted => "The fight has not started yet.",
             ProtocolError::NpcNotOpponent => "This NPC is not in your fight.",
             ProtocolError::InternalError(_) => "Internal server error.",
-            ProtocolError::TargetNotFound => "The target is not in the same room.",
-            ProtocolError::ItemNotUsable => "This item can't be used or activated.",
+            ProtocolError::TargetNotFound => {
+                "The target is not in the same room."
+            }
+            ProtocolError::ItemNotUsable => {
+                "This item can't be used or activated."
+            }
             ProtocolError::ItemInUse => "This item is currently in use.",
-            ProtocolError::InvalidTarget => "This item cannot be used on this target.",
-            ProtocolError::LocationNotFound => "This location does not exist."
+            ProtocolError::InvalidTarget => {
+                "This item cannot be used on this target."
+            }
+            ProtocolError::LocationNotFound => "This location does not exist.",
         }
     }
 }
