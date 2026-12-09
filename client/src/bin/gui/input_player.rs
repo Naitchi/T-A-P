@@ -106,11 +106,11 @@ impl Game {
         //     }
         // }
         // let mut dir: Vec<char> = Vec::new();
-        let mut is_pressed_any = false;
+        // let mut is_pressed_any = false;
         let mut is_down_any = false;
         if vec![up, left, down, right].iter().any(|&x| x) {
             self.is_moving = true;
-            is_pressed_any = true;
+            // is_pressed_any = true;
         }
         if vec![d_up, d_left, d_down, d_right].iter().any(|&x| x) {
             is_down_any = true;
@@ -121,7 +121,7 @@ impl Game {
             if let Some(i) = idx {
                 self.direction.remove(i);
             }
-        } 
+        }
         if u_down {
             let idx = self.direction.iter().position(|d| *d == 'S');
             if let Some(i) = idx {
@@ -244,20 +244,30 @@ impl Game {
         let formated_dir = self.get_direction(dir);
         // if is_pressed_any
         // {
+        // if let Some(d) = formated_dir.clone() {
+        //     if d != self.last_direction {
+        //         self.send_command(&format!("TRY_MOVE START {}", d));
+        //         self.last_direction = d;
+        //     }
+        // }
+        // }
+        if !is_down_any {
+            // if self.is_moving {
+            if self.last_try_move == "START".to_string() {
+                self.last_try_move = "STOP".to_string();
+                self.last_direction = "".to_string();
+                self.send_command("TRY_MOVE STOP");
+            }
+            // }
+            self.is_moving = false;
+        } else {
             if let Some(d) = formated_dir.clone() {
                 if d != self.last_direction {
+                    self.last_try_move = "START".to_string();
                     self.send_command(&format!("TRY_MOVE START {}", d));
                     self.last_direction = d;
                 }
             }
-        // }
-        if !is_down_any {
-            if self.is_moving {
-                self.send_command("TRY_MOVE STOP");
-            }
-            self.is_moving = false;
-        }
-        else {
             if self.is_moving {
                 self.move_room(formated_dir);
             }

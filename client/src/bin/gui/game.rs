@@ -98,7 +98,7 @@ pub struct WorldGUI {
 }
 
 pub struct Game {
-    pub last_mov_frame: Instant,
+    // pub last_mov_frame: Instant,
     pub writer: TcpStream,
     event_box: Option<Receiver<String>>,
     pub display_quests: bool,
@@ -108,6 +108,7 @@ pub struct Game {
     pub is_moving: bool,
     pub direction: Vec<char>,
     pub last_direction: String,
+    pub last_try_move: String,
 
     pub s_fight: FightGUI,
     pub s_inventory: InventoryGUI,
@@ -239,7 +240,7 @@ impl Game {
             ('W', Instant::now()),
         ]);
         Game {
-            last_mov_frame: Instant::now(),
+            // last_mov_frame: Instant::now(),
             writer,
             event_box,
             display_quests: false,
@@ -248,6 +249,7 @@ impl Game {
             ts_direction: ts_direction,
             direction: Vec::new(),
             last_direction: "".to_string(),
+            last_try_move: "STOP".to_string(),
             is_moving: false,
             s_fight,
             s_inventory,

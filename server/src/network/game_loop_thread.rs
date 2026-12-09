@@ -7,8 +7,9 @@ use crate::utils::logger::{log, Level};
 use serde_json::json;
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
+use shared::const_def::TICK_RATE;
 
-const TICK_RATE: f64 = 1.0 / 60.0;
+// const TICK_RATE: f64 = 1.0 / 60.0;
 const MAX_STEPS: u32 = 5;
 
 pub fn game_loop_thread(

@@ -3,6 +3,7 @@ use client::net::send_command_to_serv;
 use macroquad::prelude::*;
 use serde_json::Error;
 use shared::const_def::PLAYER_SPEED;
+use shared::const_def::TICK_RATE;
 use shared::protocol::ProtocolError::InvalidArguments;
 use shared::protocol::QuestsView;
 use shared::protocol::*;
@@ -120,6 +121,7 @@ impl Game {
     }
 
     pub fn interpret_leave(&mut self, player: PlayerMoveRoom) {
+
         self.s_entities
             .players
             .retain(|p| p.name != player.player_name);
@@ -150,6 +152,9 @@ impl Game {
                 player.flip = update_move.player_flip;
                 // self.last_movement = None;
                 self.is_moving = false;
+                self.direction = Vec::new();
+                self.last_direction = "".to_string();
+                self.last_try_move = "STOP".to_string();
             }
         }
     }
@@ -235,11 +240,11 @@ impl Game {
 
     // pub fn move_room(&mut self, dir: &str) {
     pub fn move_room(&mut self, dir: Option<String>) {
-        let start_move_room = Instant::now();
-        let delta_time = start_move_room.duration_since(self.last_mov_frame);
-        let delta_time_sec = delta_time.as_secs_f32();
-        let delta_time_sec = Duration::from_secs_f64(1.0 / 60.0).as_secs_f32();
-        self.last_mov_frame = Instant::now();
+        // let start_move_room = Instant::now();
+        // let delta_time = start_move_room.duration_since(self.last_mov_frame);
+        // let delta_time_sec = delta_time.as_secs_f32();
+        let delta_time_sec = Duration::from_secs_f64(TICK_RATE).as_secs_f32();
+        // self.last_mov_frame = Instant::now();
         // let delta_time = get_frame_time();
         // println!("{}", delta_time);
         // self.move_timer += get_frame_time();
@@ -320,6 +325,14 @@ impl Game {
     fn change_room(&mut self, command: &str) {
         self.loading_screen = true;
         self.send_command(command);
+        // test jsam
+        if self.is_moving {
+            self.direction = Vec::new();
+            self.last_direction = "".to_string();
+            self.is_moving = false;
+            self.send_command("TRY_MOVE STOP");
+        }
+        // end test
     }
 
     pub fn send_command(&self, command: &str) {
