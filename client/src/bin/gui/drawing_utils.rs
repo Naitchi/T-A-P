@@ -1,6 +1,7 @@
 use crate::assets::*;
 use crate::color_def::{
-    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
+    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, SHADOW, TEXT_COLOR, TEXT_DIM,
+    TORCH_LIGNTING,
 };
 use crate::game::EntitiesGui;
 use crate::graphical_entity::GraphicEntity;
@@ -20,6 +21,7 @@ pub fn draw_asset(
     flip: (bool, bool),
     rotation: f32,
     zoom: f32,
+    lightning_info: Color,
 ) {
     let (row, col) = pos_map;
     let (x, y) = pos_asset;
@@ -35,7 +37,7 @@ pub fn draw_asset(
         asset,
         draw_x,
         draw_y,
-        WHITE,
+        lightning_info,
         DrawTextureParams {
             source: Some(Rect::new(x * tw, y * th, tw, th)),
             flip_x: flipx,
@@ -245,7 +247,7 @@ pub fn draw_fight_scene(
                     hp_max,
                     zoom,
                 );
-                entity.draw_entity(tw, th, (y, x), zoom);
+                entity.draw_entity(tw, th, (y, x), zoom, WHITE);
                 entity.fight_pos = (x, y);
             }
         }

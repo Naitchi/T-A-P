@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::assets::{character_coord, stuff_coord, switch_character};
 use crate::drawing_utils::draw_asset;
+use macroquad::color::Color;
 use macroquad::texture::Texture2D;
 use shared::characters_enum::Characters;
 use shared::protocol::BodyPartView::Weapon;
@@ -141,7 +142,7 @@ impl GraphicEntity {
         }
     }
 
-    pub fn draw_entity(&self, tw: f32, th: f32, pos_map: (f32, f32), zoom: f32) {
+    pub fn draw_entity(&self, tw: f32, th: f32, pos_map: (f32, f32), zoom: f32, color: Color) {
         let mut assets_to_print: Vec<(Texture2D, (f32, f32))> =
             vec![(self.asset.clone(), character_coord(&self.character))];
         for (_, datas) in self.stuff.iter() {
@@ -157,6 +158,7 @@ impl GraphicEntity {
                 (self.flip, false),
                 self.rot,
                 zoom,
+                color,
             );
         }
     }

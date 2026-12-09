@@ -172,11 +172,6 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::JailN => (9.0, 8.0, 1.0),
         Tile::JailE => (8.0, 8.0, 2.0),
 
-        //collectibles
-        Tile::Key1 => (8.0, 8.0, 0.0),
-        Tile::Key2 => (9.0, 9.0, 0.0),
-        Tile::Pot => (9.0, 8.0, 0.0),
-
         Tile::ArmorHelmet => (4.0, 8.0, 1.0),
         Tile::ArmorChest => (5.0, 8.0, 1.0),
         Tile::ArmorArm => (6.0, 8.0, 1.0),
