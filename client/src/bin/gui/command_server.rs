@@ -129,6 +129,7 @@ impl Game {
     }
 
     pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
+        println!("{:#?}", update_move);
         let user_name = self.s_entities.player_name.clone();
         let mut opt_cmd_move: Option<&str> = None;
         for entity in self.s_entities.entities.iter_mut() {
@@ -140,13 +141,20 @@ impl Game {
             //     }
             // }
             if entity.name == update_move.player_name {
-                if entity.name == user_name && !update_move.status {
+                if entity.name == user_name {
+                    if !update_move.status {
+                        entity.pos = update_move.player_coord;
+                        entity.flip = update_move.player_flip;
+                        self.is_moving = false;
+                        self.direction = Vec::new();
+                        self.last_direction = "".to_string();
+                    } else {
+                        if !self.is_moving {
+                            self.is_moving = true;
+                        }
+                    }
                     entity.pos = update_move.player_coord;
                     entity.flip = update_move.player_flip;
-                    self.is_moving = false;
-                    self.direction = Vec::new();
-                    self.last_direction = "".to_string();
-                    self.last_try_move = "STOP".to_string();
                 } else {
                     entity.update_pos(update_move.player_coord);
 
@@ -256,58 +264,58 @@ impl Game {
     }
 
     // pub fn move_room(&mut self, dir: &str) {
-    pub fn move_room(&mut self, dir: Option<String>) {
-        let delta_time_sec = Duration::from_secs_f64(TICK_RATE).as_secs_f32();
+    // pub fn move_room(&mut self, dir: Option<String>) {
+    //     let delta_time_sec = Duration::from_secs_f64(TICK_RATE).as_secs_f32();
 
-        let Some(player) = self.s_entities.player_mut() else {
-            return;
-        };
-        let (x, y) = player.pos;
-        if self.s_world.map_objects.len() <= 0 {
-            return;
-        }
+    //     let Some(player) = self.s_entities.player_mut() else {
+    //         return;
+    //     };
+    //     let (x, y) = player.pos;
+    //     if self.s_world.map_objects.len() <= 0 {
+    //         return;
+    //     }
 
-        let (mut new_x, mut new_y) = player.pos.clone();
-        let diag = 2.0_f32.sqrt() / 2.0;
-        if let Some(d) = dir {
-            match d.as_ref() {
-                "N" => {
-                    new_y = y + PLAYER_SPEED * delta_time_sec * -1.0;
-                    new_x = x;
-                }
-                "S" => {
-                    new_y = y + PLAYER_SPEED * delta_time_sec * 1.0;
-                    new_x = x;
-                }
-                "E" => {
-                    new_x = x + PLAYER_SPEED * delta_time_sec * 1.0;
-                    new_y = y;
-                }
-                "W" => {
-                    new_x = x + PLAYER_SPEED * delta_time_sec * -1.0;
-                    new_y = y;
-                }
-                "NE" => {
-                    new_x = x + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
-                    new_y = y + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
-                }
-                "NW" => {
-                    new_x = x + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
-                    new_y = y + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
-                }
-                "SE" => {
-                    new_x = x + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
-                    new_y = y + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
-                }
-                "SW" => {
-                    new_x = x + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
-                    new_y = y + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
-                }
-                _ => {}
-            }
-            player.pos = (new_x, new_y);
-        }
-    }
+    //     let (mut new_x, mut new_y) = player.pos.clone();
+    //     let diag = 2.0_f32.sqrt() / 2.0;
+    //     if let Some(d) = dir {
+    //         match d.as_ref() {
+    //             "N" => {
+    //                 new_y = y + PLAYER_SPEED * delta_time_sec * -1.0;
+    //                 new_x = x;
+    //             }
+    //             "S" => {
+    //                 new_y = y + PLAYER_SPEED * delta_time_sec * 1.0;
+    //                 new_x = x;
+    //             }
+    //             "E" => {
+    //                 new_x = x + PLAYER_SPEED * delta_time_sec * 1.0;
+    //                 new_y = y;
+    //             }
+    //             "W" => {
+    //                 new_x = x + PLAYER_SPEED * delta_time_sec * -1.0;
+    //                 new_y = y;
+    //             }
+    //             "NE" => {
+    //                 new_x = x + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
+    //                 new_y = y + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
+    //             }
+    //             "NW" => {
+    //                 new_x = x + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
+    //                 new_y = y + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
+    //             }
+    //             "SE" => {
+    //                 new_x = x + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
+    //                 new_y = y + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
+    //             }
+    //             "SW" => {
+    //                 new_x = x + (PLAYER_SPEED * delta_time_sec * -1.0) * diag;
+    //                 new_y = y + (PLAYER_SPEED * delta_time_sec * 1.0) * diag;
+    //             }
+    //             _ => {}
+    //         }
+    //         player.pos = (new_x, new_y);
+    //     }
+    // }
 
     fn change_room(&mut self, command: &str) {
         self.loading_screen = true;
@@ -321,7 +329,7 @@ impl Game {
     }
 
     pub fn send_command(&self, command: &str) {
-        ("{command}");
+        // println!("{command}");
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,

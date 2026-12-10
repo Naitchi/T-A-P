@@ -41,23 +41,52 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
+        let player = self.get_entity(&command.username)?;
+        let p_in_room = self.get_players_in(&player.get_location_id());
         let player = self.get_entity_mut(&command.username)?;
+        let mut flip = player.get_flip();
         let movement = player.get_mut_movement().ok_or(ProtocolError::internal(
             "Error try move entity movement None",
         ))?;
         match command.parameters[1].as_str() {
             "N" => movement.direction = Some(Direction::Up),
             "S" => movement.direction = Some(Direction::Down),
-            "E" => movement.direction = Some(Direction::Right),
-            "W" => movement.direction = Some(Direction::Left),
-            "NE" => movement.direction = Some(Direction::UpRight),
-            "NW" => movement.direction = Some(Direction::UpLeft),
-            "SE" => movement.direction = Some(Direction::DownRight),
-            "SW" => movement.direction = Some(Direction::DownLeft),
+            "E" => {
+                flip = false;
+                movement.direction = Some(Direction::Right)
+            }
+            "W" => {
+                flip = true;
+                movement.direction = Some(Direction::Left)
+            }
+            "NE" => {
+                flip = false;
+                movement.direction = Some(Direction::UpRight)
+            }
+            "NW" => {
+                flip = true;
+                movement.direction = Some(Direction::UpLeft)
+            }
+            "SE" => {
+                flip = false;
+                movement.direction = Some(Direction::DownRight)
+            }
+            "SW" => {
+                flip = true;
+                movement.direction = Some(Direction::DownLeft)
+            }
             _ => return Err(ProtocolError::InvalidArguments),
         }
+        let update_mov = UpdateMovement {
+            status: true,
+            player_name: player.get_name(),
+            player_coord: player.get_coord(),
+            players_in_room: p_in_room.clone(),
+            player_flip: flip,
+        };
+        let event = ServerEvent::UpdatePlayerMovement(update_mov);
         let response = "OK TRY_MOVE START".to_string();
-        Ok((CommandValue::TryMoveValue(response), None))
+        Ok((CommandValue::TryMoveValue(response), Some(vec![event])))
     }
 
     pub fn cmd_try_move_stop(

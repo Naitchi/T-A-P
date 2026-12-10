@@ -159,25 +159,17 @@ impl Game {
         let formated_dir = self.get_direction(dir);
 
         if !is_down_any {
-            // if self.is_moving {
-            // pas sur de ce comment
-            if self.last_try_move == "START".to_string() {
-                self.last_try_move = "STOP".to_string();
+            if self.is_moving {
                 self.last_direction = "".to_string();
                 self.send_command("TRY_MOVE STOP");
+                println!("MOVE STOP");
             }
-            // }
-            self.is_moving = false;
         } else {
             if let Some(d) = formated_dir.clone() {
                 if d != self.last_direction {
-                    self.last_try_move = "START".to_string();
                     self.send_command(&format!("TRY_MOVE START {}", d));
                     self.last_direction = d;
                 }
-            }
-            if self.is_moving {
-                self.move_room(formated_dir);
             }
         }
 
