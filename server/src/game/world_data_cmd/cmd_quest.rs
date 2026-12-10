@@ -23,8 +23,8 @@ impl WorldData {
             return self.cmd_quest_complete(command, 1);
         }
 
-        let pnj_id = Uuid::parse_str(&command.parameters[0])
-            .map_err(|_| ProtocolError::NpcNotFound)?;
+        let pnj_id =
+            Uuid::parse_str(&command.parameters[0]).map_err(|_| ProtocolError::NpcNotFound)?;
         let player = self
             .players_state
             .get(&command.username)
@@ -100,31 +100,35 @@ impl WorldData {
             .players_state
             .get(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?;
-        let (completed, message, removing): (
-            bool,
-            String,
-            Option<Vec<QuestRequirements>>,
-        );
+        let (completed, message, removing): (bool, String, Option<Vec<QuestRequirements>>);
         if !player.have_this_quest(quest) {
             (completed, message, removing) =
                 (false, "You don't have this quest !".to_string(), None);
         } else {
             (completed, message, removing) = match quest.quest_type.clone() {
-                QuestType::Kill(kill_quest) => {
-                    kill_quest.complete(player.get_kills())
-                }
+                QuestType::Kill(kill_quest) => kill_quest.complete(player.get_kills()),
                 QuestType::Harvest(harvest_quest) => {
                     let mut items_name: Vec<String> = vec![];
                     for id in player.get_inventory().items.iter() {
                         let x = self.get_item(id);
                         match x {
-                            Ok(item) => items_name.push(item.name.clone()),
+                            Ok(item) => {
+                                if let Some(item_key) = self.dict_item_name_key.get(&item.name) {
+                                    items_name.push(item_key.to_string())
+                                }
+                            }
                             Err(_) => {}
                         }
                     }
+                    println!("{:#?}", items_name);
                     harvest_quest.complete(items_name)
                 }
             };
+        }
+        let mut actual_player_quest = Vec::new();
+        for (_, q) in player.get_active_quests() {
+            let q_view = q.get_view();
+            actual_player_quest.push(q_view);
         }
         if completed {
             if let Some(items_to_remove) = removing {
@@ -136,11 +140,20 @@ impl WorldData {
                 .get_mut(&command.username)
                 .ok_or(ProtocolError::internal("Error username unknown."))?;
             player.finish_quest(quest);
+            actual_player_quest = Vec::new();
+            for (_, q) in player.get_active_quests() {
+                let q_view = q.get_view();
+                actual_player_quest.push(q_view);
+            }
         }
         let mut events = Vec::new();
-        let event_update_inventory =
-            self.update_inventory(&command.username.clone())?;
+        let event_update_inventory = self.update_inventory(&command.username.clone())?;
+        let event_update_quest = QuestsView {
+            player_name: command.username.clone(),
+            quests: actual_player_quest,
+        };
         events.push(event_update_inventory);
+        events.push(ServerEvent::UpdateQuests(event_update_quest));
         Ok((CommandValue::TalkValue(pnj_name, message), Some(events)))
     }
 
@@ -189,12 +202,14 @@ impl WorldData {
         for requirement in &items_to_remove {
             let mut count = 0;
             for (id, name) in &inventory_translated {
-                if name == &requirement.name
-                    && !ids_to_remove.contains(id)
-                    && count < requirement.qtt
-                {
-                    ids_to_remove.push(*id);
-                    count += 1;
+                if let Some(key_item) = self.dict_item_name_key.get(name) {
+                    if key_item == &requirement.name
+                        && !ids_to_remove.contains(id)
+                        && count < requirement.qtt
+                    {
+                        ids_to_remove.push(*id);
+                        count += 1;
+                    }
                 }
             }
             if count < requirement.qtt {
