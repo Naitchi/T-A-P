@@ -136,19 +136,6 @@ impl ServerListener for Game {
             Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
                 if let Some(p) = self.s_entities.player_mut() {
                     p.update_from_server(&state);
-                    println!("{:#?}", p.equipement.clone());
-                    let mut switch = false;
-                    for (body_part, opt_id) in p.equipement.iter() {
-                        if let Some(_) = opt_id {
-                            if body_part == "Weapon" {
-                                p.character = get_char_hand(p.character.clone());
-                                switch = true;
-                            }
-                        }
-                    }
-                    if !switch {
-                        p.character = get_char_normal(p.character.clone());
-                    }
                 } else {
                     let texture = self.s_entities.player_texture.clone();
                     let entity = Game::create_entity(&state, texture);
