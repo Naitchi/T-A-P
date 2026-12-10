@@ -13,7 +13,6 @@ pub struct EntityState {
     pub coord: (f32, f32),
     pub stats: HashMap<String, i32>,
     pub location: String,
-    // pub inventory: Vec<(String, u32, u32)>,
     pub inventory: InventoryView,
     pub is_fighting: bool,
     pub character: Characters,

@@ -9,7 +9,6 @@ use shared::entity_state::EntityState;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
-use std::hash::Hash;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
@@ -98,7 +97,6 @@ pub struct WorldGUI {
 }
 
 pub struct Game {
-    // pub last_mov_frame: Instant,
     pub writer: TcpStream,
     event_box: Option<Receiver<String>>,
     pub display_quests: bool,
@@ -240,7 +238,6 @@ impl Game {
             ('W', Instant::now()),
         ]);
         Game {
-            // last_mov_frame: Instant::now(),
             writer,
             event_box,
             display_quests: false,
@@ -266,7 +263,6 @@ impl Game {
     ) -> GraphicEntity {
         let player: GraphicEntity = GraphicEntity::new(
             player_state.name.clone(),
-            // player_state.id.clone(),
             String::from(player_state.id.clone()),
             texture,
             stuff,

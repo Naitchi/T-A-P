@@ -184,18 +184,3 @@ impl View for Item {
         }
     }
 }
-
-// impl View for Inventory {
-//     type StructView = InventoryView;
-//     fn get_view(&self) -> InventoryView {
-//         let mut items_view = Vec::new();
-//         for i in self.items.clone() {
-//             let item_view = i.get_view();
-//             items_view.push(item_view);
-//         }
-//         InventoryView {
-//             size: self.size,
-//             items: items_view,
-//         }
-//     }
-// }

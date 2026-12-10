@@ -16,8 +16,6 @@ fn can_moove(map: &Vec<Vec<Vec<Tile>>>, new_pos: (f32, f32)) -> bool {
         return false;
     }
     for tile in map[new_line][new_col].iter() {
-        // println!("tile: {:#?}", tile);
-        // println!("is_blocking: {}", is_blocking(tile));
         if is_blocking(tile) {
             return false;
         }
@@ -79,7 +77,7 @@ impl WorldData {
             player_name: player.get_name(),
             player_coord: player.get_coord(),
             players_in_room: p_in_room.clone(),
-            player_flip: player.get_flip()
+            player_flip: player.get_flip(),
         };
         let event = ServerEvent::UpdatePlayerMovement(update_mov);
         Ok((CommandValue::TryMoveValue(response), Some(vec![event])))
@@ -109,8 +107,6 @@ impl WorldData {
         for p in lst_player {
             let p_name = p.get_name();
             let room_id = &p.get_location_id();
-            // let room = self.get_location(room_id)?;
-            // let p_in_room = room.players_name.clone();
             let p_in_room = self.get_players_in(room_id);
             players_in.insert(p_name, p_in_room);
         }
@@ -132,15 +128,11 @@ impl WorldData {
             })
             .collect();
         let mut events = Vec::new();
-        // println!("Test debug try move: lst player move {:#?}", lst_mut_player);
         for player in lst_mut_player {
             let movement = player.get_mut_movement().ok_or(ProtocolError::internal(
                 "Error trying update player movement with player.movement is None",
             ))?;
 
-            // if movement.last_move.elapsed() < movement.move_cooldown {
-            //     continue;
-            // }
             movement.last_move = Instant::now();
             let direction = player
                 .get_movement()
@@ -181,7 +173,6 @@ impl WorldData {
         delta_time: Duration,
         map: &Vec<Vec<Vec<Tile>>>,
     ) -> Result<bool, ProtocolError> {
-
         let d_time_sec = delta_time.as_secs_f32();
         let new_x: f32;
         let new_y: f32;
@@ -230,35 +221,13 @@ impl WorldData {
         if can_moove(map, (new_x, new_y)) {
             player.set_coord_x(new_x);
             player.set_coord_y(new_y);
-        }
-        else {
+        } else {
             let mov = player
                 .get_mut_movement()
                 .ok_or(ProtocolError::internal("Error player movement is None"))?;
             mov.direction = None;
-            return Ok(false)
+            return Ok(false);
         }
         Ok(true)
-        // let (_, y) = player.get_coord();
-        // if can_moove(map, (new_x, y)) {
-        // } else {
-        //     let mov = player
-        //         .get_mut_movement()
-        //         .ok_or(ProtocolError::internal("Error player movement is None"))?;
-        //     mov.direction = None;
-        // }
-        // Ok(true)
-        // if can_moove(map, (x, new_y)) && can_moove(map, (new_x, y)) {
-        //     player.set_coord_x(new_x);
-        //     player.set_coord_y(new_y);
-        //     Ok(true)
-        // }
-        // else {
-        //     let mov = player
-        //         .get_mut_movement()
-        //         .ok_or(ProtocolError::internal("Error player movement is None"))?;
-        //     mov.direction = None;
-        //     Ok(false)
-        // }
     }
 }

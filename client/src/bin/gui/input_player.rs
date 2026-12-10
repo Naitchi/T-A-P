@@ -97,20 +97,10 @@ impl Game {
         let d_left = is_key_down(KeyCode::A);
         let d_down = is_key_down(KeyCode::S);
         let d_right = is_key_down(KeyCode::D);
-        // let allowed_mov = ["NE", "NW", "SE", "SW", "N", "W", "S", "E"];
-        // if let Some(_) = self.last_movement.clone() {
-        //     if !(up || right || down || left) {
-        //         self.last_movement = None;
-        //         self.send_command(&format!("TRY_MOVE STOP"));
-        //         // self.send_command("MOVE_STOP");
-        //     }
-        // }
-        // let mut dir: Vec<char> = Vec::new();
-        // let mut is_pressed_any = false;
+
         let mut is_down_any = false;
         if vec![up, left, down, right].iter().any(|&x| x) {
             self.is_moving = true;
-            // is_pressed_any = true;
         }
         if vec![d_up, d_left, d_down, d_right].iter().any(|&x| x) {
             is_down_any = true;
@@ -165,94 +155,12 @@ impl Game {
                 *ts = Instant::now();
             }
         }
-        // if is_key_down(KeyCode::W) {
-        //     dir.push('N')
-        // }
-        // if is_key_down(KeyCode::S) {
-        //     dir.push('S')
-        // }
-        // if is_key_down(KeyCode::A) {
-        //     dir.push('W')
-        // }
-        // if is_key_down(KeyCode::D) {
-        //     dir.push('E')
-        // }
-
-        // if up && right {
-        //     if self.last_movement.is_some() {
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        //     self.send_command("TRY_MOVE START NE");
-        //     self.last_movement = Some("NE".to_string());
-        // } else if up && left {
-        //     if self.last_movement.is_some() {
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        //     self.send_command("TRY_MOVE START NW");
-        //     self.last_movement = Some("NW".to_string());
-        // } else if down && right {
-        //     if self.last_movement.is_some() {
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        //     self.send_command("TRY_MOVE START SE");
-        //     self.last_movement = Some("SE".to_string());
-        // } else if down && left {
-        //     if self.last_movement.is_some() {
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        //     self.send_command("TRY_MOVE START SW");
-        //     self.last_movement = Some("SW".to_string());
-        // } else if up {
-        //     if self.last_movement.is_some() {
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        //     self.send_command("TRY_MOVE START N");
-        //     self.last_movement = Some("N".to_string());
-        // } else if left {
-        //     if self.last_movement.is_some() {
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        //     self.send_command("TRY_MOVE START W");
-        //     self.last_movement = Some("W".to_string());
-        // } else if down {
-        //     if self.last_movement.is_some() {
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        //     self.send_command("TRY_MOVE START S");
-        //     self.last_movement = Some("S".to_string());
-        // } else if right {
-        //     if self.last_movement.is_some() {
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        //     self.send_command("TRY_MOVE START E");
-        //     self.last_movement = Some("E".to_string());
-        // } else {
-        //     if self.last_movement != None
-        //         && !is_key_down(KeyCode::W)
-        //         && !is_key_down(KeyCode::A)
-        //         && !is_key_down(KeyCode::S)
-        //         && !is_key_down(KeyCode::D)
-        //     {
-        //         self.last_movement = None;
-        //         self.send_command("TRY_MOVE STOP");
-        //     }
-        // }
-        // if let Some(graph) = self.s_entities.player_mut() {
-        //     println!("player pos {:#?}", graph.pos);
-        // }
         let dir = self.direction.clone();
         let formated_dir = self.get_direction(dir);
-        // if is_pressed_any
-        // {
-        // if let Some(d) = formated_dir.clone() {
-        //     if d != self.last_direction {
-        //         self.send_command(&format!("TRY_MOVE START {}", d));
-        //         self.last_direction = d;
-        //     }
-        // }
-        // }
+
         if !is_down_any {
             // if self.is_moving {
+            // pas sur de ce comment
             if self.last_try_move == "START".to_string() {
                 self.last_try_move = "STOP".to_string();
                 self.last_direction = "".to_string();

@@ -1,10 +1,8 @@
 use crate::game::Game;
 use client::net::send_command_to_serv;
 use macroquad::prelude::*;
-use serde_json::Error;
 use shared::const_def::PLAYER_SPEED;
 use shared::const_def::TICK_RATE;
-use shared::protocol::ProtocolError::InvalidArguments;
 use shared::protocol::QuestsView;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
@@ -150,7 +148,6 @@ impl Game {
             if let Some(player) = self.s_entities.player_mut() {
                 player.pos = update_move.player_coord;
                 player.flip = update_move.player_flip;
-                // self.last_movement = None;
                 self.is_moving = false;
                 self.direction = Vec::new();
                 self.last_direction = "".to_string();
@@ -240,14 +237,7 @@ impl Game {
 
     // pub fn move_room(&mut self, dir: &str) {
     pub fn move_room(&mut self, dir: Option<String>) {
-        // let start_move_room = Instant::now();
-        // let delta_time = start_move_room.duration_since(self.last_mov_frame);
-        // let delta_time_sec = delta_time.as_secs_f32();
         let delta_time_sec = Duration::from_secs_f64(TICK_RATE).as_secs_f32();
-        // self.last_mov_frame = Instant::now();
-        // let delta_time = get_frame_time();
-        // println!("{}", delta_time);
-        // self.move_timer += get_frame_time();
 
         let Some(player) = self.s_entities.player_mut() else {
             return;
@@ -257,7 +247,6 @@ impl Game {
             return;
         }
 
-        // println!("delta time sec {}", delta_time_sec);
 
         let (mut new_x, mut new_y) = player.pos.clone();
         let diag = 2.0_f32.sqrt() / 2.0;
@@ -307,32 +296,18 @@ impl Game {
             } else if y.round() >= self.s_world.map_objects.len() as f32 {
                 self.change_room("MOVE south");
             }
-            // } else {
-            //     if let Some(ref last_dir) = self.last_movement {
-            //         if *last_dir != dir.to_string() {
-            //             self.send_command(&format!("TRY_MOVE STOP"));
-            //             self.send_command(&format!("TRY_MOVE START {}", dir));
-            //             self.last_movement = Some(dir.to_string());
-            //         }
-            //     } else {
-            //         self.last_movement = Some(dir.to_string());
-            //         self.send_command(&format!("TRY_MOVE START {}", dir));
-            //     }
-            // }
         }
     }
 
     fn change_room(&mut self, command: &str) {
         self.loading_screen = true;
         self.send_command(command);
-        // test jsam
         if self.is_moving {
             self.direction = Vec::new();
             self.last_direction = "".to_string();
             self.is_moving = false;
             self.send_command("TRY_MOVE STOP");
         }
-        // end test
     }
 
     pub fn send_command(&self, command: &str) {
