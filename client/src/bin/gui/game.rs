@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
+use uuid::Uuid;
 pub struct FightGUI {
     pub fight_scene: Option<Fight>,
     pub target: Option<String>,
@@ -121,6 +122,7 @@ impl ServerListener for Game {
     }
 
     fn handle_server_line(&mut self, line: String) {
+        println!("{line}");
         if line.starts_with("OK Quest") {
             return;
         }
@@ -134,9 +136,22 @@ impl ServerListener for Game {
             Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
                 if let Some(p) = self.s_entities.player_mut() {
                     p.update_from_server(&state);
+                    println!("{:#?}", p.equipement.clone());
+                    let mut switch = false;
+                    for (body_part, opt_id) in p.equipement.iter() {
+                        if let Some(_) = opt_id {
+                            if body_part == "Weapon" {
+                                p.character = get_char_hand(p.character.clone());
+                                switch = true;
+                            }
+                        }
+                    }
+                    if !switch {
+                        p.character = get_char_normal(p.character.clone());
+                    }
                 } else {
                     let texture = self.s_entities.player_texture.clone();
-                    let entity = Game::create_entity(&state, vec![], texture);
+                    let entity = Game::create_entity(&state, texture);
                     self.s_entities.entities.push(entity);
                 }
             }
@@ -256,16 +271,12 @@ impl Game {
         }
     }
 
-    fn create_entity(
-        player_state: &EntityState,
-        stuff: Vec<(String, (Texture2D, (f32, f32)))>,
-        texture: Texture2D,
-    ) -> GraphicEntity {
+    fn create_entity(player_state: &EntityState, texture: Texture2D) -> GraphicEntity {
         let player: GraphicEntity = GraphicEntity::new(
             player_state.name.clone(),
             String::from(player_state.id.clone()),
             texture,
-            stuff,
+            player_state.equipement.clone(),
             player_state.character.clone(),
             player_state.coord,
             player_state.flip,
@@ -312,7 +323,7 @@ impl Game {
             } else {
                 self.s_entities.pnj_texture.clone()
             };
-            let entity = Game::create_entity(state, vec![], texture);
+            let entity = Game::create_entity(state, texture);
             self.s_entities.entities.push(entity);
         }
     }

@@ -80,12 +80,12 @@ impl Game {
         if let Some(_) = interaction.strip_prefix("TRY_MOVE ") {
             return;
         }
-        if let Some(item_id) = interaction.strip_prefix("USE EQUIP") {
-            let texture = self.s_entities.stuff_texture.clone();
-            let Some(player) = self.s_entities.player_mut() else {
-                return;
-            };
-            player.handle_equipement(item_id, texture);
+        if let Some(_) = interaction.strip_prefix("USE EQUIP") {
+            // let texture = self.s_entities.stuff_texture.clone();
+            // let Some(player) = self.s_entities.player_mut() else {
+            //     return;
+            // };
+            // player.handle_equipement(item_id, texture);
             return;
         }
         if !interaction.is_empty() {

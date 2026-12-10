@@ -156,7 +156,14 @@ impl Game {
                         color = SHADOW;
                     }
                     draw_text(&text, text_x, text_y, FONT_SIZE * self.zoom, TEXT_COLOR);
-                    joueur.draw_entity(tw, th, (py, px), self.zoom, color);
+                    joueur.draw_entity(
+                        tw,
+                        th,
+                        (py, px),
+                        self.zoom,
+                        color,
+                        &self.s_entities.stuff_texture,
+                    );
                 }
             }
             for (tile_row, col, x, y, rotation, flip, asset, color) in not_printed.iter() {
