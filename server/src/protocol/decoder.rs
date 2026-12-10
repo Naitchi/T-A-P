@@ -10,25 +10,24 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
     }
 
     let command_type = match vec_line[0].to_uppercase().as_str() {
-        "CONNECT" => CommandType::Connect,
-        "LOOK" => CommandType::Look,
-        "MOVE" => CommandType::Move,
-        "CHAT" => CommandType::Chat,
-        "TAKE" => CommandType::Take,
-        "DROP" => CommandType::Drop,
-        "INVENTORY" => CommandType::Inventory,
-        "TALK" => CommandType::Talk,
-        "ATTACK" => CommandType::Attack,
-        "STATUS" => CommandType::Status,
-        "QUEST" => CommandType::Quest,
-        "QUESTS" => CommandType::Quests,
-        "WHO" => CommandType::Who,
-        "GROUP" => CommandType::Group,
-        "QUIT" => CommandType::Quit,
-        "INFO_DISPLAY" => CommandType::InfoDisplay,
-        "TRY_MOVE" => CommandType::TryMove,
-        "CHECK_COORD" => CommandType::CheckCoord,
-        "USE" => CommandType::Use,
+        "CONNECT" => CommandType::Connect,     // connect <name>
+        "LOOK" => CommandType::Look,           // look
+        "MOVE" => CommandType::Move,           // move <north|south|east|west>
+        "CHAT" => CommandType::Chat,           // chat <scope> <msg>
+        "TAKE" => CommandType::Take,           // take <item_id>
+        "DROP" => CommandType::Drop,           // drop <item_id>
+        "INVENTORY" => CommandType::Inventory, // inventory
+        "TALK" => CommandType::Talk,           // talk <npc_id>
+        "ATTACK" => CommandType::Attack,       // attack <npc_id>
+        "STATUS" => CommandType::Status,       // status
+        "QUEST" => CommandType::Quest,         // wip
+        "QUESTS" => CommandType::Quests,       // wip
+        "WHO" => CommandType::Who,             // who
+        "GROUP" => CommandType::Group, // group [create|leave] || group [join|invite] [group_name|player_id]
+        "QUIT" => CommandType::Quit,   // quit
+        "TRY_MOVE" => CommandType::TryMove, // try_move [N|S|E|W]
+        "USE" => CommandType::Use,     // use [consum|equip] [target_id]
+        "OPEN" => CommandType::Open,
         _ => return Err(ProtocolError::InvalidCommand),
     };
 
@@ -50,5 +49,6 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         parameters,
         username: "".to_string(),
     };
+    let _ = command.check_param()?;
     Ok(command)
 }

@@ -182,6 +182,7 @@ dependencies = [
  "ratatui",
  "serde_json",
  "shared",
+ "uuid",
  "yaml_serde",
 ]
 
@@ -1546,6 +1547,7 @@ dependencies = [
 name = "server"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "hashheap",
  "rand",
  "serde",

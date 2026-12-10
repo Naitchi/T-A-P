@@ -1,17 +1,15 @@
-use crate::app::{
-    to_options, App, FightAction, Select, SelectOption, ShowFight, Step,
-};
 use crate::actions::item_label;
+use crate::app::{to_options, App, FightAction, Select, SelectOption, ShowFight, Step};
 use crate::input::move_cursor;
 use client::net::send_command_to_serv;
 use crossterm::event::KeyCode;
+use shared::entity_state::EntityState;
 use shared::protocol::ItemTypeView;
 use shared::struct_fight::{Fight, Status, Team};
 
 const ACTIONS: [&str; 3] = ["Attack", "Items", "Flee"];
 // TODO en dur le serveur a pas encore d'attaques mais le but des attacks serait de check les items equiper et faire des competences en consequences
-const ATTACKS: [(&str, &str); 2] =
-    [("Punch", "punch"), ("Death glare", "death_glare")];
+const ATTACKS: [(&str, &str); 2] = [("Punch", "punch"), ("Death glare", "death_glare")];
 
 impl App {
     pub fn update_fight_screen(&mut self, fight: Fight) {
@@ -31,8 +29,7 @@ impl App {
         let Some(fight) = &self.data.fight else {
             return self.fight.step.clone();
         };
-        let my_turn = fight.player_turn.as_deref()
-            == Some(self.connection.username.as_str());
+        let my_turn = fight.player_turn.as_deref() == Some(self.connection.username.as_str());
 
         match fight.status {
             Status::WAITING4START => Step::WaitingForStart,
@@ -67,10 +64,9 @@ impl App {
                     .items
                     .iter()
                     .filter_map(|item| match &item.item_type {
-                        ItemTypeView::Consumable(_)
-                        | ItemTypeView::Equipement(_) => {
-                            Some(SelectOption::new(&item_label(item), &item.id))
-                        }
+                        ItemTypeView::Consumable(_) | ItemTypeView::Equipement(_) => Some(
+                            SelectOption::new(&item_label(item), String::from(item.id).as_str()),
+                        ),
                         _ => None,
                     })
                     .collect(),
@@ -147,19 +143,13 @@ impl App {
 
     fn fight_back(&mut self) {
         match self.fight.step {
-            Step::SelectAttack | Step::SelectItem => {
-                self.go_to_step(Step::SelectAction)
-            }
+            Step::SelectAttack | Step::SelectItem => self.go_to_step(Step::SelectAction),
             Step::SelectTarget => match self.fight.action {
-                Some(FightAction::Item(_)) => {
-                    self.go_to_step(Step::SelectItem)
-                }
+                Some(FightAction::Item(_)) => self.go_to_step(Step::SelectItem),
                 _ => self.go_to_step(Step::SelectAttack),
             },
             // TODO enlever ca pour eviter les missclick ?
-            Step::WaitingForStart | Step::WaitTurn | Step::SelectAction => {
-                self.exit()
-            }
+            Step::WaitingForStart | Step::WaitTurn | Step::SelectAction => self.exit(),
             Step::FightOver => self.data.fight = None,
         }
     }
@@ -202,7 +192,10 @@ impl App {
     }
 
     fn my_team(&self) -> Team {
-        if self.team_names(&Team::Blue).contains(&self.connection.username) {
+        if self
+            .team_names(&Team::Blue)
+            .contains(&self.connection.username)
+        {
             Team::Blue
         } else {
             Team::Red
@@ -221,7 +214,8 @@ impl App {
     fn is_equipement(&self, item_id: &str) -> bool {
         self.data.inventory.as_ref().is_some_and(|inventory| {
             inventory.items.iter().any(|item| {
-                item.id == item_id
+                let to_compare = String::from(item.id.clone());
+                to_compare == item_id.to_string()
                     && matches!(item.item_type, ItemTypeView::Equipement(_))
             })
         })
@@ -263,26 +257,34 @@ impl App {
             Team::Blue => fight.blue.get(option).cloned(),
             Team::Red => fight.red.get(option).cloned(),
         } {
-            self.fight_use_action(fight_action.clone(), target.id);
+            let target_key = self.fighter_key(&target);
+            self.fight_use_action(fight_action.clone(), target_key);
             self.go_to_step(Step::WaitTurn);
+        }
+    }
+
+    fn fighter_key(&self, entity: &EntityState) -> String {
+        let is_npc = self
+            .data
+            .room
+            .as_ref()
+            .is_some_and(|room| room.npcs.iter().any(|npc| npc.id == entity.id));
+        if is_npc {
+            entity.id.to_string()
+        } else {
+            entity.name.clone()
         }
     }
 
     fn fight_ready(&mut self) {
         self.fight.ready = !self.fight.ready;
         if self.fight.ready {
-            match send_command_to_serv(
-                &mut self.connection.writer,
-                "ATTACK READY",
-            ) {
+            match send_command_to_serv(&mut self.connection.writer, "ATTACK READY") {
                 Ok(_) => return,
                 Err(e) => self.fight_log(&e),
             }
         } else {
-            match send_command_to_serv(
-                &mut self.connection.writer,
-                "ATTACK UNREADY",
-            ) {
+            match send_command_to_serv(&mut self.connection.writer, "ATTACK UNREADY") {
                 Ok(_) => return,
                 Err(e) => self.fight_log(&e),
             }
@@ -291,8 +293,7 @@ impl App {
     }
 
     fn fight_flee(&mut self) {
-        match send_command_to_serv(&mut self.connection.writer, "ATTACK FLEE")
-        {
+        match send_command_to_serv(&mut self.connection.writer, "ATTACK FLEE") {
             Ok(_) => return,
             Err(e) => self.fight_log(&e),
         }
@@ -303,7 +304,7 @@ impl App {
             FightAction::Attack(attack) => {
                 format!("ATTACK TARGET {} {}", target, attack)
             }
-            FightAction::Item(item_id) => format!("USE {} {}", item_id, target),
+            FightAction::Item(item_id) => self.use_command(&item_id, &target),
         };
         match send_command_to_serv(&mut self.connection.writer, &command) {
             Ok(_) => return,

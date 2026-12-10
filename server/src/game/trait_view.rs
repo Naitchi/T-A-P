@@ -1,10 +1,16 @@
 use crate::game::struct_item::{
-    BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType, QuestItem,
+    BodyPart, ConsumableItem, CurrencyItem, EquipementItem, Item, ItemType,
+    QuestItem,
 };
-use crate::game::struct_world_config::{Inventory, Quest};
+use crate::game::struct_world_config::{
+    HarvestQuest, KillQuest, Quest, QuestRequirements, QuestSucess, QuestType,
+    Reward,
+};
 use shared::protocol::{
-    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView, InventoryView,
-    ItemTypeView, ItemView, QuestItemView, QuestView,
+    BodyPartView, ConsumableItemView, CurrencyItemView, EquipementItemView,
+    HarvestQuestView, ItemTypeView, ItemView, KillQuestView, QuestItemView,
+    QuestRequirementsView, QuestSucessView, QuestTypeView, QuestView,
+    RewardView,
 };
 
 pub trait View {
@@ -18,11 +24,79 @@ impl View for Quest {
         QuestView {
             id: self.id.clone(),
             name: self.name.clone(),
-            giver: self.giver.clone().unwrap(),
+            giver: self.giver.clone().unwrap_or_default(),
             description: self.description.clone(),
-            needs: self.needs.clone(),
-            succes: self.success.clone(),
+            quest_type: self.quest_type.get_view().clone(),
+            sucess: self.sucess.get_view(),
         }
+    }
+}
+
+impl View for QuestSucess {
+    type StructView = QuestSucessView;
+    fn get_view(&self) -> QuestSucessView {
+        let mut view: Vec<RewardView> = vec![];
+        for r in self.rewards.iter() {
+            view.push(r.get_view());
+        }
+        QuestSucessView { rewards: view }
+    }
+}
+
+impl View for Reward {
+    type StructView = RewardView;
+    fn get_view(&self) -> RewardView {
+        RewardView {
+            name: self.name.clone(),
+            qtt: self.qtt,
+        }
+    }
+}
+
+impl View for QuestType {
+    type StructView = QuestTypeView;
+    fn get_view(&self) -> QuestTypeView {
+        let view = match self {
+            QuestType::Kill(kill_quest) => {
+                QuestTypeView::Kill(kill_quest.get_view())
+            }
+            QuestType::Harvest(harvest_quest) => {
+                QuestTypeView::Harvest(harvest_quest.get_view())
+            }
+        };
+        view
+    }
+}
+
+impl View for QuestRequirements {
+    type StructView = QuestRequirementsView;
+    fn get_view(&self) -> QuestRequirementsView {
+        QuestRequirementsView {
+            name: self.name.clone(),
+            qtt: self.qtt,
+        }
+    }
+}
+
+impl View for KillQuest {
+    type StructView = KillQuestView;
+    fn get_view(&self) -> KillQuestView {
+        let mut vec_view: Vec<QuestRequirementsView> = vec![];
+        for k in self.kill.iter() {
+            vec_view.push(k.get_view())
+        }
+        KillQuestView { kill: vec_view }
+    }
+}
+
+impl View for HarvestQuest {
+    type StructView = HarvestQuestView;
+    fn get_view(&self) -> HarvestQuestView {
+        let mut vec_view: Vec<QuestRequirementsView> = vec![];
+        for k in self.harvest.iter() {
+            vec_view.push(k.get_view())
+        }
+        HarvestQuestView { harvest: vec_view }
     }
 }
 
@@ -83,9 +157,15 @@ impl View for ItemType {
     type StructView = ItemTypeView;
     fn get_view(&self) -> ItemTypeView {
         match self {
-            ItemType::Consumable(item) => ItemTypeView::Consumable(item.get_view()),
-            ItemType::Equipement(item) => ItemTypeView::Equipement(item.get_view()),
-            ItemType::Currency(item) => ItemTypeView::Currency(item.get_view()),
+            ItemType::Consumable(item) => {
+                ItemTypeView::Consumable(item.get_view())
+            }
+            ItemType::Equipement(item) => {
+                ItemTypeView::Equipement(item.get_view())
+            }
+            ItemType::Currency(item) => {
+                ItemTypeView::Currency(item.get_view())
+            }
             ItemType::Special(item) => ItemTypeView::Special(item.get_view()),
         }
     }
@@ -100,21 +180,22 @@ impl View for Item {
             description: self.description.clone(),
             cost: self.cost.clone(),
             item_type: self.item_type.get_view(),
+            pos: self.pos.clone(),
         }
     }
 }
 
-impl View for Inventory {
-    type StructView = InventoryView;
-    fn get_view(&self) -> InventoryView {
-        let mut items_view = Vec::new();
-        for i in self.items.clone() {
-            let item_view = i.get_view();
-            items_view.push(item_view);
-        }
-        InventoryView {
-            size: self.size,
-            items: items_view,
-        }
-    }
-}
+// impl View for Inventory {
+//     type StructView = InventoryView;
+//     fn get_view(&self) -> InventoryView {
+//         let mut items_view = Vec::new();
+//         for i in self.items.clone() {
+//             let item_view = i.get_view();
+//             items_view.push(item_view);
+//         }
+//         InventoryView {
+//             size: self.size,
+//             items: items_view,
+//         }
+//     }
+// }

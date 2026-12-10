@@ -2,7 +2,6 @@ use std::collections::HashMap;
 
 use super::{InventoryView, Room};
 use crate::struct_fight::Fight;
-use crate::struct_info_display::InfoDisplay;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize)]
@@ -29,9 +28,10 @@ pub enum CommandValue {
     AttackValue(AttackResult),
     StatusValue(StatusResult),
     FightValue(Fight),
-    InfoDisplayValue(InfoDisplay),
-    TryMoveValue((f32, f32)),
+    // TryMoveValue((f32, f32)),
+    TryMoveValue(String),
     UseValue(String),
+    OpenValue,
 }
 
 impl CommandValue {
@@ -62,15 +62,16 @@ impl CommandValue {
             CommandValue::AttackValue(value) => Self::ok_json(value),
             CommandValue::StatusValue(value) => Self::ok_json(value),
             CommandValue::FightValue(value) => Self::ok_json(value),
-            CommandValue::TryMoveValue((x, y)) => Ok(format!("try_move={},{}", x, y)),
+            // CommandValue::TryMoveValue((x, y)) => Ok(format!("try_move={},{}", x, y)),
+            CommandValue::TryMoveValue(value) => Ok(value.to_string()),
             CommandValue::TalkValue(value1, value2) => Self::ok_json(&(value1, value2)),
-            CommandValue::InfoDisplayValue(value) => Self::ok_json(value),
             CommandValue::UseValue(value) => Ok(format!("OK USE {}", value)),
+            CommandValue::OpenValue => Ok("OK opened".to_string()),
         }
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct AttackResult {
     pub attacker_hp: i32,
     pub target_hp: i32,

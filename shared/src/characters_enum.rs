@@ -24,4 +24,5 @@ pub enum Characters {
     PnjNackedGuy,
     PnjAbsoluteGuy,
     PnjSquelettonSickle,
+    PnjCooker,
 }

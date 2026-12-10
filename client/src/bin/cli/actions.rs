@@ -78,32 +78,59 @@ impl App {
         }
     }
 
-    pub fn fn_attack(&mut self, ennemie: Vec<String>) {
-        // TODO voir dans le serveur si ils peuvent se target eux meme
-        // TODO juste faire pour qu'on puisse attaquer un joueur dans le back enfaite IKEK
-        let possible_ennemies: Vec<SelectOption> =
-            if let Some(room) = &self.data.room {
-                npc_options(&room.npcs)
-            } else {
-                vec![]
-            };
-
-        if !ennemie.is_empty() {
-            if let Err(e) = send_command_to_serv(
-                &mut self.connection.writer,
-                &format!("ATTACK {}", ennemie[0]),
-            ) {
-                self.log(&e);
-            }
+    pub fn fn_attack(&mut self, args: Vec<String>) {
+        let Some(room) = self.data.room.clone() else {
+            self.log("Error while fetching room: No room.");
             self.reset_select_options();
-        } else if !possible_ennemies.is_empty() {
-            self.select.show = true;
-            self.select.options = possible_ennemies;
-            self.select.callback = Some(App::fn_attack);
-            self.select.title = "the personn you want to attack: ".to_string();
-        } else {
-            self.log("No one to attack.");
+            return;
+        };
+        let ennemies = npc_options(&room.npcs);
+        let joinable: Vec<SelectOption> = room
+            .players_in_fight
+            .iter()
+            .filter(|name| **name != self.connection.username)
+            .map(|name| SelectOption::new(name, &format!("JOIN {}", name)))
+            .collect();
+
+        match args.first().map(String::as_str) {
+            None if !joinable.is_empty() => self.open_attack_select(
+                "what you want to do: ",
+                to_options(&["Attack", "Join"]),
+            ),
+            None | Some("Attack") if ennemies.is_empty() => {
+                self.log("No one to attack.");
+                self.reset_select_options();
+            }
+            None | Some("Attack") => self.open_attack_select(
+                "the personn you want to attack: ",
+                ennemies,
+            ),
+            Some("Join") if joinable.is_empty() => {
+                self.log("No fight to join.");
+                self.reset_select_options();
+            }
+            Some("Join") => self.open_attack_select(
+                "the player whose fight you want to join: ",
+                joinable,
+            ),
+            Some(target) => {
+                if let Err(e) = send_command_to_serv(
+                    &mut self.connection.writer,
+                    &format!("ATTACK {}", target),
+                ) {
+                    self.log(&e);
+                }
+                self.reset_select_options();
+            }
         }
+    }
+
+    fn open_attack_select(&mut self, title: &str, options: Vec<SelectOption>) {
+        self.select.show = true;
+        self.select.selected = 0;
+        self.select.options = options;
+        self.select.callback = Some(App::fn_attack);
+        self.select.title = title.to_string();
     }
 
     pub fn fn_group(&mut self, args: Vec<String>) {
@@ -222,7 +249,7 @@ impl App {
             Some(inventory) => inventory
                 .items
                 .iter()
-                .map(|item| SelectOption::new(&item_label(item), &item.id))
+                .map(|item| SelectOption::new(&item_label(item), String::from(item.id).as_str()))
                 .collect(),
             None => vec![],
         }
@@ -234,7 +261,7 @@ impl App {
             .as_ref()?
             .items
             .iter()
-            .find(|item| item.id == item_id)
+            .find(|item| String::from(item.id).as_str() == item_id)
             .cloned()
     }
 
@@ -250,10 +277,18 @@ impl App {
         }
     }
 
+    pub fn use_command(&self, item_id: &str, target: &str) -> String {
+        let kind = match self.inventory_item(item_id).map(|item| item.item_type)
+        {
+            Some(ItemTypeView::Equipement(_)) => "EQUIP",
+            _ => "CONSUM",
+        };
+        format!("USE {} {} {}", kind, item_id, target)
+    }
+
     pub fn fn_use_item(&mut self, items: Vec<String>) {
         if let Some(item_id) = items.first() {
-            let command =
-                format!("USE {} {}", item_id, self.connection.username);
+            let command = self.use_command(item_id, &self.connection.username);
             match send_command_to_serv(&mut self.connection.writer, &command) {
                 Ok(_) => self.request_inventory(),
                 Err(e) => self.log(&e),
@@ -346,7 +381,7 @@ impl App {
         let items: Vec<SelectOption> = if let Some(room) = &self.data.room {
             room.items
                 .iter()
-                .map(|item| SelectOption::new(&item.name, &item.id))
+                .map(|item| SelectOption::new(&item.name, String::from(item.id).as_str()))
                 .collect()
         } else {
             vec![]
@@ -464,6 +499,7 @@ pub fn item_label(item: &ItemView) -> String {
 
 fn npc_options(npcs: &[EntityState]) -> Vec<SelectOption> {
     npcs.iter()
-        .map(|npc| SelectOption::new(&npc.name, &npc.id))
+        .filter(|npc| !npc.is_fighting)
+        .map(|npc| SelectOption::new(&npc.name, String::from(npc.id).as_str()))
         .collect()
 }

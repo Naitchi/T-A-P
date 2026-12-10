@@ -20,10 +20,7 @@ pub trait ServerListener {
                         break;
                     }
                     Err(Disconnected) => {
-                        return Err(
-                            "Error while fetching events: Server Disconnected"
-                                .to_string(),
-                        );
+                        return Err("Error while fetching events: Server Disconnected".to_string());
                     }
                 }
             } else {
@@ -43,18 +40,16 @@ pub fn init(address: &str) -> Result<(TcpStream, Receiver<String>), String> {
     let mut reader = BufReader::new(stream);
 
     let mut connection_res = String::new();
-    reader.read_line(&mut connection_res).map_err(|e| {
-        format!("Error while reading the server greeting: {e}")
-    })?;
+    reader
+        .read_line(&mut connection_res)
+        .map_err(|e| format!("Error while reading the server greeting: {e}"))?;
     connection_res = connection_res.trim_end().to_string();
 
     let hello_value = CommandValue::HelloValue
         .to_response()
         .map_err(|e| e.to_string())?;
     if !connection_res.starts_with(&hello_value) {
-        return Err(format!(
-            "Error with the server response: {connection_res}"
-        ));
+        return Err(format!("Error with the server response: {connection_res}"));
     }
 
     let (sender, event_box) = mpsc::channel();
@@ -74,16 +69,11 @@ pub fn init(address: &str) -> Result<(TcpStream, Receiver<String>), String> {
     Ok((writer, event_box))
 }
 
-pub fn send_command_to_serv(
-    writer: &mut Option<TcpStream>,
-    command: &str,
-) -> Result<(), String> {
+pub fn send_command_to_serv(writer: &mut Option<TcpStream>, command: &str) -> Result<(), String> {
     if let Some(writer) = writer {
         writer
             .write_all(format!("{command}\n").as_bytes())
-            .map_err(|e| {
-                format!("Error while sending a command to the server: {e}")
-            })?;
+            .map_err(|e| format!("Error while sending a command to the server: {e}"))?;
         return Ok(());
     }
     return Err("No writer to send a command on.".to_string());
