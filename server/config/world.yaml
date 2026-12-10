@@ -318,7 +318,7 @@ items:
       amont: 100
 
   garlic:
-    name: "garlic"
+    name: "Garlic"
     description: "Some garlic, keeps vampire away"
     cost: 5
     item_type: !Special
