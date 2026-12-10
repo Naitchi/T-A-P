@@ -7,3 +7,5 @@ pub const BUTTON_COLOR: Color = color_u8!(84, 70, 78, 255);
 pub const BUTTON_HOVER: Color = color_u8!(115, 97, 104, 255);
 pub const SELECTED_COLOR: Color = color_u8!(168, 130, 70, 255);
 pub const RECT_BACKGROUND: Color = color_u8!(72, 50, 72, 220);
+pub const SHADOW: Color = color_u8!(49, 49, 49, 255);
+pub const TORCH_LIGNTING: Color = color_u8!(255, 145, 0, 255);

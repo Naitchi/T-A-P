@@ -1,7 +1,8 @@
 use crate::game::struct_item::{BodyPart, EquipementItem, Item, ItemType};
-use crate::game::struct_world_config::{generate_uuid, Npc, SpawnConfig};
 use crate::game::struct_world_config::Quest;
+use crate::game::struct_world_config::{generate_uuid, Npc, SpawnConfig};
 use crate::utils::logger::{log, Level};
+use crate::utils::utiles_assets::get_character_for_pnj;
 use serde_json::json;
 use shared::characters_enum::Characters;
 use std::collections::HashMap;
@@ -121,24 +122,7 @@ impl Entity {
         npc_type: String,
         flip: bool,
     ) -> Result<Entity, ProtocolError> {
-        let asset = match npc_type.as_str() {
-            "old_man" => Characters::PnjOldMan,
-            "merchant" => Characters::PnjHoodCharacter,
-            "priest" => Characters::PnjPriest,
-            "skull" => Characters::PnjBlueSkull,
-            "death" => Characters::PnjSquelettonSickle,
-            "zombie" => Characters::PnjZombie,
-            "cat" => Characters::PnjCat,
-            "knight" => Characters::PnjKnightStick,
-            "orc" => Characters::PnjOrc,
-            "prisoner" => Characters::PnjPrisoner,
-            "rock" => Characters::PnjRockHitter,
-            "vampire" => Characters::PnjVampire,
-            "nacked_man" => Characters::PnjNackedGuy,
-            "soldier1" => Characters::PnjKnightStick,
-            "soldier2" => Characters::PnjKnightStick,
-            _ => Characters::PnjHoodCharacter,
-        };
+        let asset = get_character_for_pnj(&npc_type);
         let mut inventory = Inventory::new(10);
         let mut items = Vec::new();
         for (key, count) in npc.stats.inventory.clone() {
@@ -237,10 +221,7 @@ impl Entity {
         }
     }
 
-    pub fn apply_mod_stats(
-        &mut self,
-        mods: &HashMap<String, i32>,
-    ) -> Result<(), ProtocolError> {
+    pub fn apply_mod_stats(&mut self, mods: &HashMap<String, i32>) -> Result<(), ProtocolError> {
         for (key_mod, val_mod) in mods.iter() {
             if let Some(value) = self.stats.get_mut(key_mod) {
                 *value += val_mod;
@@ -253,9 +234,11 @@ impl Entity {
     }
 
     pub fn check_hp(&mut self) -> Result<(), ProtocolError> {
-        let hp_max = self.stats.get("hp_max").cloned().ok_or(
-            ProtocolError::internal("Error entity without hp_max stat"),
-        )?;
+        let hp_max = self
+            .stats
+            .get("hp_max")
+            .cloned()
+            .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?;
         if let Some(value) = self.stats.get_mut("hp") {
             if *value < 1 {
                 *value = 1;
@@ -304,10 +287,7 @@ impl Entity {
         Ok(())
     }
 
-    pub fn add_quest(
-        &mut self,
-        quest: Quest,
-    ) -> Result<String, ProtocolError> {
+    pub fn add_quest(&mut self, quest: Quest) -> Result<String, ProtocolError> {
         if self.active_quests.contains_key(&quest.id) {
             return Err(ProtocolError::NoQuestAvailable);
         }
@@ -465,9 +445,10 @@ impl Entity {
     }
 
     pub fn get_hp_max(&self) -> Result<&i32, ProtocolError> {
-        Ok(self.stats.get("hp_max").ok_or(ProtocolError::internal(
-            "Error entity without hp_max stat",
-        ))?)
+        Ok(self
+            .stats
+            .get("hp_max")
+            .ok_or(ProtocolError::internal("Error entity without hp_max stat"))?)
     }
 
     pub fn get_inventory(&self) -> &Inventory {

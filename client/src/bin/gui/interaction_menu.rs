@@ -300,7 +300,6 @@ impl Game {
         let interactions = [
             ["Talk", "TALK"],
             ["Ask Quest", "QUEST"],
-            ["Complete Quest", "QUEST COMPLETE"],
             ["Fight", "ATTACK"],
         ];
         for (index, interaction_infos) in interactions.iter().enumerate() {
