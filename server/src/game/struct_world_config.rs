@@ -3,7 +3,6 @@ use shared::{protocol::ProtocolError, tiles_enum::Tile};
 use std::collections::HashMap;
 use uuid::Uuid;
 
-
 use super::struct_item::Item;
 
 pub fn generate_uuid() -> Uuid {
@@ -138,9 +137,8 @@ impl HarvestQuest {
         for requirement in &self.harvest {
             let items_count = player_inventory
                 .iter()
-                .filter(|kill| *kill == &requirement.name)
+                .filter(|harvest| *harvest == &requirement.name)
                 .count();
-
             if items_count < requirement.qtt {
                 let txt: String;
                 if requirement.qtt == 1 {

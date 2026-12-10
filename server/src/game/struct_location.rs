@@ -11,7 +11,7 @@ pub struct Location {
     pub description: String,
     pub exits: HashMap<String, Uuid>,
     pub seed: Vec<String>,
-    pub items: Vec<Uuid>, // item_id
+    pub items: Vec<Uuid>,
     pub npcs_id: Vec<Uuid>,
     pub dead_npcs_id: Vec<Uuid>,
     pub players_name: Vec<String>,
@@ -45,7 +45,6 @@ impl Location {
             map: map,
         }
     }
-
 }
 
 impl WorldData {

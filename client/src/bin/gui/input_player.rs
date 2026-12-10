@@ -85,36 +85,91 @@ impl Game {
             self.s_chat.current_message.push('>');
             while let Some(_) = get_char_pressed() {}
         }
-        let up = is_key_down(KeyCode::W);
-        let left = is_key_down(KeyCode::A);
-        let down = is_key_down(KeyCode::S);
-        let right = is_key_down(KeyCode::D);
-        if let Some(_) = self.last_movement.clone() {
-            if !(up || right || left || down) {
-                self.last_movement = None;
-                self.send_command(&format!("TRY_MOVE STOP"));
-                // self.send_command("MOVE_STOP");
+        let up = is_key_pressed(KeyCode::W);
+        let left = is_key_pressed(KeyCode::A);
+        let down = is_key_pressed(KeyCode::S);
+        let right = is_key_pressed(KeyCode::D);
+        let u_up = is_key_released(KeyCode::W);
+        let u_left = is_key_released(KeyCode::A);
+        let u_down = is_key_released(KeyCode::S);
+        let u_right = is_key_released(KeyCode::D);
+        let d_up = is_key_down(KeyCode::W);
+        let d_left = is_key_down(KeyCode::A);
+        let d_down = is_key_down(KeyCode::S);
+        let d_right = is_key_down(KeyCode::D);
+
+        let mut is_down_any = false;
+        if vec![up, left, down, right].iter().any(|&x| x) {
+            self.is_moving = true;
+        }
+        if vec![d_up, d_left, d_down, d_right].iter().any(|&x| x) {
+            is_down_any = true;
+        }
+
+        if u_up {
+            let idx = self.direction.iter().position(|d| *d == 'N');
+            if let Some(i) = idx {
+                self.direction.remove(i);
             }
         }
-        if up && right {
-            self.move_room("NE");
-        } else if up && left {
-            self.move_room("NW");
-        } else if down && right {
-            self.move_room("SE");
-        } else if down && left {
-            self.move_room("SW");
-        } else if up {
-            self.move_room("N");
-        } else if left {
-            self.move_room("W");
-        } else if down {
-            self.move_room("S");
-        } else if right {
-            self.move_room("E");
-        } else if self.last_movement != None {
-            self.last_movement = None;
-            self.send_command("TRY_MOVE STOP");
+        if u_down {
+            let idx = self.direction.iter().position(|d| *d == 'S');
+            if let Some(i) = idx {
+                self.direction.remove(i);
+            }
+        }
+        if u_left {
+            let idx = self.direction.iter().position(|d| *d == 'W');
+            if let Some(i) = idx {
+                self.direction.remove(i);
+            }
+        }
+        if u_right {
+            let idx = self.direction.iter().position(|d| *d == 'E');
+            if let Some(i) = idx {
+                self.direction.remove(i);
+            }
+        }
+
+        if up {
+            self.direction.push('N');
+            if let Some(ts) = self.ts_direction.get_mut(&'N') {
+                *ts = Instant::now();
+            }
+        }
+        if down {
+            self.direction.push('S');
+            if let Some(ts) = self.ts_direction.get_mut(&'S') {
+                *ts = Instant::now();
+            }
+        }
+        if left {
+            self.direction.push('W');
+            if let Some(ts) = self.ts_direction.get_mut(&'W') {
+                *ts = Instant::now();
+            }
+        }
+        if right {
+            self.direction.push('E');
+            if let Some(ts) = self.ts_direction.get_mut(&'E') {
+                *ts = Instant::now();
+            }
+        }
+        let dir = self.direction.clone();
+        let formated_dir = self.get_direction(dir);
+
+        if !is_down_any {
+            if self.is_moving {
+                self.last_direction = "".to_string();
+                self.send_command("TRY_MOVE STOP");
+            }
+        } else {
+            if let Some(d) = formated_dir.clone() {
+                if d != self.last_direction {
+                    self.send_command(&format!("TRY_MOVE START {}", d));
+                    self.last_direction = d;
+                }
+            }
         }
 
         if is_key_pressed(KeyCode::I) {

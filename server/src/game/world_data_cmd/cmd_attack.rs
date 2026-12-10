@@ -94,8 +94,6 @@ impl WorldData {
 
         let entity_player = self.get_entity(&player_name)?;
         let room_id = entity_player.get_location_id();
-        // let room = self.get_location(&room_id)?;
-        // let mut players_in_room = room.players_name.clone();
         let mut players_in_room = self.get_players_in(&room_id);
         let idx = players_in_room
             .iter()
@@ -144,7 +142,6 @@ impl WorldData {
 
         let player_name = command.username.clone();
         let fight_id = self.fight_id_of(&player_name)?;
-        // id d'un pnj ou nom d'un joueur, verifie dans attack_in_fight
         let target = command.parameters[1].clone();
         let mut fight = self
             .fights_state
@@ -196,9 +193,6 @@ impl WorldData {
         }
         let joined = fight.add_in_team(&player_name, team);
         if joined.is_ok() {
-            // if let Some(player) = self.players_state.get_mut(&player_name) {
-            //     player.set_fighting(true);
-            // }
             let player_mut = self.get_entity_mut(&player_name)?;
             player_mut.set_fighting(true);
             log(
@@ -721,18 +715,18 @@ impl WorldData {
                 .into_iter()
                 .filter(|name| fight.team_of(name) != Some(winner.clone()))
                 .collect();
-            let mut enemies_name: Vec<String> = vec![];
+            let mut enemies_type: Vec<String> = vec![];
             for id_str in losers.iter() {
-                let id = match Uuid::parse_str(id_str) {
-                    Ok(n) => n,
-                    Err(_) => continue,
-                };
-                let enemy_name = match self.pnj_state.get(&id) {
-                    Some(enemy) => enemy.get_name(),
-                    None => continue,
-                };
-                enemies_name.push(enemy_name)
+                match Uuid::parse_str(id_str) {
+                    Ok(uuid) => {
+                        if let Some(enemy) = self.pnj_state.get(&uuid) {
+                            enemies_type.push(enemy.get_npc_type())
+                        }
+                    }
+                    Err(_) => {}
+                }
             }
+            println!("{:#?}", enemies_type);
             let loot = self.loot_of(&losers);
             for name in players {
                 let won = fight.team_of(&name) == Some(winner.clone());
@@ -743,9 +737,6 @@ impl WorldData {
                         let item_id = item.id.clone();
                         reward.push(item.name.clone());
                         self.items_state.insert(item_id.clone(), item);
-                        // self.dict_items_id_key
-                        //     .insert(item.id.clone(), key.clone());
-                        // self.update_data_item(item.clone());
                         if let Ok(player) = self.get_entity_mut(&name) {
                             player.add_inventory(item_id.clone());
                         }
@@ -753,6 +744,11 @@ impl WorldData {
                     if !reward.is_empty() {
                         if let Ok(event) = self.update_inventory(&name) {
                             events.push(event);
+                        }
+                    }
+                    if let Ok(player) = self.get_entity_mut(&name) {
+                        for looser_type in enemies_type.iter() {
+                            player.add_kill(looser_type.clone());
                         }
                     }
                 }

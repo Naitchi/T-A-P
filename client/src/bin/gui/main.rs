@@ -44,13 +44,8 @@ impl App {
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
         ];
-        let mut game: Game = Game::init(
-            self.player_name,
-            map_objects,
-            self.writer,
-            self.event_box,
-        )
-        .await;
+        let mut game: Game =
+            Game::init(self.player_name, map_objects, self.writer, self.event_box).await;
         game.run_game().await;
     }
 }
@@ -59,16 +54,13 @@ fn window_conf() -> Conf {
     Conf {
         window_title: "T-A-P".to_string(),
 
-        // Dimensions de la fenêtre
         window_width: 1280,
         window_height: 720,
 
-        // Affichage
         fullscreen: false,
         window_resizable: true,
         high_dpi: true,
 
-        // Anticrénelage MSAA
         sample_count: 4,
 
         ..Default::default()

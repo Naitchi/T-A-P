@@ -38,7 +38,7 @@ pub enum BodyPart {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct QuestItem {
-    pub quest_id: Vec<String>, // quests key
+    pub quest_id: Vec<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

@@ -10,10 +10,6 @@ impl WorldData {
         if !command.parameters.is_empty() {
             return Err(ProtocolError::InvalidArguments);
         }
-        // let player = self
-        //     .players_state
-        //     .get(&command.username)
-        //     .ok_or(ProtocolError::internal("Err username unknown"))?;
         let player = self.get_entity(&command.username)?;
         let status = if player.is_fighting() {
             "combat"

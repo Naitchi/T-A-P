@@ -2,12 +2,13 @@ use crate::game::Game;
 use client::net::send_command_to_serv;
 use macroquad::prelude::*;
 use shared::const_def::PLAYER_SPEED;
+use shared::const_def::TICK_RATE;
 use shared::protocol::QuestsView;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::struct_fight::Status::{BLUEWIN, REDWIN};
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 impl Game {
     pub fn interpret_fight_log(&mut self, fight_log: FightLog) {
@@ -128,17 +129,45 @@ impl Game {
     }
 
     pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
-        if update_move.player_name == self.s_entities.player_name {
-            if let Some(player) = self.s_entities.player_mut() {
-                player.pos = update_move.player_coord;
-                player.flip = update_move.player_flip
-            }
-        }
+        let user_name = self.s_entities.player_name.clone();
+        let mut opt_cmd_move: Option<&str> = None;
         for entity in self.s_entities.entities.iter_mut() {
             if entity.name == update_move.player_name {
-                entity.update_pos(update_move.player_coord);
-                entity.flip = update_move.player_flip
+                if entity.name == user_name {
+                    if !update_move.status {
+                        entity.pos = update_move.player_coord;
+                        entity.flip = update_move.player_flip;
+                        self.is_moving = false;
+                        self.direction = Vec::new();
+                        self.last_direction = "".to_string();
+                    } else {
+                        if !self.is_moving {
+                            self.is_moving = true;
+                        }
+                    }
+                    entity.pos = update_move.player_coord;
+                    entity.flip = update_move.player_flip;
+                } else {
+                    entity.update_pos(update_move.player_coord);
+
+                    entity.flip = update_move.player_flip
+                }
+                if entity.name == self.s_entities.player_name {
+                    let (x, y) = entity.pos;
+                    if x <= 0.0 {
+                        opt_cmd_move = Some("MOVE west")
+                    } else if x >= self.s_world.map_objects[0].len() as f32 - 1.0 {
+                        opt_cmd_move = Some("MOVE east")
+                    } else if y <= 0.0 {
+                        opt_cmd_move = Some("MOVE north")
+                    } else if y >= self.s_world.map_objects.len() as f32 - 1.0 {
+                        opt_cmd_move = Some("MOVE south")
+                    }
+                }
             }
+        }
+        if let Some(cmd_move) = opt_cmd_move {
+            self.change_room(cmd_move);
         }
     }
 
@@ -184,68 +213,50 @@ impl Game {
         self.s_fight.fight_scene = Some(fight);
     }
 
-    pub fn move_room(&mut self, dir: &str) {
-        let delta_time = get_frame_time();
-
-        self.move_timer += get_frame_time();
-
-        // TEST JSAM
-        // let (x, y) = self.player.pos;
-        // let mut move_x = 0.0;
-        // let mut move_y = 0.0;
-        // match dir {
-        //     "N" => move_y = -0.1,
-        //     "S" => move_y = 0.1,
-        //     "E" => {
-        //         self.player.flip = false;
-        //         move_x = 0.1
-        //     }
-        //     "W" => {
-        //         self.player.flip = true;
-        //         move_x = -0.1
-        //     }
-        //     _ => (),
-        // }
-        // if self.map_objects.len() <= 0 {
-        //     return;
-        // }
-        // let (new_x, new_y) = (move_x + x, move_y + y);
-        let Some(player) = self.s_entities.player_mut() else {
-            return;
-        };
-        let (x, y) = player.pos;
-        if self.s_world.map_objects.len() <= 0 {
-            return;
+    pub fn get_direction(&self, dir: Vec<char>) -> Option<String> {
+        let mut dir_ts: Vec<(char, Option<Instant>)> = Vec::new();
+        for d in dir {
+            let ts = self.ts_direction.get(&d);
+            dir_ts.push((d.clone(), ts.copied()));
         }
-        if x < 0.0 {
-            self.change_room("MOVE west");
-        } else if x.round() >= self.s_world.map_objects[0].len() as f32 {
-            self.change_room("MOVE east");
-        } else if y < 0.0 {
-            self.change_room("MOVE north");
-        } else if y.round() >= self.s_world.map_objects.len() as f32 {
-            self.change_room("MOVE south");
-        } else {
-            if let Some(ref last_dir) = self.last_movement {
-                if *last_dir != dir.to_string() {
-                    self.send_command(&format!("TRY_MOVE STOP"));
-                    self.send_command(&format!("TRY_MOVE START {}", dir));
-                    self.last_movement = Some(dir.to_string());
+        dir_ts.sort_by(|a, b| b.1.cmp(&a.1));
+        dir_ts.truncate(2);
+        if dir_ts.len() == 2 {
+            let c1 = dir_ts[0].0;
+            let c2 = dir_ts[1].0;
+
+            match (c1, c2) {
+                ('N', 'W') | ('W', 'N') => return Some("NW".to_string()),
+                ('N', 'E') | ('E', 'N') => return Some("NE".to_string()),
+                ('S', 'W') | ('W', 'S') => return Some("SW".to_string()),
+                ('S', 'E') | ('E', 'S') => return Some("SE".to_string()),
+                _ => {
+                    dir_ts.truncate(1);
+                    let c3 = dir_ts[0].0.clone().to_string();
+                    return Some(c3);
                 }
-            } else {
-                self.last_movement = Some(dir.to_string());
-                self.send_command(&format!("TRY_MOVE START {}", dir));
-            }
+            };
+        } else if dir_ts.len() > 0 {
+            dir_ts.truncate(1);
+            let c3 = dir_ts[0].0.clone().to_string();
+            return Some(c3);
+        } else {
+            return None;
         }
     }
 
     fn change_room(&mut self, command: &str) {
         self.loading_screen = true;
         self.send_command(command);
+        if self.is_moving {
+            self.direction = Vec::new();
+            self.last_direction = "".to_string();
+            self.is_moving = false;
+            self.send_command("TRY_MOVE STOP");
+        }
     }
 
     pub fn send_command(&self, command: &str) {
-        ("{command}");
         match send_command_to_serv(
             &mut Some(self.writer.try_clone().expect("Failed to clone stream")),
             command,
