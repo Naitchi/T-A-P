@@ -220,6 +220,7 @@ pub struct UpdateInventory {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct UpdateMovement {
+    pub status: bool,
     pub player_name: String,
     pub player_coord: (f32, f32),
     pub players_in_room: Vec<String>,

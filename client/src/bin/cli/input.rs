@@ -7,9 +7,7 @@ impl App {
     pub fn handle_events(&mut self) -> Result<()> {
         if event::poll(Duration::from_millis(50))? {
             match event::read()? {
-                Event::Key(key_event)
-                    if key_event.kind == KeyEventKind::Press =>
-                {
+                Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
                     self.handle_key_event(key_event)
                 }
                 _ => {}
@@ -83,8 +81,7 @@ impl App {
 
     fn submit_input(&mut self) {
         if let Some(callback) = self.select.callback {
-            let choice =
-                self.select.options[self.select.selected].value.clone();
+            let choice = self.select.options[self.select.selected].value.clone();
             callback(self, vec![choice, self.input.value.clone()]);
             self.reset_select_options();
         }
@@ -92,14 +89,11 @@ impl App {
 
     fn submit_select(&mut self) {
         if let Some(callback) = self.select.callback {
-            let choice =
-                self.select.options[self.select.selected].value.clone();
+            let choice = self.select.options[self.select.selected].value.clone();
             let title = self.select.title.clone();
             callback(self, vec![choice]);
-            // le callback a pu ouvrir un nouveau select (menu a deux niveaux)
             let reopened = self.select.show && self.select.title != title;
-            if !reopened && !self.input.show && self.popup.options.is_empty()
-            {
+            if !reopened && !self.input.show && self.popup.options.is_empty() {
                 self.reset_select_options();
             }
         }
@@ -126,21 +120,15 @@ impl App {
     }
 
     fn change_popup_selected_option(&mut self, delta: isize) {
-        self.popup.selected =
-            move_cursor(self.popup.selected, delta, self.popup.options.len());
+        self.popup.selected = move_cursor(self.popup.selected, delta, self.popup.options.len());
     }
 
     fn change_selected_option_menu(&mut self, delta: isize) {
-        self.menu_selected =
-            move_cursor(self.menu_selected, delta, Actions::ALL.len());
+        self.menu_selected = move_cursor(self.menu_selected, delta, Actions::ALL.len());
     }
 
     fn change_selected_option(&mut self, delta: isize) {
-        self.select.selected = move_cursor(
-            self.select.selected,
-            delta,
-            self.select.options.len(),
-        );
+        self.select.selected = move_cursor(self.select.selected, delta, self.select.options.len());
     }
 }
 

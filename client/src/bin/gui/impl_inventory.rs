@@ -263,7 +263,7 @@ impl InventoryGUI {
         margin: f32,
         zoom: f32,
         item: &ItemView,
-        quest: Vec<String>,
+        quest: &Vec<String>,
     ) -> Vec<String> {
         let commands = vec![];
         let name_y = item_y + line_height;
@@ -375,7 +375,7 @@ impl InventoryGUI {
                     margin,
                     zoom,
                     item,
-                    special.quest_id.clone(),
+                    &special.quest_id,
                 ),
             };
             commands.extend(new_commands);
