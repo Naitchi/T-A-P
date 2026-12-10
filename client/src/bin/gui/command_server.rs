@@ -119,7 +119,6 @@ impl Game {
     }
 
     pub fn interpret_leave(&mut self, player: PlayerMoveRoom) {
-
         self.s_entities
             .players
             .retain(|p| p.name != player.player_name);
@@ -130,30 +129,41 @@ impl Game {
     }
 
     pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
-        let mut status = true;
+        let user_name = self.s_entities.player_name.clone();
         for entity in self.s_entities.entities.iter_mut() {
-            if entity.name == self.s_entities.player_name {
-                if update_move.status {
-                    continue;
+            // if entity.name == self.s_entities.player_name {
+            //     if update_move.status {
+            //         continue;
+            //     } else {
+            //         status = false;
+            //     }
+            // }
+            if entity.name == update_move.player_name {
+                if entity.name == user_name && !update_move.status {
+                    entity.pos = update_move.player_coord;
+                    entity.flip = update_move.player_flip;
+                    self.is_moving = false;
+                    self.direction = Vec::new();
+                    self.last_direction = "".to_string();
+                    self.last_try_move = "STOP".to_string();
                 } else {
-                    status = false;
+                    entity.update_pos(update_move.player_coord);
+
+                    entity.flip = update_move.player_flip
                 }
             }
-            if entity.name == update_move.player_name {
-                entity.update_pos(update_move.player_coord);
-                entity.flip = update_move.player_flip
-            }
         }
-        if !status {
-            if let Some(player) = self.s_entities.player_mut() {
-                player.pos = update_move.player_coord;
-                player.flip = update_move.player_flip;
-                self.is_moving = false;
-                self.direction = Vec::new();
-                self.last_direction = "".to_string();
-                self.last_try_move = "STOP".to_string();
-            }
-        }
+        // if !status {
+        //     if let Some(player) = self.s_entities.player_mut() {
+        //         println!("!status {}", player.name);
+        //         player.pos = update_move.player_coord;
+        //         player.flip = update_move.player_flip;
+        //         self.is_moving = false;
+        //         self.direction = Vec::new();
+        //         self.last_direction = "".to_string();
+        //         self.last_try_move = "STOP".to_string();
+        //     }
+        // }
     }
 
     pub fn interpret_fight(&mut self, fight: Fight) {
@@ -202,7 +212,7 @@ impl Game {
         let mut dir_ts: Vec<(char, Option<Instant>)> = Vec::new();
         for d in dir {
             let ts = self.ts_direction.get(&d);
-                // .ok_or(Ok(None)).unwrap_or_default();
+            // .ok_or(Ok(None)).unwrap_or_default();
             dir_ts.push((d.clone(), ts.copied()));
         }
         dir_ts.sort_by(|a, b| b.1.cmp(&a.1));
@@ -220,20 +230,16 @@ impl Game {
                     dir_ts.truncate(1);
                     let c3 = dir_ts[0].0.clone().to_string();
                     return Some(c3);
-                },
+                }
             };
-
-        }
-        else if dir_ts.len() > 0 {
+        } else if dir_ts.len() > 0 {
             dir_ts.truncate(1);
             let c3 = dir_ts[0].0.clone().to_string();
-            return Some(c3)
-        }
-        else {
-            return None
+            return Some(c3);
+        } else {
+            return None;
         }
     }
-
 
     // pub fn move_room(&mut self, dir: &str) {
     pub fn move_room(&mut self, dir: Option<String>) {
@@ -246,7 +252,6 @@ impl Game {
         if self.s_world.map_objects.len() <= 0 {
             return;
         }
-
 
         let (mut new_x, mut new_y) = player.pos.clone();
         let diag = 2.0_f32.sqrt() / 2.0;
