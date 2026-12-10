@@ -160,15 +160,17 @@ impl Game {
 
                     entity.flip = update_move.player_flip
                 }
-                let (x, y) = entity.pos;
-                if x <= 0.0 {
-                    opt_cmd_move = Some("MOVE west")
-                } else if x >= self.s_world.map_objects[0].len() as f32 - 1.0 {
-                    opt_cmd_move = Some("MOVE east")
-                } else if y <= 0.0 {
-                    opt_cmd_move = Some("MOVE north")
-                } else if y >= self.s_world.map_objects.len() as f32 - 1.0 {
-                    opt_cmd_move = Some("MOVE south")
+                if entity.name == self.s_entities.player_name {
+                    let (x, y) = entity.pos;
+                    if x <= 0.0 {
+                        opt_cmd_move = Some("MOVE west")
+                    } else if x >= self.s_world.map_objects[0].len() as f32 - 1.0 {
+                        opt_cmd_move = Some("MOVE east")
+                    } else if y <= 0.0 {
+                        opt_cmd_move = Some("MOVE north")
+                    } else if y >= self.s_world.map_objects.len() as f32 - 1.0 {
+                        opt_cmd_move = Some("MOVE south")
+                    }
                 }
             }
         }
