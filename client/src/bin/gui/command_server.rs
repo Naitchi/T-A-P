@@ -130,6 +130,7 @@ impl Game {
 
     pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
         let user_name = self.s_entities.player_name.clone();
+        let mut opt_cmd_move: Option<&str> = None;
         for entity in self.s_entities.entities.iter_mut() {
             // if entity.name == self.s_entities.player_name {
             //     if update_move.status {
@@ -151,7 +152,20 @@ impl Game {
 
                     entity.flip = update_move.player_flip
                 }
+                let (x, y) = entity.pos;
+                if x <= 0.0 {
+                    opt_cmd_move = Some("MOVE west")
+                } else if x >= self.s_world.map_objects[0].len() as f32 - 1.0 {
+                    opt_cmd_move = Some("MOVE east")
+                } else if y <= 0.0 {
+                    opt_cmd_move = Some("MOVE north")
+                } else if y >= self.s_world.map_objects.len() as f32 - 1.0 {
+                    opt_cmd_move = Some("MOVE south")
+                }
             }
+        }
+        if let Some(cmd_move) = opt_cmd_move {
+            self.change_room(cmd_move);
         }
         // if !status {
         //     if let Some(player) = self.s_entities.player_mut() {
@@ -292,15 +306,6 @@ impl Game {
                 _ => {}
             }
             player.pos = (new_x, new_y);
-            if x < 0.0 {
-                self.change_room("MOVE west");
-            } else if x.round() >= self.s_world.map_objects[0].len() as f32 {
-                self.change_room("MOVE east");
-            } else if y < 0.0 {
-                self.change_room("MOVE north");
-            } else if y.round() >= self.s_world.map_objects.len() as f32 {
-                self.change_room("MOVE south");
-            }
         }
     }
 

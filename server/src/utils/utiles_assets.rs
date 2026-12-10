@@ -217,7 +217,7 @@ pub fn is_blocking(tile: &Tile) -> bool {
         | Tile::JailN
         | Tile::Void => true,
 
-        // Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,
+        Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,
         _ => false,
     }
 }

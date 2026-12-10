@@ -16,5 +16,5 @@ pub const EAST: u8 = 6;
 pub const ATTACK: u8 = 1;
 pub const TALK: u8 = 2;
 
-pub const PLAYER_SPEED: f32 = 7.0;
+pub const PLAYER_SPEED: f32 = 5.0;
 pub const TICK_RATE: f64 = 1.0 / 60.0;
