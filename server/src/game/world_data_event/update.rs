@@ -1,19 +1,20 @@
-use crate::game::{struct_world_data::WorldData, trait_view::View};
 use crate::game::struct_location::Location;
+use crate::game::{struct_world_data::WorldData, trait_view::View};
 use crate::utils::logger::{log, Level};
 use serde_json::json;
 use shared::entity_state::EntityState;
-use shared::protocol::{
-    PlayerRespawn, ProtocolError, Room, ServerEvent, UpdateInventory,
-};
-use uuid::Uuid;
+use shared::protocol::{PlayerRespawn, ProtocolError, Room, ServerEvent, UpdateInventory};
 use std::collections::HashMap;
+use uuid::Uuid;
 
 impl WorldData {
     pub fn update_fight(&self, fight_id: &Uuid) -> Result<ServerEvent, ProtocolError> {
-        let fight_private = self.fights_state
-        .get(fight_id)
-        .ok_or(ProtocolError::internal(format!("Err fight unknown fight_id = {}\n", fight_id).as_ref()))?;
+        let fight_private = self
+            .fights_state
+            .get(fight_id)
+            .ok_or(ProtocolError::internal(
+                format!("Err fight unknown fight_id = {}\n", fight_id).as_ref(),
+            ))?;
         let fight = self.get_info_for_client(fight_private)?;
         let event = ServerEvent::UpdateFight(fight);
         Ok(event)
@@ -21,7 +22,6 @@ impl WorldData {
 
     pub fn update_room(&self, room_id: &Uuid) -> Result<ServerEvent, ProtocolError> {
         let location: &Location = self.get_location(room_id)?;
-        // let lst_player = location.players_name.clone();
         let lst_player = self.get_players_in(room_id);
         let mut items_view = Vec::new();
         for i in location.items.clone() {
@@ -30,7 +30,7 @@ impl WorldData {
                 .get(&i)
                 .ok_or(ProtocolError::internal(&format!(
                     "Err item not found by id {}",
-                   i 
+                    i
                 )))?;
             items_view.push(item.get_view());
         }
@@ -43,7 +43,7 @@ impl WorldData {
             let state = self.get_entity_state(&id)?;
             players_states.push(state);
         }
-        let npcs_id = location.npcs_id.clone(); 
+        let npcs_id = location.npcs_id.clone();
         let mut pnj_states: Vec<EntityState> = Vec::new();
         for id in npcs_id {
             let id_str = String::from(id);
@@ -74,7 +74,6 @@ impl WorldData {
             .players_state
             .get(player_name)
             .ok_or(ProtocolError::internal("Err player unknown.\n"))?;
-        // let inventory_view = entity_player.get_inventory().get_view();
         let inventory_view = self.get_inventory_view(entity_player.get_inventory())?;
         let update_inv = UpdateInventory {
             player_name: entity_player.get_name(),
@@ -88,9 +87,11 @@ impl WorldData {
         npcs.iter()
             .filter_map(|state| {
                 let entity = self.get_entity(String::from(state.id).as_str()).ok()?;
-                let definition =
-                    self.world_config.npcs.get(&entity.get_npc_type())?;
-                Some((String::from(state.id.clone()), definition.description.clone()))
+                let definition = self.world_config.npcs.get(&entity.get_npc_type())?;
+                Some((
+                    String::from(state.id.clone()),
+                    definition.description.clone(),
+                ))
             })
             .collect()
     }
@@ -99,10 +100,7 @@ impl WorldData {
         self.update_room(room_id).ok()
     }
 
-    pub fn respawn_player(
-        &mut self,
-        name: &str,
-    ) -> Result<Vec<ServerEvent>, ProtocolError> {
+    pub fn respawn_player(&mut self, name: &str) -> Result<Vec<ServerEvent>, ProtocolError> {
         let mut events = Vec::new();
         let spawn = self
             .world_config
@@ -138,7 +136,7 @@ impl WorldData {
         Ok(events)
     }
 
-    pub fn respawn_dead_npcs(&mut self, room_id: &Uuid) -> Result<(), ProtocolError>{
+    pub fn respawn_dead_npcs(&mut self, room_id: &Uuid) -> Result<(), ProtocolError> {
         let players_in = self.get_players_in(room_id);
         if !players_in.is_empty() {
             return Ok(());

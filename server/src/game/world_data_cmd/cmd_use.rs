@@ -9,9 +9,6 @@ use shared::entity_state::EntityState;
 use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
 use uuid::Uuid;
 
-// USE CONSUM consumable_id target_id
-// USE EQUIP equipement_id target_id
-
 use crate::game::struct_item::ItemEffect;
 use shared::protocol::{FightLog, FightLogAction};
 use std::collections::HashMap;

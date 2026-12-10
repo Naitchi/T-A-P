@@ -77,8 +77,6 @@ impl WorldData {
             items_state,
             ..
         } = self;
-        // let item = items_state.get(item_id)
-        // .ok_or(ProtocolError::ItemNotFound)?;
         let player = players_state
             .get_mut(player_name)
             .ok_or(ProtocolError::PlayerNotFound)?;

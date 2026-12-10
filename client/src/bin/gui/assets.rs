@@ -151,7 +151,6 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
 
         Tile::Void => (8.0, 7.0, 0.0), // bg color
 
-        //decorations
         Tile::Door => (7.0, 3.0, 1.0),
         Tile::Doorrev => (7.0, 3.0, 1.0),
         Tile::DoorOpen0 => (7.0, 5.0, 1.0),

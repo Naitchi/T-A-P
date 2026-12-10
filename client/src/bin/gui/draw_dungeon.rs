@@ -1,6 +1,6 @@
 use crate::{
     assets::{items_coord, rotate_tile, tile_coord},
-    color_def::{SHADOW, TEXT_COLOR},
+    color_def::{SHADOW, TEXT_COLOR, TORCH_LIGNTING},
     drawing_utils::draw_asset,
     game::Game,
     graphical_entity::GraphicEntity,
@@ -92,7 +92,7 @@ impl Game {
             if player.location != "basement" {
                 color = WHITE;
             } else if self.dist((pl_x, pl_y), (x, y)) <= 1.5 {
-                color = ORANGE;
+                color = TORCH_LIGNTING;
             } else {
                 color = SHADOW;
             }
@@ -151,7 +151,7 @@ impl Game {
                     if player.location != "basement" {
                         color = WHITE;
                     } else if joueur.id == player.id || self.dist(joueur.pos, player.pos) <= 1.5 {
-                        color = ORANGE;
+                        color = TORCH_LIGNTING;
                     } else {
                         color = SHADOW;
                     }

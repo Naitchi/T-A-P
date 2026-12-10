@@ -84,7 +84,6 @@ impl GraphicEntity {
     }
 
     pub fn update_from_server(&mut self, entity: &EntityState) {
-        // takes an entityState from server and update the garphical visu
         self.name = entity.name.clone();
         self.pos = entity.coord;
         self.stats = entity.stats.clone();

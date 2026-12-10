@@ -9,10 +9,10 @@ use shared::entity_state::EntityState;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
+use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
-use std::collections::HashMap;
 pub struct FightGUI {
     pub fight_scene: Option<Fight>,
     pub target: Option<String>,
@@ -67,7 +67,7 @@ pub struct ChatDungeon {
 pub struct EntitiesGui {
     pub player_name: String,
     pub entities: Vec<GraphicEntity>,
-    pub npcs: Vec<EntityState>, // DEBUG PURPOSE
+    pub npcs: Vec<EntityState>,
     pub players: Vec<EntityState>,
     pub stuff_texture: Texture2D,
     pnj_texture: Texture2D,
