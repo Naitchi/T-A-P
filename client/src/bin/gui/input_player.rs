@@ -162,7 +162,6 @@ impl Game {
             if self.is_moving {
                 self.last_direction = "".to_string();
                 self.send_command("TRY_MOVE STOP");
-                println!("MOVE STOP");
             }
         } else {
             if let Some(d) = formated_dir.clone() {

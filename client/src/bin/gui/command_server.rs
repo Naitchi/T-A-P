@@ -129,7 +129,6 @@ impl Game {
     }
 
     pub fn interpret_movement(&mut self, update_move: UpdateMovement) {
-        println!("{:#?}", update_move);
         let user_name = self.s_entities.player_name.clone();
         let mut opt_cmd_move: Option<&str> = None;
         for entity in self.s_entities.entities.iter_mut() {

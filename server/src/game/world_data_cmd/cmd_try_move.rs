@@ -28,7 +28,6 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        println!("{:#?}", command);
         let result = match command.parameters[0].to_uppercase().as_str() {
             "START" => self.cmd_try_move_start(command),
             "STOP" => self.cmd_try_move_stop(command),
