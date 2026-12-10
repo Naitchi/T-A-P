@@ -6,6 +6,7 @@ use client::net::ServerListener;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
+use shared::protocol::ServerEvent::UpdatePlayerEquipement;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
@@ -122,7 +123,6 @@ impl ServerListener for Game {
     }
 
     fn handle_server_line(&mut self, line: String) {
-        println!("{line}");
         if line.starts_with("OK Quest") {
             return;
         }
@@ -147,6 +147,13 @@ impl ServerListener for Game {
                     p.flip = true;
                 }
                 self.interpret_fight(fight);
+            }
+            Some(ServerMessage::Event(ServerEvent::UpdatePlayerEquipement(update_equipement))) => {
+                for entity in self.s_entities.entities.iter_mut() {
+                    if entity.name == update_equipement.entity_name {
+                        entity.equipement = update_equipement.equipement.clone()
+                    }
+                }
             }
             Some(ServerMessage::Event(ServerEvent::UpdatePlayerMovement(update_move))) => {
                 self.interpret_movement(update_move);
