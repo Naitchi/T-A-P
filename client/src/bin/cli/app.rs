@@ -160,14 +160,36 @@ impl App {
         if self.select.show || self.input.show {
             self.reset_select_options();
         } else {
-            if let Err(e) =
-                send_command_to_serv(&mut self.connection.writer, "QUIT")
-            {
-                self.log(&e);
-            }
-            self.exit = true;
+            self.confirm_quit();
         }
     }
+
+    fn confirm_quit(&mut self) {
+        self.popup = Popup {
+            title: "Quit".to_string(),
+            description: Some("Do you really want to quit the game?".to_string()),
+            options: vec![
+                ("Yes".to_string(), App::fn_quit),
+                ("No".to_string(), App::fn_cancel),
+            ],
+            selected: 1,
+        };
+    }
+
+    pub fn quit(&mut self) {
+        if let Err(e) =
+            send_command_to_serv(&mut self.connection.writer, "QUIT")
+        {
+            self.log(&e);
+        }
+        self.exit = true;
+    }
+
+    fn fn_quit(&mut self, _: Vec<String>) {
+        self.quit();
+    }
+
+    fn fn_cancel(&mut self, _: Vec<String>) {}
 
     pub fn log(&mut self, message: &str) {
         for line in message.lines() {

@@ -177,6 +177,7 @@ async fn ask_for_character() -> Option<Characters> {
                 (false, false),
                 0.0,
                 sprite_zoom,
+                WHITE,
             );
             let button_text: &str = "Choose";
             let button_font_size = 15.0 * zoom;
@@ -225,8 +226,7 @@ async fn show_connection_error(error: &str) -> bool {
 
 pub async fn connect() -> Option<(String, Characters, TcpStream, Receiver<String>)> {
     loop {
-        // match init("192.168.122.1:4242") {
-        match init("0.0.0.0:4242") {
+        match init() {
             Ok((writer, event_box)) => {
                 let player_name = ask_for_name().await?;
                 let player_character = ask_for_character().await?;

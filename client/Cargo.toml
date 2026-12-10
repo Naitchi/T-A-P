@@ -16,3 +16,4 @@ chrono = "0.4.45"
 
 # JSAM TEST
 uuid = { version = "1", features = ["v4", "serde"] }
+dotenvy = "0.15.7"
