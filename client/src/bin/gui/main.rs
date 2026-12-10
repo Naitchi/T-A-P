@@ -44,8 +44,13 @@ impl App {
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
             vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
         ];
-        let mut game: Game =
-            Game::init(self.player_name, map_objects, self.writer, self.event_box).await;
+        let mut game: Game = Game::init(
+            self.player_name,
+            map_objects,
+            self.writer,
+            self.event_box,
+        )
+        .await;
         game.run_game().await;
     }
 }
@@ -72,6 +77,7 @@ fn window_conf() -> Conf {
 
 #[macroquad::main(window_conf)]
 async fn main() {
+    dotenvy::dotenv().ok();
     if let Some(app) = App::init().await {
         app.run().await;
     } else {
