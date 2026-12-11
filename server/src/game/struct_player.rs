@@ -111,18 +111,14 @@ impl Entity {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub fn create_npc(
         npc: &Npc,
-        spawn_name: String,
-        spawn_id: Uuid,
-        coord: (f32, f32),
+        npc_datas: (String, Uuid, (f32, f32), String, bool),
         spawn_conf: &SpawnConfig,
         items_conf: &HashMap<String, Item>,
         items_data: &mut HashMap<Uuid, Item>,
-        npc_type: String,
-        flip: bool,
     ) -> Result<Entity, ProtocolError> {
+        let (spawn_name, spawn_id, coord, npc_type, flip) = npc_datas;
         let asset = get_character_for_pnj(&npc_type);
         let mut inventory = Inventory::new(10);
         let mut items = Vec::new();
@@ -252,7 +248,6 @@ impl Entity {
     }
 
     pub fn get_stats(&self) -> HashMap<String, i32> {
-        
         self.stats.clone()
     }
 
@@ -439,15 +434,13 @@ impl Entity {
     }
 
     pub fn get_hp(&self) -> Result<&i32, ProtocolError> {
-        self
-            .stats
+        self.stats
             .get("hp")
             .ok_or(ProtocolError::internal("Error entity without hp stat"))
     }
 
     pub fn get_hp_max(&self) -> Result<&i32, ProtocolError> {
-        self
-            .stats
+        self.stats
             .get("hp_max")
             .ok_or(ProtocolError::internal("Error entity without hp_max stat"))
     }
@@ -461,7 +454,6 @@ impl Entity {
     }
 
     pub fn get_equipement(&self) -> HashMap<String, Option<Uuid>> {
-        
         self.equipement.clone()
     }
 

@@ -90,14 +90,16 @@ impl WorldData {
             let coord = (spawn_conf.x, spawn_conf.y);
             let npc = Entity::create_npc(
                 npc_config,
-                loc_config.name.clone(),
-                loc_config.id,
-                coord,
+                (
+                    loc_config.name.clone(),
+                    loc_config.id,
+                    coord,
+                    spawn_conf.npc_type.clone(),
+                    spawn_conf.flip,
+                ),
                 &spawn_conf,
                 &item_conf,
                 item_state,
-                spawn_conf.npc_type.clone(),
-                spawn_conf.flip,
             )?;
             npcs_id.push(npc.get_id());
             npcs_state.insert(npc.get_id(), npc);
@@ -123,9 +125,7 @@ impl WorldData {
         Ok(items_id)
     }
 
-    fn init_all(
-        w_config: &WorldConfig,
-    ) -> Result<InitAllResult, ProtocolError> {
+    fn init_all(w_config: &WorldConfig) -> Result<InitAllResult, ProtocolError> {
         let mut locations: HashMap<Uuid, Location> = HashMap::new();
         let mut npcs_state: HashMap<Uuid, Entity> = HashMap::new();
         let mut items_state: HashMap<Uuid, Item> = HashMap::new();
