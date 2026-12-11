@@ -55,7 +55,7 @@ impl Game {
                     transparancy,
                     transparancy,
                 ) {
-                    self.s_fight.target = Some(entity.id.clone());
+                    self.s_fight.target = Some(entity.name.clone());
                 }
             }
         }
