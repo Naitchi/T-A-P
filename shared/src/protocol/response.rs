@@ -17,7 +17,7 @@ pub enum CommandValue {
     DropValue(String),
     TalkValue(String, String),
     QuestValue(String),
-    QuestsValue(Vec<(String, String, String)>), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
+    QuestsValue((Vec<(String, String, String)>, Vec<(String, String, String)>)), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
     GroupCreateValue(String),
     GroupInviteValue,
     GroupJoinValue(String),
