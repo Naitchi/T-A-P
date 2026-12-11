@@ -16,5 +16,6 @@ pub struct EntityState {
     pub inventory: InventoryView,
     pub is_fighting: bool,
     pub character: Characters,
+    pub equipement: HashMap<String, Option<Uuid>>,
     pub flip: bool,
 }

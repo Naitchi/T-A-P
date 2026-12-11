@@ -1,7 +1,8 @@
-use crate::entity_state::EntityState;
+use std::collections::HashMap;
 
 use super::super::struct_fight::Fight;
 use super::{InventoryView, QuestsView, Room};
+use crate::entity_state::EntityState;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -227,6 +228,12 @@ pub struct UpdateMovement {
     pub player_flip: bool,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct EntityEquipement {
+    pub entity_name: String,
+    pub equipement: HashMap<String, Option<Uuid>>,
+    pub players_in_room: Vec<String>,
+}
 #[derive(Debug, Serialize)]
 pub enum ServerEvent {
     RoomEnter(PlayerMoveRoom),
@@ -247,6 +254,7 @@ pub enum ServerEvent {
     ItemUsed(FightLog),
     Respawn(PlayerRespawn),
     UpdateQuests(QuestsView),
+    UpdatePlayerEquipement(EntityEquipement),
     UpdatePlayerState(EntityState),
     UpdatePlayerMovement(UpdateMovement),
 }
@@ -311,6 +319,9 @@ impl ServerEvent {
                     player_name: String::new(),
                     inventory_view: serde_json::from_str(json).ok()?,
                 })),
+                ("equipement", json) => Some(ServerEvent::UpdatePlayerEquipement(
+                    serde_json::from_str(json).ok()?,
+                )),
                 _ => None,
             };
         }
@@ -394,6 +405,10 @@ impl ServerEvent {
             ServerEvent::Chat(event) => Ok(format!(
                 "EVT {} CHAT {} {}",
                 event.scope, event.from, event.message
+            )),
+            ServerEvent::UpdatePlayerEquipement(event) => Ok(format!(
+                "EVT UPDATE equipement={}",
+                serde_json::to_string(event)?
             )),
             ServerEvent::GroupInvite(event) => Ok(format!("EVT GROUP INVITE {}", event.group_name)),
             ServerEvent::GroupInvited(event) => Ok(format!("EVT GROUP INVITED {}", event.to_name)),
