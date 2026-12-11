@@ -62,12 +62,8 @@ impl InventoryGUI {
         let button_y = name_y - button_height;
 
         if draw_button(
-            buttons_x,
-            button_y,
-            button_width,
-            button_height,
+            (buttons_x, button_y, button_width, button_height, zoom),
             "Use",
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -75,12 +71,14 @@ impl InventoryGUI {
             commands.push(format!("USE CONSUM {} {}", item.id, player.name));
         }
         if draw_button(
-            buttons_x + button_width + button_spacing,
-            button_y,
-            button_width,
-            button_height,
+            (
+                buttons_x + button_width + button_spacing,
+                button_y,
+                button_width,
+                button_height,
+                zoom,
+            ),
             "Drop",
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -134,12 +132,8 @@ impl InventoryGUI {
         let button_y = name_y - button_height;
 
         if draw_button(
-            buttons_x,
-            button_y,
-            button_width,
-            button_height,
+            (buttons_x, button_y, button_width, button_height, zoom),
             "Drop",
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -195,12 +189,14 @@ impl InventoryGUI {
         if equiped {
             text = "Unequip";
         } else if draw_button(
-            buttons_x + button_width + button_spacing,
-            button_y,
-            button_width,
-            button_height,
+            (
+                buttons_x + button_width + button_spacing,
+                button_y,
+                button_width,
+                button_height,
+                zoom,
+            ),
             "Drop",
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -208,12 +204,8 @@ impl InventoryGUI {
             commands.push(format!("DROP {}", item.id));
         }
         if draw_button(
-            buttons_x,
-            button_y,
-            button_width,
-            button_height,
+            (buttons_x, button_y, button_width, button_height, zoom),
             text,
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -395,12 +387,8 @@ impl InventoryGUI {
                 break;
             }
             if draw_button(
-                button_x,
-                button_y,
-                button_width,
-                button_height,
+                (button_x, button_y, button_width, button_height, zoom),
                 label,
-                zoom,
                 BUTTON_HOVER,
                 selected_color,
                 TEXT_COLOR,

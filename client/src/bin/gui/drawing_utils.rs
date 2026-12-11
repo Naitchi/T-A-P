@@ -1,6 +1,4 @@
-use crate::color_def::{
-    BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
-};
+use crate::color_def::{BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM};
 use crate::game::EntitiesGui;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
@@ -9,18 +7,12 @@ use shared::protocol::QuestsView;
 use shared::struct_fight::Fight;
 use std::time::Instant;
 
-#[allow(clippy::too_many_arguments)]
 pub fn draw_asset(
-    tw: f32,
-    th: f32,
+    drawing_datas: (f32, f32, (f32, f32), (f32, f32), (bool, bool), f32, f32),
     asset: &Texture2D,
-    pos_map: (f32, f32),
-    pos_asset: (f32, f32),
-    flip: (bool, bool),
-    rotation: f32,
-    zoom: f32,
     lightning_info: Color,
 ) {
+    let (tw, th, pos_map, pos_asset, flip, rotation, zoom) = drawing_datas;
     let (row, col) = pos_map;
     let (x, y) = pos_asset;
     let (flipx, flipy) = flip;
@@ -47,18 +39,14 @@ pub fn draw_asset(
     );
 }
 
-#[allow(clippy::too_many_arguments)]
 pub fn draw_button(
-    x: f32,
-    y: f32,
-    width: f32,
-    height: f32,
+    display_data: (f32, f32, f32, f32, f32),
     text: &str,
-    zoom: f32,
     hovered_color: Color,
     button_color: Color,
     text_color: Color,
 ) -> bool {
+    let (x, y, width, height, zoom) = display_data;
     let (mouse_x, mouse_y) = mouse_position();
     let hovered = mouse_x >= x && mouse_x <= x + width && mouse_y >= y && mouse_y <= y + height;
     let color = if hovered { hovered_color } else { button_color };
@@ -268,12 +256,8 @@ pub fn draw_command_buttons(
     }
     let text_size = measure_text(text, None, (10.0 * zoom) as u16, 1.0);
     if draw_button(
-        x,
-        y,
-        text_size.width,
-        text_size.height,
+        (x, y, text_size.width, text_size.height, zoom),
         text,
-        zoom,
         BUTTON_HOVER,
         BUTTON_COLOR,
         TEXT_COLOR,

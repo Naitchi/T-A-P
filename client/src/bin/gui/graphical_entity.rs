@@ -117,14 +117,16 @@ impl GraphicEntity {
         }
         for (asset, pos_asset) in assets_to_print.iter() {
             draw_asset(
-                tw,
-                th,
+                (
+                    tw,
+                    th,
+                    pos_map,
+                    *pos_asset,
+                    (self.flip, false),
+                    self.rot,
+                    zoom,
+                ),
                 asset,
-                pos_map,
-                *pos_asset,
-                (self.flip, false),
-                self.rot,
-                zoom,
                 color,
             );
         }

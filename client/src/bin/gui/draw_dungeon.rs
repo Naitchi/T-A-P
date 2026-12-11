@@ -9,7 +9,16 @@ use macroquad::prelude::*;
 use shared::{const_def::FONT_SIZE, tiles_enum::Tile};
 
 // (row, col, x, y, rotation, (flipx, flipy), asset, color)
-type TileToDraw<'a> = (usize, usize, f32, f32, f32, (bool, bool), &'a Texture2D, Color);
+type TileToDraw<'a> = (
+    usize,
+    usize,
+    f32,
+    f32,
+    f32,
+    (bool, bool),
+    &'a Texture2D,
+    Color,
+);
 
 impl Game {
     pub fn draw_dungeon(&self) {
@@ -32,7 +41,7 @@ impl Game {
                     if *tile == Tile::Empty {
                         continue;
                     }
-                    
+
                     let color: Color = if player.location != "basement" {
                         WHITE
                     } else if self.dist((pl_x, pl_y), (col as f32, row as f32)) <= 1.5 {
@@ -45,14 +54,16 @@ impl Game {
                     match order {
                         0.0 => {
                             draw_asset(
-                                tw,
-                                th,
+                                (
+                                    tw,
+                                    th,
+                                    (row as f32, col as f32),
+                                    (x, y),
+                                    (flipx, flipy),
+                                    rotation,
+                                    self.zoom,
+                                ),
                                 &self.s_world.texture_tile,
-                                (row as f32, col as f32),
-                                (x, y),
-                                (flipx, flipy),
-                                rotation,
-                                self.zoom,
                                 color,
                             );
                         }
@@ -89,7 +100,7 @@ impl Game {
         for item in self.s_world.items.iter() {
             let (x, y) = item.pos;
             let (asset_x, asset_y, order) = items_coord(&item.name);
-            
+
             let color: Color = if player.location != "basement" {
                 WHITE
             } else if self.dist((pl_x, pl_y), (x, y)) <= 1.5 {
@@ -100,14 +111,16 @@ impl Game {
             match order {
                 0.0 => {
                     draw_asset(
-                        tw,
-                        th,
+                        (
+                            tw,
+                            th,
+                            (y, x),
+                            (asset_x, asset_y),
+                            (false, false),
+                            0.0,
+                            self.zoom,
+                        ),
                         &self.s_world.texture_items,
-                        (y, x),
-                        (asset_x, asset_y),
-                        (false, false),
-                        0.0,
-                        self.zoom,
                         color,
                     );
                 }
@@ -174,14 +187,16 @@ impl Game {
             for (tile_row, col, x, y, rotation, flip, asset, color) in not_printed.iter() {
                 if *tile_row == row {
                     draw_asset(
-                        tw,
-                        th,
+                        (
+                            tw,
+                            th,
+                            (*tile_row as f32, *col as f32),
+                            (*x, *y),
+                            *flip,
+                            *rotation,
+                            self.zoom,
+                        ),
                         asset,
-                        (*tile_row as f32, *col as f32),
-                        (*x, *y),
-                        *flip,
-                        *rotation,
-                        self.zoom,
                         *color,
                     );
                 }
@@ -189,14 +204,16 @@ impl Game {
         }
         for (row, col, x, y, rotation, flip, asset, color) in always_last.iter() {
             draw_asset(
-                tw,
-                th,
+                (
+                    tw,
+                    th,
+                    (*row as f32, *col as f32),
+                    (*x, *y),
+                    *flip,
+                    *rotation,
+                    self.zoom,
+                ),
                 asset,
-                (*row as f32, *col as f32),
-                (*x, *y),
-                *flip,
-                *rotation,
-                self.zoom,
                 *color,
             );
         }

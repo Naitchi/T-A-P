@@ -169,14 +169,16 @@ async fn ask_for_character() -> Option<Characters> {
             let map_x = pixel_x / (tile_width * sprite_zoom);
             let map_y = character_y / (tile_height * sprite_zoom);
             draw_asset(
-                tile_width,
-                tile_height,
+                (
+                    tile_width,
+                    tile_height,
+                    (map_y, map_x),
+                    character_coord(char_enum),
+                    (false, false),
+                    0.0,
+                    sprite_zoom,
+                ),
                 &char_texture,
-                (map_y, map_x),
-                character_coord(char_enum),
-                (false, false),
-                0.0,
-                sprite_zoom,
                 WHITE,
             );
             let button_text: &str = "Choose";
@@ -187,12 +189,8 @@ async fn ask_for_character() -> Option<Characters> {
             let button_x = pixel_x + (character_width - button_width) / 2.0;
             let button_y = character_y + character_height + 25.0 * zoom;
             if draw_button(
-                button_x,
-                button_y,
-                button_width,
-                button_height,
+                (button_x, button_y, button_width, button_height, zoom),
                 button_text,
-                zoom,
                 BUTTON_HOVER,
                 BUTTON_COLOR,
                 TEXT_COLOR,

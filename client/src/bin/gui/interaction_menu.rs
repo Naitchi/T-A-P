@@ -1,7 +1,5 @@
 use crate::assets::is_a_door;
-use crate::color_def::{
-    BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
-};
+use crate::color_def::{BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM};
 use crate::drawing_utils::draw_button;
 use crate::game::InventoryCategory;
 use crate::{game::Game, graphical_entity::GraphicEntity};
@@ -249,12 +247,14 @@ impl Game {
         let text = "Open";
         let text_width = measure_text(text, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
         if draw_button(
-            x as f32 * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom,
-            y as f32 * PIX_PER_CELL * self.zoom,
-            text_width,
-            FONT_SIZE * self.zoom,
+            (
+                x as f32 * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom,
+                y as f32 * PIX_PER_CELL * self.zoom,
+                text_width,
+                FONT_SIZE * self.zoom,
+                self.zoom,
+            ),
             text,
-            self.zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -281,12 +281,8 @@ impl Game {
         }
         placed.push(Rect::new(button_x, button_y, width, height));
         if draw_button(
-            button_x,
-            button_y,
-            width,
-            height,
+            (button_x, button_y, width, height, self.zoom),
             &text,
-            self.zoom,
             BUTTON_HOVER,
             BUTTON_HOVER,
             TEXT_COLOR,
@@ -306,12 +302,14 @@ impl Game {
             let text_width =
                 measure_text(interaction, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
             if draw_button(
-                entity.pos.0 * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom,
-                index as f32 * FONT_SIZE * self.zoom + entity.pos.1 * PIX_PER_CELL * self.zoom,
-                text_width,
-                FONT_SIZE * self.zoom,
+                (
+                    entity.pos.0 * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom,
+                    index as f32 * FONT_SIZE * self.zoom + entity.pos.1 * PIX_PER_CELL * self.zoom,
+                    text_width,
+                    FONT_SIZE * self.zoom,
+                    self.zoom,
+                ),
                 interaction,
-                self.zoom,
                 BUTTON_HOVER,
                 BUTTON_COLOR,
                 TEXT_COLOR,
