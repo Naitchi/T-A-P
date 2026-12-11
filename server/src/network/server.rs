@@ -9,8 +9,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::abuse::{
-    track_connection, RateWindow, CONN_MAX_PER_IP, CONN_WINDOW,
-    FLOOD_MAX_COMMANDS, FLOOD_WINDOW,
+    track_connection, RateWindow, CONN_MAX_PER_IP, CONN_WINDOW, FLOOD_MAX_COMMANDS, FLOOD_WINDOW,
 };
 use super::client_rx::client_rx;
 use super::game_loop_thread::game_loop_thread;
@@ -28,8 +27,7 @@ use uuid::Uuid;
 
 const MAX_OCTETS_BY_LINE: u16 = 1024;
 pub fn get_port() -> String {
-    let address =
-        std::env::var("SERVER_ADDR").unwrap_or("127.0.0.1:4242".to_string());
+    let address = std::env::var("SERVER_ADDR").unwrap_or("127.0.0.1:4242".to_string());
     let splited_string = address.rsplit_once(":");
     if let Some((_, port)) = splited_string {
         if let Ok(port_nbr) = port.parse::<u16>() {
@@ -48,14 +46,12 @@ pub fn get_port() -> String {
 
 pub fn run_server() -> Result<(), ProtocolError> {
     let world_config: WorldConfig = load_world_config()?;
-    let world_data: Arc<Mutex<WorldData>> =
-        Arc::new(Mutex::new(WorldData::new(world_config)?));
+    let world_data: Arc<Mutex<WorldData>> = Arc::new(Mutex::new(WorldData::new(world_config)?));
     let (srv_box_tx, srv_box_rx) = mpsc::channel::<Command>();
 
     let server_address = format!("0.0.0.0:{}", get_port());
-    let listener = TcpListener::bind(&server_address).map_err(|e| {
-        ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref())
-    })?;
+    let listener = TcpListener::bind(&server_address)
+        .map_err(|e| ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref()))?;
     log(
         Level::Info,
         "server_started",
@@ -63,9 +59,7 @@ pub fn run_server() -> Result<(), ProtocolError> {
     );
     let client_connections = Arc::new(Mutex::new(ClientConnections::new()));
     let thread_connections = client_connections.clone();
-    thread::spawn(move || {
-        game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx)
-    });
+    thread::spawn(move || game_loop_thread(&world_data, &thread_connections.clone(), srv_box_rx));
     let mut conn_history: HashMap<IpAddr, Vec<Instant>> = HashMap::new();
     for result in listener.incoming() {
         match result {
@@ -92,11 +86,8 @@ pub fn run_server() -> Result<(), ProtocolError> {
 
                 let clone_tx_box = srv_box_tx.clone();
                 thread::spawn(move || {
-                    if let Err(error) = handle_connection(
-                        stream,
-                        connections.clone(),
-                        clone_tx_box,
-                    ) {
+                    if let Err(error) = handle_connection(stream, connections.clone(), clone_tx_box)
+                    {
                         log(
                             Level::Error,
                             "client_handler_error",
@@ -117,11 +108,7 @@ pub fn run_server() -> Result<(), ProtocolError> {
     Ok(())
 }
 
-pub fn send_error(
-    tx: &mpsc::Sender<String>,
-    error: &ProtocolError,
-    player: &str,
-) {
+pub fn send_error(tx: &mpsc::Sender<String>, error: &ProtocolError, player: &str) {
     let level = match error {
         ProtocolError::InternalError(_)
         | ProtocolError::ConnectionFailed
@@ -143,9 +130,7 @@ pub fn handle_connection(
 ) -> Result<(), ProtocolError> {
     let address = stream
         .peer_addr()
-        .map_err(|e| {
-            ProtocolError::internal(&format!("Error stream.peer_addr: {}", e))
-        })?
+        .map_err(|e| ProtocolError::internal(&format!("Error stream.peer_addr: {}", e)))?
         .to_string();
     let connected_at = Instant::now();
     log(Level::Info, "client_connected", json!({ "addr": address }));
@@ -158,9 +143,9 @@ pub fn handle_connection(
 
     conn.add(tmp_id.to_string(), tx.clone());
     drop(conn);
-    let writer_stream: TcpStream = stream.try_clone().map_err(|e| {
-        ProtocolError::internal(&format!("Error try clone stream: {}", e))
-    })?;
+    let writer_stream: TcpStream = stream
+        .try_clone()
+        .map_err(|e| ProtocolError::internal(&format!("Error try clone stream: {}", e)))?;
 
     // receive msg from rx and send it to TcpStream
     let quit = Arc::new(AtomicBool::new(false));
@@ -190,14 +175,10 @@ pub fn handle_connection(
         .inspect_err(|_| {
             send_error(&tx, &ProtocolError::ConnectionFailed, &tmp_id);
         })
-        .map_err(|e| {
-            ProtocolError::internal(&format!("Error try clone stream: {}", e))
-        })?;
+        .map_err(|e| ProtocolError::internal(&format!("Error try clone stream: {}", e)))?;
     reader_stream
         .set_read_timeout(Some(Duration::from_millis(100)))
-        .map_err(|e| {
-            ProtocolError::internal(&format!("Error set read timeout: {}", e))
-        })?;
+        .map_err(|e| ProtocolError::internal(&format!("Error set read timeout: {}", e)))?;
 
     let mut reader = BufReader::new(reader_stream);
 
@@ -237,11 +218,7 @@ pub fn handle_connection(
                                     "preview": short(&String::from_utf8_lossy(&buf)),
                                 }),
                             );
-                            send_error(
-                                &tx,
-                                &ProtocolError::LineTooLong,
-                                &player,
-                            );
+                            send_error(&tx, &ProtocolError::LineTooLong, &player);
                         }
                         buf.clear();
                     }
@@ -281,20 +258,14 @@ pub fn handle_connection(
                     }
                     continue;
                 }
-                let keyword = line
-                    .split_whitespace()
-                    .next()
-                    .unwrap_or("")
-                    .to_uppercase();
+                let keyword = line.split_whitespace().next().unwrap_or("").to_uppercase();
                 let command = match decode(&line) {
                     Ok(mut command) => {
-                        let mutex_username =
-                            lock_or_recover(&username).clone();
+                        let mutex_username = lock_or_recover(&username).clone();
                         if mutex_username == tmp_id {
                             command.username = tmp_id.clone();
                         } else {
-                            let mut conn =
-                                lock_or_recover(&client_connections);
+                            let mut conn = lock_or_recover(&client_connections);
                             conn.add(mutex_username.clone(), tx.clone());
                             conn.remove(tmp_id.clone());
                             tmp_id = mutex_username.clone();
@@ -326,21 +297,12 @@ pub fn handle_connection(
                 if !(command.command_type == CommandType::Connect)
                     && !is_connect.load(Ordering::SeqCst)
                 {
-                    send_error(
-                        &tx,
-                        &ProtocolError::NotConnected,
-                        &command.username,
-                    );
+                    send_error(&tx, &ProtocolError::NotConnected, &command.username);
                     continue;
                 }
-                if command.command_type == CommandType::Connect
-                    && is_connect.load(Ordering::SeqCst)
+                if command.command_type == CommandType::Connect && is_connect.load(Ordering::SeqCst)
                 {
-                    send_error(
-                        &tx,
-                        &ProtocolError::AlreadyConnected,
-                        &command.username,
-                    );
+                    send_error(&tx, &ProtocolError::AlreadyConnected, &command.username);
                     continue;
                 }
 
