@@ -3,8 +3,9 @@ use std::collections::HashMap;
 use super::super::struct_world_data::WorldData;
 use crate::{
     game::{
+        struct_item::Item,
         struct_player::Entity,
-        struct_world_config::{QuestRequirements, QuestType, Reward},
+        struct_world_config::{generate_uuid, QuestRequirements, QuestType, Reward},
         trait_view::View,
     },
     protocol::struct_commands::Command,
@@ -164,7 +165,15 @@ impl WorldData {
     ) -> Result<(), ProtocolError> {
         let mut item_ids = Vec::new();
         for reward in rewards.iter() {
-            if let Some(item) = self.world_config.items.get(&reward.name) {
+            if let Some(item_template) = self.world_config.items.get(&reward.name) {
+                let item = Item {
+                    id: generate_uuid(),
+                    name: item_template.name.clone(),
+                    description: item_template.description.clone(),
+                    cost: item_template.cost,
+                    item_type: item_template.item_type.clone(),
+                    pos: item_template.pos,
+                };
                 self.items_state.insert(item.id, item.clone());
                 item_ids.push(item.id);
             }
