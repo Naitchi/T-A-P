@@ -120,7 +120,6 @@ impl WorldData {
                             Err(_) => {}
                         }
                     }
-                    println!("{:#?}", items_name);
                     harvest_quest.complete(items_name)
                 }
             };
