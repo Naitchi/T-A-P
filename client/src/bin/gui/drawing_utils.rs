@@ -219,6 +219,7 @@ pub fn draw_fight_scene(
     entities_struct: &mut EntitiesGui,
     zoom: f32,
 ) {
+    let stuff_texture = entities_struct.stuff_texture.clone();
     let title = "COMBAT";
     let title_size = measure_text(title, None, (30.0 * zoom) as u16, 1.0);
     draw_text(
@@ -247,7 +248,7 @@ pub fn draw_fight_scene(
                     hp_max,
                     zoom,
                 );
-                entity.draw_entity(tw, th, (y, x), zoom, WHITE);
+                entity.draw_entity(tw, th, (y, x), zoom, WHITE, &stuff_texture);
                 entity.fight_pos = (x, y);
             }
         }

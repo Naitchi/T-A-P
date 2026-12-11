@@ -148,15 +148,26 @@ impl Game {
                     let text_x = px * tw * self.zoom + (tw * self.zoom - text_width) / 2.0;
                     let text_y = py * th * self.zoom - 5.0;
                     let color: Color;
+                    let mut draw_name = true;
                     if player.location != "basement" {
                         color = WHITE;
                     } else if joueur.id == player.id || self.dist(joueur.pos, player.pos) <= 1.5 {
                         color = TORCH_LIGNTING;
                     } else {
                         color = SHADOW;
+                        draw_name = false;
                     }
-                    draw_text(&text, text_x, text_y, FONT_SIZE * self.zoom, TEXT_COLOR);
-                    joueur.draw_entity(tw, th, (py, px), self.zoom, color);
+                    if draw_name {
+                        draw_text(&text, text_x, text_y, FONT_SIZE * self.zoom, TEXT_COLOR);
+                    }
+                    joueur.draw_entity(
+                        tw,
+                        th,
+                        (py, px),
+                        self.zoom,
+                        color,
+                        &self.s_entities.stuff_texture,
+                    );
                 }
             }
             for (tile_row, col, x, y, rotation, flip, asset, color) in not_printed.iter() {
