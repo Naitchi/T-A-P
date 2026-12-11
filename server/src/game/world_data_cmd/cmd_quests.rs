@@ -1,6 +1,6 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::Command;
-use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use shared::protocol::{CommandValue, ProtocolError, QuestsResult, ServerEvent};
 
 impl WorldData {
     pub fn cmd_quests(
@@ -36,9 +36,10 @@ impl WorldData {
                 quest.giver.clone().unwrap_or_default(),
             ))
         }
-        Ok((
-            CommandValue::QuestsValue((quests_display, old_quests_display)),
-            None,
-        ))
+        let questsresult = QuestsResult {
+            current_quests: quests_display,
+            old_quests: old_quests_display,
+        };
+        Ok((CommandValue::QuestsValue(questsresult), None))
     }
 }
