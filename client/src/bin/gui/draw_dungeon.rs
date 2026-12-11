@@ -31,14 +31,14 @@ impl Game {
                     if *tile == Tile::Empty {
                         continue;
                     }
-                    let color: Color;
-                    if player.location != "basement" {
-                        color = WHITE;
+                    
+                    let color: Color = if player.location != "basement" {
+                        WHITE
                     } else if self.dist((pl_x, pl_y), (col as f32, row as f32)) <= 1.5 {
-                        color = ORANGE;
+                        ORANGE
                     } else {
-                        color = SHADOW;
-                    }
+                        SHADOW
+                    };
                     let (rotation, flipx, flipy) = rotate_tile(tile);
                     let (x, y, order) = tile_coord(tile);
                     match order {
@@ -88,14 +88,14 @@ impl Game {
         for item in self.s_world.items.iter() {
             let (x, y) = item.pos;
             let (asset_x, asset_y, order) = items_coord(&item.name);
-            let color: Color;
-            if player.location != "basement" {
-                color = WHITE;
+            
+            let color: Color = if player.location != "basement" {
+                WHITE
             } else if self.dist((pl_x, pl_y), (x, y)) <= 1.5 {
-                color = TORCH_LIGNTING;
+                TORCH_LIGNTING
             } else {
-                color = SHADOW;
-            }
+                SHADOW
+            };
             match order {
                 0.0 => {
                     draw_asset(

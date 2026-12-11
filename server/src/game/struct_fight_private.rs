@@ -82,7 +82,7 @@ impl FightPrivate {
     }
 
     pub fn room_id(&self) -> Uuid {
-        self.room_id.clone()
+        self.room_id
     }
 
     pub fn id(&self) -> Uuid {

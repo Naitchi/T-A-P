@@ -1,5 +1,5 @@
 use crate::color_def::{
-    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
+    BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
 };
 use crate::drawing_utils::draw_button;
 use crate::game::{InventoryCategory, InventoryGUI};
@@ -442,12 +442,11 @@ impl InventoryGUI {
                 BUTTON_HOVER,
                 selected_color,
                 TEXT_COLOR,
-            ) {
-                if self.category != *cat {
+            )
+                && self.category != *cat {
                     self.category = *cat;
                     self.inventory_scroll = 0.0;
                 }
-            }
         }
         let display_infos: (f32, f32, f32, f32, f32, f32, f32) = (
             panel_x,

@@ -51,7 +51,7 @@ impl WorldData {
 
         let (mut_player, mut_location, item_mut) = {
             let player = self.get_entity(&player_name)?;
-            if !player.get_inventory().check_in(item_id.clone()) {
+            if !player.get_inventory().check_in(item_id) {
                 return Err(ProtocolError::ItemNotInInventory);
             };
             let item = self.get_item(&item_id)?;
@@ -65,10 +65,10 @@ impl WorldData {
         };
         let _ = mut_player
             .get_mut_inventory()
-            .remove_item(item_id.clone())?;
-        mut_location.items.push(item_id.clone());
+            .remove_item(item_id)?;
+        mut_location.items.push(item_id);
         item_mut.pos = mut_player.get_coord();
-        let location_id = mut_location.id.clone();
+        let location_id = mut_location.id;
         log(
             Level::Info,
             "item_dropped",
@@ -80,9 +80,9 @@ impl WorldData {
         let event_update_inventory =
             self.update_inventory(&command.username.clone())?;
         events.push(event_update_inventory);
-        return Ok((
+        Ok((
             CommandValue::DropValue(item_id.to_string()),
             Some(events),
-        ));
+        ))
     }
 }

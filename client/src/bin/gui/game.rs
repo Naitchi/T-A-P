@@ -6,7 +6,6 @@ use client::net::ServerListener;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::entity_state::EntityState;
-use shared::protocol::ServerEvent::UpdatePlayerEquipement;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::tiles_enum::Tile;
@@ -14,7 +13,6 @@ use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
-use uuid::Uuid;
 pub struct FightGUI {
     pub fight_scene: Option<Fight>,
     pub target: Option<String>,
@@ -252,7 +250,7 @@ impl Game {
             display_quests: false,
             zoom: 1.0,
             loading_screen: true,
-            ts_direction: ts_direction,
+            ts_direction,
             direction: Vec::new(),
             last_direction: "".to_string(),
             last_try_move: "STOP".to_string(),
@@ -268,7 +266,7 @@ impl Game {
     fn create_entity(player_state: &EntityState, texture: Texture2D) -> GraphicEntity {
         let player: GraphicEntity = GraphicEntity::new(
             player_state.name.clone(),
-            String::from(player_state.id.clone()),
+            String::from(player_state.id),
             texture,
             player_state.equipement.clone(),
             player_state.character.clone(),

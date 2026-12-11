@@ -92,5 +92,5 @@ pub fn send_command_to_serv(
             })?;
         return Ok(());
     }
-    return Err("No writer to send a command on.".to_string());
+    Err("No writer to send a command on.".to_string())
 }

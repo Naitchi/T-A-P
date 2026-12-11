@@ -40,7 +40,7 @@ impl WorldData {
             return Err(ProtocolError::InvalidArguments);
         }
         for tile in location.map[line][row].iter() {
-            let activated = activate_tile(&tile);
+            let activated = activate_tile(tile);
             if activated != Tile::Void {
                 new_cell.push(activated);
             } else {
@@ -56,6 +56,6 @@ impl WorldData {
         let event_update_room = self.update_room(&location_id)?;
         let mut events = Vec::new();
         events.push(event_update_room);
-        return Ok((CommandValue::OpenValue, Some(events)));
+        Ok((CommandValue::OpenValue, Some(events)))
     }
 }

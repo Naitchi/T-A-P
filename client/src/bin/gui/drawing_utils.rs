@@ -1,7 +1,5 @@
-use crate::assets::*;
 use crate::color_def::{
-    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, SHADOW, TEXT_COLOR, TEXT_DIM,
-    TORCH_LIGNTING,
+    BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
 };
 use crate::game::EntitiesGui;
 use crate::graphical_entity::GraphicEntity;
@@ -9,7 +7,6 @@ use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::protocol::QuestsView;
 use shared::struct_fight::Fight;
-use shared::tiles_enum::Tile;
 use std::time::Instant;
 
 pub fn draw_asset(

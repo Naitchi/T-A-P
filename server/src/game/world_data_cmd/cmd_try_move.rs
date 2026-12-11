@@ -117,9 +117,7 @@ impl WorldData {
     ) -> Result<Vec<ServerEvent>, ProtocolError> {
         let mut players_in = HashMap::new();
         let lst_player: Vec<&Entity> = self
-            .players_state
-            .iter()
-            .filter_map(|(_, entity)| {
+            .players_state.values().filter_map(|entity| {
                 let is_moving = entity
                     .get_movement()
                     .as_ref()
@@ -208,7 +206,7 @@ impl WorldData {
         let diag = 2.0_f32.sqrt() / 2.0;
         match direction {
             Direction::Up => {
-                new_y = y + PLAYER_SPEED * d_time_sec * -1.0;
+                new_y = y + -(PLAYER_SPEED * d_time_sec);
                 new_x = x;
             }
             Direction::Down => {
@@ -222,18 +220,18 @@ impl WorldData {
             }
             Direction::Left => {
                 player.set_flip(true);
-                new_x = x + PLAYER_SPEED * d_time_sec * -1.0;
+                new_x = x + -(PLAYER_SPEED * d_time_sec);
                 new_y = y;
             }
             Direction::UpRight => {
                 player.set_flip(false);
                 new_x = x + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
-                new_y = y + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_y = y + -(PLAYER_SPEED * d_time_sec) * diag;
             }
             Direction::UpLeft => {
                 player.set_flip(true);
-                new_x = x + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
-                new_y = y + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_x = x + -(PLAYER_SPEED * d_time_sec) * diag;
+                new_y = y + -(PLAYER_SPEED * d_time_sec) * diag;
             }
             Direction::DownRight => {
                 player.set_flip(false);
@@ -242,7 +240,7 @@ impl WorldData {
             }
             Direction::DownLeft => {
                 player.set_flip(true);
-                new_x = x + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_x = x + -(PLAYER_SPEED * d_time_sec) * diag;
                 new_y = y + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
             }
         }

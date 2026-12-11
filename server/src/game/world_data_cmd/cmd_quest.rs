@@ -111,13 +111,10 @@ impl WorldData {
                     let mut items_name: Vec<String> = vec![];
                     for id in player.get_inventory().items.iter() {
                         let x = self.get_item(id);
-                        match x {
-                            Ok(item) => {
-                                if let Some(item_key) = self.dict_item_name_key.get(&item.name) {
-                                    items_name.push(item_key.to_string())
-                                }
+                        if let Ok(item) = x {
+                            if let Some(item_key) = self.dict_item_name_key.get(&item.name) {
+                                items_name.push(item_key.to_string())
                             }
-                            Err(_) => {}
                         }
                     }
                     println!("{:#?}", items_name);

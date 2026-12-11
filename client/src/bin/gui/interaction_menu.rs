@@ -1,6 +1,6 @@
 use crate::assets::is_a_door;
 use crate::color_def::{
-    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
+    BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
 };
 use crate::drawing_utils::draw_button;
 use crate::game::InventoryCategory;
@@ -59,7 +59,7 @@ impl Game {
         if fight.status == WAITING4START {
             return;
         }
-        if self.s_fight.target != None {
+        if self.s_fight.target.is_some() {
             draw_rectangle(
                 min_width + rect_width + spacing,
                 min_height,

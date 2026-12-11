@@ -22,7 +22,7 @@ impl View for Quest {
     type StructView = QuestView;
     fn get_view(&self) -> QuestView {
         QuestView {
-            id: self.id.clone(),
+            id: self.id,
             name: self.name.clone(),
             giver: self.giver.clone().unwrap_or_default(),
             description: self.description.clone(),
@@ -56,15 +56,15 @@ impl View for Reward {
 impl View for QuestType {
     type StructView = QuestTypeView;
     fn get_view(&self) -> QuestTypeView {
-        let view = match self {
+        
+        match self {
             QuestType::Kill(kill_quest) => {
                 QuestTypeView::Kill(kill_quest.get_view())
             }
             QuestType::Harvest(harvest_quest) => {
                 QuestTypeView::Harvest(harvest_quest.get_view())
             }
-        };
-        view
+        }
     }
 }
 
@@ -103,14 +103,14 @@ impl View for HarvestQuest {
 impl View for BodyPart {
     type StructView = BodyPartView;
     fn get_view(&self) -> BodyPartView {
-        let view = match self {
+        
+        match self {
             BodyPart::Arms => BodyPartView::Arms("Arms".to_string()),
             BodyPart::Chest => BodyPartView::Chest("Chest".to_string()),
             BodyPart::Head => BodyPartView::Head("Head".to_string()),
             BodyPart::Legs => BodyPartView::Legs("Legs".to_string()),
             BodyPart::Weapon => BodyPartView::Weapon("Weapon".to_string()),
-        };
-        view
+        }
     }
 }
 
@@ -118,7 +118,7 @@ impl View for ConsumableItem {
     type StructView = ConsumableItemView;
     fn get_view(&self) -> ConsumableItemView {
         ConsumableItemView {
-            amont: self.amont.clone(),
+            amont: self.amont,
             stat_mod: self.stat_mod.clone(),
         }
     }
@@ -128,7 +128,7 @@ impl View for EquipementItem {
     type StructView = EquipementItemView;
     fn get_view(&self) -> EquipementItemView {
         EquipementItemView {
-            equiped: self.equiped.clone(),
+            equiped: self.equiped,
             body_part: self.body_part.get_view(),
             stat_mod: self.stat_mod.clone(),
         }
@@ -139,7 +139,7 @@ impl View for CurrencyItem {
     type StructView = CurrencyItemView;
     fn get_view(&self) -> CurrencyItemView {
         CurrencyItemView {
-            amont: self.amont.clone(),
+            amont: self.amont,
         }
     }
 }
@@ -175,12 +175,12 @@ impl View for Item {
     type StructView = ItemView;
     fn get_view(&self) -> ItemView {
         ItemView {
-            id: self.id.clone(),
+            id: self.id,
             name: self.name.clone(),
             description: self.description.clone(),
-            cost: self.cost.clone(),
+            cost: self.cost,
             item_type: self.item_type.get_view(),
-            pos: self.pos.clone(),
+            pos: self.pos,
         }
     }
 }

@@ -72,7 +72,7 @@ pub struct ConsumableItem {
 pub fn reverse_stats_mod(stat_mod: &HashMap<String, i32>) -> HashMap<String, i32> {
     let mut reversed: HashMap<String, i32> = HashMap::new();
     for (k, v) in stat_mod.iter() {
-        reversed.insert(k.clone(), -1 * v.clone());
+        reversed.insert(k.clone(), -1 * *v);
     }
     reversed
 }
@@ -91,15 +91,15 @@ impl ConsumableItem {
 
 impl Item {
     pub fn copy(&self) -> Item {
-        let copy = Item {
+        
+        Item {
             id: generate_uuid(),
             name: self.name.clone(),
             description: self.description.clone(),
-            cost: self.cost.clone(),
+            cost: self.cost,
             item_type: self.item_type.clone(),
-            pos: self.pos.clone(),
-        };
-        copy
+            pos: self.pos,
+        }
     }
 
     pub fn set_pos(&mut self, pos: (f32, f32)) {

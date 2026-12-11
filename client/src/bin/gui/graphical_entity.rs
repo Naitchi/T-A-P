@@ -5,8 +5,7 @@ use crate::drawing_utils::draw_asset;
 use macroquad::color::Color;
 use macroquad::texture::Texture2D;
 use shared::characters_enum::Characters;
-use shared::protocol::BodyPartView::Weapon;
-use shared::protocol::{ItemTypeView, QuestsView};
+use shared::protocol::QuestsView;
 use shared::{entity_state::EntityState, protocol::InventoryView};
 use uuid::Uuid;
 
@@ -153,16 +152,15 @@ impl GraphicEntity {
         let mut character = self.character.clone();
         let mut assets_to_print: Vec<(&Texture2D, (f32, f32))> = vec![];
         for (body_part, opt_id) in self.equipement.iter() {
-            if let Some(_) = opt_id {
-                if body_part == "Weapon" {
+            if opt_id.is_some()
+                && body_part == "Weapon" {
                     character = get_char_hand(self.character.clone());
                 }
-            }
         }
         assets_to_print.push((&self.asset, character_coord(&character)));
-        for (_, id) in self.equipement.iter() {
+        for id in self.equipement.values() {
             if let Some(item_coord) = self.get_stuff_coord_from_id(id) {
-                assets_to_print.push((&stuff_texture, item_coord));
+                assets_to_print.push((stuff_texture, item_coord));
             }
         }
         for (asset, pos_asset) in assets_to_print.iter() {

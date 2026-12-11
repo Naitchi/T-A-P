@@ -83,7 +83,7 @@ impl Game {
                 player.rev_chatting();
             }
             self.s_chat.current_message.push('>');
-            while let Some(_) = get_char_pressed() {}
+            while get_char_pressed().is_some() {}
         }
         let up = is_key_pressed(KeyCode::W);
         let left = is_key_pressed(KeyCode::A);
@@ -99,10 +99,10 @@ impl Game {
         let d_right = is_key_down(KeyCode::D);
 
         let mut is_down_any = false;
-        if vec![up, left, down, right].iter().any(|&x| x) {
+        if [up, left, down, right].iter().any(|&x| x) {
             self.is_moving = true;
         }
-        if vec![d_up, d_left, d_down, d_right].iter().any(|&x| x) {
+        if [d_up, d_left, d_down, d_right].iter().any(|&x| x) {
             is_down_any = true;
         }
 
@@ -216,7 +216,7 @@ impl Game {
         if is_key_pressed(KeyCode::G) {
             let mut grabbing: Vec<String> = vec![];
             for item in self.s_world.items.iter() {
-                let id_string = String::from(item.id.clone());
+                let id_string = String::from(item.id);
                 grabbing.push(id_string);
             }
             for item_id in grabbing.iter() {
