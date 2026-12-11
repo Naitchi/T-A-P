@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::net::{IpAddr, Shutdown, TcpListener, TcpStream};
 use std::result::Result;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -21,10 +21,30 @@ use crate::network::struct_client_connections::ClientConnections;
 use crate::protocol::decoder::decode;
 use crate::protocol::struct_commands::{Command, CommandType};
 use crate::utils::lock::lock_or_recover;
-use crate::utils::logger::{log, Level};
+use crate::utils::logger::{log, short, Level};
 use serde_json::json;
 use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
+
+const MAX_OCTETS_BY_LINE: u16 = 1024;
+pub fn get_port() -> String {
+    let address =
+        std::env::var("SERVER_ADDR").unwrap_or("127.0.0.1:4242".to_string());
+    let splited_string = address.rsplit_once(":");
+    if let Some((_, port)) = splited_string {
+        if let Ok(port_nbr) = port.parse::<u16>() {
+            if port_nbr > 0 {
+                return port.to_string();
+            }
+        }
+    }
+    log(
+        Level::Warn,
+        "address_env_invalid",
+        json!({"value":address, "fallback":"4242"}),
+    );
+    "4242".to_string()
+}
 
 pub fn run_server() -> Result<(), ProtocolError> {
     let world_config: WorldConfig = load_world_config()?;
@@ -32,9 +52,8 @@ pub fn run_server() -> Result<(), ProtocolError> {
         Arc::new(Mutex::new(WorldData::new(world_config)?));
     let (srv_box_tx, srv_box_rx) = mpsc::channel::<Command>();
 
-    // TODO mettre l'adress dans un .env pour la modifier
-    let server_address = "0.0.0.0:4242";
-    let listener = TcpListener::bind(server_address).map_err(|e| {
+    let server_address = format!("0.0.0.0:{}", get_port());
+    let listener = TcpListener::bind(&server_address).map_err(|e| {
         ProtocolError::internal(format!("Error TCP listener: {}", e).as_ref())
     })?;
     log(
@@ -183,15 +202,16 @@ pub fn handle_connection(
     let mut reader = BufReader::new(reader_stream);
 
     // read tcpstream and handle command
-    // TODO split au lieu de lines : lines() coupe la connexion sur de l'UTF-8 invalide
 
+    let max_line = usize::from(MAX_OCTETS_BY_LINE);
     let mut reason = "quit";
     let mut quit_sent = false;
-    let mut line = String::new();
+    let mut buf: Vec<u8> = Vec::new();
+    let mut skipping = false;
     let mut flood = RateWindow::new();
     while !quit.load(Ordering::SeqCst) {
-        line.clear();
-        match reader.read_line(&mut line) {
+        let room = (max_line + 1 - buf.len()) as u64;
+        match (&mut reader).take(room).read_until(b'\n', &mut buf) {
             Ok(0) => {
                 let mut conn = lock_or_recover(&client_connections);
                 let usr_name = lock_or_recover(&username).clone();
@@ -202,6 +222,49 @@ pub fn handle_connection(
                 break;
             }
             Ok(_) => {
+                if buf.last() != Some(&b'\n') {
+                    if buf.len() > max_line {
+                        if !skipping {
+                            skipping = true;
+                            let player = lock_or_recover(&username).clone();
+                            log(
+                                Level::Warn,
+                                "line_too_long",
+                                json!({
+                                    "addr": address,
+                                    "player": player,
+                                    "limit": MAX_OCTETS_BY_LINE,
+                                    "preview": short(&String::from_utf8_lossy(&buf)),
+                                }),
+                            );
+                            send_error(
+                                &tx,
+                                &ProtocolError::LineTooLong,
+                                &player,
+                            );
+                        }
+                        buf.clear();
+                    }
+                    continue;
+                }
+                if skipping {
+                    skipping = false;
+                    buf.clear();
+                    continue;
+                }
+                let line = match String::from_utf8(std::mem::take(&mut buf)) {
+                    Ok(line) => line,
+                    Err(_) => {
+                        let player = lock_or_recover(&username).clone();
+                        log(
+                            Level::Warn,
+                            "invalid_command",
+                            json!({ "addr": address, "player": player, "reason": "invalid UTF-8" }),
+                        );
+                        send_error(&tx, &ProtocolError::InvalidUtf8, &player);
+                        continue;
+                    }
+                };
                 let count = flood.hit();
                 if count > FLOOD_MAX_COMMANDS {
                     if count == FLOOD_MAX_COMMANDS + 1 {
@@ -244,7 +307,7 @@ pub fn handle_connection(
                         log(
                             Level::Warn,
                             "invalid_command",
-                            json!({ "addr": address, "player": player, "line": line }),
+                            json!({ "addr": address, "player": player, "line": short(&line) }),
                         );
                         send_error(&tx, &error, &player);
                         continue;
@@ -295,17 +358,6 @@ pub fn handle_connection(
             {
                 continue;
             }
-            Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
-                let player = lock_or_recover(&username).clone();
-                log(
-                    Level::Warn,
-                    "invalid_command",
-                    json!({ "addr": address, "player": player, "reason": "invalid UTF-8" }),
-                );
-                send_error(&tx, &ProtocolError::InvalidUtf8, &player);
-                continue;
-            }
-
             Err(error) => {
                 let player = lock_or_recover(&username).clone();
                 log(

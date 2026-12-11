@@ -29,8 +29,9 @@ pub struct WorldData {
     pub dict_cmd_result: HashMap<CommandType, FnCmdResult>, // k:cmdtype, v: func
     pub items_state: HashMap<Uuid, Item>,       // k: item.id, v: item
     pub dict_items_id_key: HashMap<Uuid, String>, // k: item.id, v: item key
+    pub dict_item_name_key: HashMap<String, String>,
     pub fights_state: HashMap<Uuid, FightPrivate>, //k: fight.id
-    pub locations_state: HashMap<Uuid, Location>, //k: location_id v: location
+    pub locations_state: HashMap<Uuid, Location>,  //k: location_id v: location
 }
 
 impl WorldData {
@@ -42,8 +43,10 @@ impl WorldData {
             map_location_name_id.insert(v.name.clone(), k.clone());
         }
         let mut dict_items_id_key = HashMap::new();
+        let mut dict_item_name_key = HashMap::new();
         for (k, v) in world_config.items.iter() {
             dict_items_id_key.insert(v.id.clone(), k.clone());
+            dict_item_name_key.insert(v.name.clone(), k.clone());
         }
 
         let groups_state = HashMap::new();
@@ -58,6 +61,7 @@ impl WorldData {
             dict_cmd_result: dict_cmd_result,
             items_state: items_states,
             dict_items_id_key: dict_items_id_key,
+            dict_item_name_key: dict_item_name_key,
             fights_state: HashMap::new(),
             locations_state: locations_state,
         };
@@ -367,6 +371,7 @@ impl WorldData {
             inventory: inventory_view,
             is_fighting: entity.is_fighting(),
             character: entity.get_character(),
+            equipement: entity.get_equipement(),
             flip: entity.get_flip(),
         };
         Ok(entity_state)

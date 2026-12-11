@@ -325,7 +325,6 @@ impl Game {
             let bar_height = content_height * (content_height / total_height);
             let bar_y = content_top + (content_height - bar_height) * (scroll / max_scroll);
             draw_rectangle(bar_x, bar_y, 1.5 * zoom, bar_height, RECT_BACKGROUND);
-            //COLOR
         }
         if let Some(selected) = &self.s_fight.selected_fight_item {
             if !inventory_tab
