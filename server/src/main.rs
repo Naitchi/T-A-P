@@ -5,9 +5,24 @@ use server::{
 };
 use std::io::Result;
 
+fn is_debug() -> bool {
+    let value = std::env::var("DEBUG").unwrap_or_default();
+    if let Ok(debug) = value.trim().parse::<bool>() {
+        return debug;
+    }
+    log(
+        Level::Warn,
+        "debug_env_invalid",
+        json!({"value": value, "fallback": false}),
+    );
+    false
+}
+
 fn main() -> Result<()> {
     dotenvy::dotenv().ok();
-    open_log_file();
+    if is_debug() {
+        open_log_file();
+    }
     if let Err(error) = run_server() {
         log(
             Level::Error,
