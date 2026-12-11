@@ -109,6 +109,8 @@ pub struct Game {
     pub direction: Vec<char>,
     pub last_direction: String,
     pub last_try_move: String,
+    pub nb_dots: u32,
+    pub paused: bool,
 
     pub s_fight: FightGUI,
     pub s_inventory: InventoryGUI,
@@ -256,6 +258,8 @@ impl Game {
             direction: Vec::new(),
             last_direction: "".to_string(),
             last_try_move: "STOP".to_string(),
+            nb_dots: 0,
+            paused: false,
             is_moving: false,
             s_fight,
             s_inventory,
@@ -360,7 +364,7 @@ impl Game {
                 map_height,
             );
             let running_dungeon = self.key_player_dungeon();
-            if running_dungeon == QUIT {
+            if running_dungeon == BREAK {
                 return running_dungeon;
             }
             self.draw_interaction_menu_dungon();
@@ -374,51 +378,38 @@ impl Game {
     }
 
     pub async fn run_game(&mut self) -> u8 {
-        let mut nb_dots: u32 = 0;
         let mut tick = 0;
         self.send_command("STATUS");
         loop {
-            tick += 1;
-            if tick >= 30 {
-                tick = 0;
-            }
+            tick = (tick + 1) % 30;
             self.update_zoom();
-            let mut running = CONTINUE;
             clear_background(BACKGROUND_COLOR);
-            if self.handle_all_server_lines().is_err() {
-                running = QUIT;
-            }
-            if self.loading_screen {
-                if tick == 0 {
-                    nb_dots = (nb_dots + 1) % 4;
-                }
-                let dots = ".".repeat(nb_dots as usize);
-                let text = format!("LOADING{}", dots);
-                let font_size = 40.0;
-                let text_size = measure_text(&text, None, font_size as u16, 1.0);
-                let reference = "LOADING...";
-                let reference_size = measure_text(reference, None, font_size as u16, 1.0);
-                draw_text(
-                    &text,
-                    screen_width() / 2.0 - reference_size.width / 2.0,
-                    screen_height() / 2.0 + text_size.height / 2.0,
-                    font_size,
-                    TEXT_COLOR,
-                );
-                if is_key_down(KeyCode::Escape) {
-                    return QUIT;
-                }
+            let mut running = if self.handle_all_server_lines().is_err() {
+                QUIT
             } else {
-                self.add_new_entities();
-
-                let running_display = self.display_game();
-                if running_display == QUIT {
-                    running = QUIT;
+                CONTINUE
+            };
+            if running == CONTINUE {
+                if self.loading_screen {
+                    running = self.draw_loading_screen(tick);
+                } else if self.paused {
+                    match self.draw_pause_menu() {
+                        QUIT => running = QUIT,
+                        CONTINUE => self.paused = false,
+                        _ => {}
+                    }
+                } else {
+                    self.add_new_entities();
+                    if self.display_game() == BREAK {
+                        self.paused = true;
+                    } else {
+                        running = CONTINUE;
+                    }
                 }
+            }
 
-                if running == QUIT {
-                    return QUIT;
-                }
+            if running == QUIT {
+                return QUIT;
             }
             next_frame().await;
         }
