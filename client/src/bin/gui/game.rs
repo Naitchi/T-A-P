@@ -106,7 +106,6 @@ pub struct Game {
     pub is_moving: bool,
     pub direction: Vec<char>,
     pub last_direction: String,
-    pub last_try_move: String,
 
     pub s_fight: FightGUI,
     pub s_inventory: InventoryGUI,
@@ -253,7 +252,6 @@ impl Game {
             ts_direction,
             direction: Vec::new(),
             last_direction: "".to_string(),
-            last_try_move: "STOP".to_string(),
             is_moving: false,
             s_fight,
             s_inventory,

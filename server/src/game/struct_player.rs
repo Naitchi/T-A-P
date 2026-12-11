@@ -111,6 +111,7 @@ impl Entity {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn create_npc(
         npc: &Npc,
         spawn_name: String,

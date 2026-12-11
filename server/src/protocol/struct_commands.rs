@@ -31,7 +31,7 @@ pub struct Command {
 }
 
 impl Command {
-    pub fn check_len(size: usize, parameters: &Vec<String>) -> Result<(), ProtocolError> {
+    pub fn check_len(size: usize, parameters: &[String]) -> Result<(), ProtocolError> {
         if parameters.len() != size {
             return Err(ProtocolError::InvalidArguments);
         }

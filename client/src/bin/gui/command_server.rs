@@ -214,7 +214,7 @@ impl Game {
             let ts = self.ts_direction.get(&d);
             dir_ts.push((d, ts.copied()));
         }
-        dir_ts.sort_by(|a, b| b.1.cmp(&a.1));
+        dir_ts.sort_by_key(|a| std::cmp::Reverse(a.1));
         dir_ts.truncate(2);
         if dir_ts.len() == 2 {
             let c1 = dir_ts[0].0;

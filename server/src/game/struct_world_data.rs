@@ -20,6 +20,11 @@ type FnCmdResult = fn(
     &mut WorldData,
     &mut Command,
 ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError>;
+type InitAllResult = (
+    HashMap<Uuid, Location>,
+    HashMap<Uuid, Entity>,
+    HashMap<Uuid, Item>,
+);
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>, // k: player name
@@ -120,14 +125,7 @@ impl WorldData {
 
     fn init_all(
         w_config: &WorldConfig,
-    ) -> Result<
-        (
-            HashMap<Uuid, Location>,
-            HashMap<Uuid, Entity>,
-            HashMap<Uuid, Item>,
-        ),
-        ProtocolError,
-    > {
+    ) -> Result<InitAllResult, ProtocolError> {
         let mut locations: HashMap<Uuid, Location> = HashMap::new();
         let mut npcs_state: HashMap<Uuid, Entity> = HashMap::new();
         let mut items_state: HashMap<Uuid, Item> = HashMap::new();

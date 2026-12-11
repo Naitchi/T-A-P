@@ -34,6 +34,7 @@ fn draw_text_fit(text: &str, x: f32, y: f32, font_size: f32, color: Color, max_x
 }
 
 impl InventoryGUI {
+    #[allow(clippy::too_many_arguments)]
     fn handle_consummable(
         &self,
         panel_x: f32,
@@ -113,6 +114,7 @@ impl InventoryGUI {
         commands
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn handle_currency(
         &self,
         panel_x: f32,
@@ -168,6 +170,7 @@ impl InventoryGUI {
         commands
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn handle_equipement(
         &self,
         panel_x: f32,
@@ -254,6 +257,7 @@ impl InventoryGUI {
         commands
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn handle_special_item(
         &self,
         panel_x: f32,

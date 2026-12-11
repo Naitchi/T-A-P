@@ -12,22 +12,17 @@ pub trait ServerListener {
     fn handle_server_line(&mut self, line: String);
 
     fn handle_all_server_lines(&mut self) -> Result<(), String> {
-        loop {
-            if let Some(event_box) = self.event_box() {
-                match event_box.try_recv() {
-                    Ok(line) => self.handle_server_line(line),
-                    Err(Empty) => {
-                        break;
-                    }
-                    Err(Disconnected) => {
-                        return Err(
-                            "Error while fetching events: Server Disconnected"
-                                .to_string(),
-                        );
-                    }
+        while let Some(event_box) = self.event_box() {
+            match event_box.try_recv() {
+                Ok(line) => self.handle_server_line(line),
+                Err(Empty) => {
+                    break;
                 }
-            } else {
-                break;
+                Err(Disconnected) => {
+                    return Err(
+                        "Error while fetching events: Server Disconnected".to_string(),
+                    );
+                }
             }
         }
         Ok(())

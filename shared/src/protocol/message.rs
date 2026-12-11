@@ -1,6 +1,7 @@
 use super::{ProtocolError, Room, ServerEvent, StatusResult};
 
 #[derive(Debug)]
+#[allow(clippy::large_enum_variant)]
 pub enum ServerMessage {
     Response(String),
     Event(ServerEvent),

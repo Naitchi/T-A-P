@@ -185,7 +185,7 @@ impl WorldData {
         let members_in = fight.members();
         let mut players_in = Vec::new();
         for m in members_in {
-            if self.players_state.get(&m).is_none() {
+            if !self.players_state.contains_key(&m) {
                 continue;
             } else {
                 players_in.push(m.clone());

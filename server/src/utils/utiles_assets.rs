@@ -184,40 +184,42 @@ pub fn activate_tile(tile: &Tile) -> Tile {
 
 pub fn is_blocking(tile: &Tile) -> bool {
     // tells if the given tile is blocking or not
-    match tile {
+    matches!(
+        tile,
         Tile::WallUp
-        | Tile::WallSub
-        | Tile::WallEnd
-        | Tile::WallClose
-        | Tile::Pillar
-        | Tile::FlipPillar
-        | Tile::WallDiag
-        | Tile::AngleSouthWall
-        | Tile::FlipAngleWall
-        | Tile::SouthWallClose
-        | Tile::HalfWall
-        | Tile::DoubleWall
-        | Tile::WWall1
-        | Tile::WWall2
-        | Tile::NWall1
-        | Tile::NWall2
-        | Tile::SeAngle
-        | Tile::SWall
-        | Tile::SwAngle
-        | Tile::EWall1
-        | Tile::EWall2
-        | Tile::S5
-        | Tile::S4
-        | Tile::DirtyWater
-        | Tile::Bed
-        | Tile::Table1
-        | Tile::Table2
-        | Tile::Table3
-        | Tile::JailE
-        | Tile::JailN
-        | Tile::Void => true,
-
-        Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,
-        _ => false,
-    }
+            | Tile::WallSub
+            | Tile::WallEnd
+            | Tile::WallClose
+            | Tile::Pillar
+            | Tile::FlipPillar
+            | Tile::WallDiag
+            | Tile::AngleSouthWall
+            | Tile::FlipAngleWall
+            | Tile::SouthWallClose
+            | Tile::HalfWall
+            | Tile::DoubleWall
+            | Tile::WWall1
+            | Tile::WWall2
+            | Tile::NWall1
+            | Tile::NWall2
+            | Tile::SeAngle
+            | Tile::SWall
+            | Tile::SwAngle
+            | Tile::EWall1
+            | Tile::EWall2
+            | Tile::S5
+            | Tile::S4
+            | Tile::DirtyWater
+            | Tile::Bed
+            | Tile::Table1
+            | Tile::Table2
+            | Tile::Table3
+            | Tile::JailE
+            | Tile::JailN
+            | Tile::Void
+            | Tile::Door
+            | Tile::Doorrev
+            | Tile::LatDoor1
+            | Tile::LatDoor2
+    )
 }

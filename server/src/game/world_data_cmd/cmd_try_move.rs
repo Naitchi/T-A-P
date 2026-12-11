@@ -9,7 +9,7 @@ use shared::tiles_enum::Tile;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-fn can_moove(map: &Vec<Vec<Vec<Tile>>>, new_pos: (f32, f32)) -> bool {
+fn can_moove(map: &[Vec<Vec<Tile>>], new_pos: (f32, f32)) -> bool {
     let new_col: usize = (new_pos.0.round()) as usize;
     let new_line: usize = (new_pos.1.round()) as usize;
     if new_line >= map.len() || new_col >= map[0].len() {
@@ -117,17 +117,13 @@ impl WorldData {
     ) -> Result<Vec<ServerEvent>, ProtocolError> {
         let mut players_in = HashMap::new();
         let lst_player: Vec<&Entity> = self
-            .players_state.values().filter_map(|entity| {
-                let is_moving = entity
+            .players_state
+            .values()
+            .filter(|entity| {
+                entity
                     .get_movement()
                     .as_ref()
-                    .is_some_and(|movement| movement.direction.is_some());
-
-                if is_moving {
-                    Some(entity)
-                } else {
-                    None
-                }
+                    .is_some_and(|movement| movement.direction.is_some())
             })
             .collect();
         for p in lst_player {
@@ -197,7 +193,7 @@ impl WorldData {
         player: &mut Entity,
         direction: Direction,
         delta_time: Duration,
-        map: &Vec<Vec<Vec<Tile>>>,
+        map: &[Vec<Vec<Tile>>],
     ) -> Result<bool, ProtocolError> {
         let d_time_sec = delta_time.as_secs_f32();
         let new_x: f32;

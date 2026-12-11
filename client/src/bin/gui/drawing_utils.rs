@@ -9,6 +9,7 @@ use shared::protocol::QuestsView;
 use shared::struct_fight::Fight;
 use std::time::Instant;
 
+#[allow(clippy::too_many_arguments)]
 pub fn draw_asset(
     tw: f32,
     th: f32,
@@ -46,6 +47,7 @@ pub fn draw_asset(
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn draw_button(
     x: f32,
     y: f32,

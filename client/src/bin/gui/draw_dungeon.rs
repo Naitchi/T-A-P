@@ -8,14 +8,15 @@ use crate::{
 use macroquad::prelude::*;
 use shared::{const_def::FONT_SIZE, tiles_enum::Tile};
 
+// (row, col, x, y, rotation, (flipx, flipy), asset, color)
+type TileToDraw<'a> = (usize, usize, f32, f32, f32, (bool, bool), &'a Texture2D, Color);
+
 impl Game {
     pub fn draw_dungeon(&self) {
         let tw = self.s_world.tile_width;
         let th = self.s_world.tile_height;
-        let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool), &Texture2D, Color)> =
-            vec![];
-        let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool), &Texture2D, Color)> =
-            vec![];
+        let mut not_printed: Vec<TileToDraw> = vec![];
+        let mut always_last: Vec<TileToDraw> = vec![];
         let mut all_entities: Vec<&GraphicEntity> = Vec::new();
         for entity in self.s_entities.entities.iter() {
             all_entities.push(entity);
