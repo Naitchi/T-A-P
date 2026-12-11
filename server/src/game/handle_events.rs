@@ -1,4 +1,3 @@
-
 use crate::game::struct_world_data::WorldData;
 use shared::protocol::{
     GroupJoin, GroupLeave, GroupUpdateLeader, PlayerMoveRoom, ProtocolError, ServerEvent,
@@ -10,6 +9,7 @@ impl WorldData {
             .to_response()
             .map_err(|e| ProtocolError::internal(&e.to_string()))?;
         let recipients = match event {
+            ServerEvent::UpdatePlayerEquipement(event) => Ok(event.players_in_room),
             ServerEvent::GroupInvite(event) => Ok(vec![event.to_name]),
             ServerEvent::GroupInvited(event) => {
                 let group = self
@@ -27,7 +27,7 @@ impl WorldData {
                 let room = self.get_location(&event.from_room)?;
                 let p_in_room = self.get_players_in(&room.id);
                 Ok(p_in_room)
-            },
+            }
             ServerEvent::UpdateRoom(event) => {
                 let lst_player = event
                     .players

@@ -7,7 +7,7 @@ pub fn stuff_coord(stuff_name: &str) -> (f32, f32) {
         "gloves" => (1.0, 0.0),
         "chest" => (2.0, 0.0),
         "helmet" => (3.0, 0.0),
-        "underware" => (0.0, 1.0),
+        "underweare" => (0.0, 1.0),
 
         "axe" => (4.0, 1.0),
         "sword" => (5.0, 1.0),
@@ -26,7 +26,7 @@ pub fn items_coord(stuff_name: &str) -> (f32, f32, f32) {
         "Frothy Ale" => (1.0, 0.0, 0.0),
         "Stone of creation" => (2.0, 0.0, 1.0),
         "Rotten Flesh" => (3.0, 0.0, 0.0),
-        "underware" => (3.0, 1.0, 0.0),
+        "underweare" => (3.0, 1.0, 0.0),
         "potion" => (2.0, 1.0, 0.0),
         "axe" => (0.0, 1.0, 1.0),
         "sword" => (1.0, 1.0, 1.0),
@@ -70,12 +70,18 @@ pub fn character_coord(character: &Characters) -> (f32, f32) {
     }
 }
 
-pub fn switch_character(character: Characters) -> Characters {
+pub fn get_char_hand(character: Characters) -> Characters {
     match character {
         Characters::CharPriest => Characters::CharPriestFight,
         Characters::CharGreenKnight => Characters::CharGreenKnightFight,
         Characters::CharRedKnight => Characters::CharRedKnightFight,
         Characters::CharBlueKnight => Characters::CharBlueKnightFight,
+
+        _ => character,
+    }
+}
+pub fn get_char_normal(character: Characters) -> Characters {
+    match character {
         Characters::CharPriestFight => Characters::CharPriest,
         Characters::CharGreenKnightFight => Characters::CharGreenKnight,
         Characters::CharRedKnightFight => Characters::CharRedKnight,
@@ -151,7 +157,6 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
 
         Tile::Void => (8.0, 7.0, 0.0), // bg color
 
-        //decorations
         Tile::Door => (7.0, 3.0, 1.0),
         Tile::Doorrev => (7.0, 3.0, 1.0),
         Tile::DoorOpen0 => (7.0, 5.0, 1.0),

@@ -106,7 +106,6 @@ impl Game {
         );
         self.fight_stats_menu(min_width, min_height + rect_height + spacing, rect_width);
 
-        // Bas droite
         draw_rectangle(
             min_width + rect_width + spacing,
             min_height + rect_height + spacing,

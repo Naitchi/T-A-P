@@ -6,11 +6,8 @@ use crate::protocol::struct_commands::Command;
 use crate::utils::logger::{log, Level};
 use serde_json::json;
 use shared::entity_state::EntityState;
-use shared::protocol::{CommandValue, ProtocolError, ServerEvent};
+use shared::protocol::{CommandValue, EntityEquipement, ProtocolError, ServerEvent};
 use uuid::Uuid;
-
-// USE CONSUM consumable_id target_id
-// USE EQUIP equipement_id target_id
 
 use crate::game::struct_item::ItemEffect;
 use shared::protocol::{FightLog, FightLogAction};
@@ -180,6 +177,7 @@ impl WorldData {
         }
         let (player, item, old_item) =
             self.get_mut_cmd_use_equip(&command.username, &command.parameters[1])?;
+
         if let ItemType::Equipement(equipement) = &mut item.item_type {
             let mod_stat = equipement.get_mod_stats();
             equipement.equiped = !equipement.equiped;
@@ -206,7 +204,25 @@ impl WorldData {
         } else {
             return Err(ProtocolError::internal("Error this is not a equipement"));
         }
+        let entity_name = player.get_name();
+        let equipement_state = player.get_equipement();
+        let location_id = player.get_location_id();
+
+        let players_in_room: Vec<String> = self
+            .get_players_in(&location_id)
+            .into_iter()
+            .filter(|name| name != &command.username) // l'émetteur est déjà notifié
+            .collect();
+
         let mut events = Vec::new();
+
+        if !players_in_room.is_empty() {
+            events.push(ServerEvent::UpdatePlayerEquipement(EntityEquipement {
+                entity_name,
+                equipement: equipement_state,
+                players_in_room,
+            }));
+        }
         let player_state = self.get_entity_state(&command.username)?;
         let event = ServerEvent::UpdatePlayerState(player_state);
         events.push(event);

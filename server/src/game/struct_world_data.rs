@@ -371,6 +371,7 @@ impl WorldData {
             inventory: inventory_view,
             is_fighting: entity.is_fighting(),
             character: entity.get_character(),
+            equipement: entity.get_equipement(),
             flip: entity.get_flip(),
         };
         Ok(entity_state)
