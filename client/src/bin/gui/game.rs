@@ -262,19 +262,7 @@ impl Game {
     }
 
     fn create_entity(player_state: &EntityState, texture: Texture2D) -> GraphicEntity {
-        let player: GraphicEntity = GraphicEntity::new(
-            player_state.name.clone(),
-            String::from(player_state.id),
-            texture,
-            player_state.equipement.clone(),
-            player_state.character.clone(),
-            player_state.coord,
-            player_state.flip,
-            player_state.stats.clone(),
-            player_state.location.clone(),
-            player_state.inventory.clone(),
-            player_state.is_fighting,
-        );
+        let player: GraphicEntity = GraphicEntity::new(player_state, texture);
         player
     }
 

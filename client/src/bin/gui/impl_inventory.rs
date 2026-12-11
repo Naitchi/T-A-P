@@ -1,6 +1,4 @@
-use crate::color_def::{
-    BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
-};
+use crate::color_def::{BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM};
 use crate::drawing_utils::draw_button;
 use crate::game::{InventoryCategory, InventoryGUI};
 use crate::graphical_entity::GraphicEntity;
@@ -34,19 +32,14 @@ fn draw_text_fit(text: &str, x: f32, y: f32, font_size: f32, color: Color, max_x
 }
 
 impl InventoryGUI {
-    #[allow(clippy::too_many_arguments)]
     fn handle_consummable(
         &self,
-        panel_x: f32,
-        max_x: f32,
-        item_y: f32,
-        line_height: f32,
-        margin: f32,
-        zoom: f32,
+        display_data: (f32, f32, f32, f32, f32, f32),
         quantity: u32,
         item: &ItemView,
         player: &GraphicEntity,
     ) -> Vec<String> {
+        let (panel_x, max_x, item_y, line_height, margin, zoom) = display_data;
         let mut commands = vec![];
         let item_str = format!("Item: {}, quantity: {}", item.name, quantity);
         let name_y = item_y + line_height;
@@ -114,18 +107,13 @@ impl InventoryGUI {
         commands
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn handle_currency(
         &self,
-        panel_x: f32,
-        max_x: f32,
-        item_y: f32,
-        line_height: f32,
-        margin: f32,
-        zoom: f32,
+        display_data: (f32, f32, f32, f32, f32, f32),
         quantity: u32,
         item: &ItemView,
     ) -> Vec<String> {
+        let (panel_x, max_x, item_y, line_height, margin, zoom) = display_data;
         let mut commands = vec![];
         let item_str = format!("Item: {}, quantity: {}", item.name, quantity);
         let name_y = item_y + line_height;
@@ -170,19 +158,14 @@ impl InventoryGUI {
         commands
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn handle_equipement(
         &self,
-        panel_x: f32,
-        max_x: f32,
-        item_y: f32,
-        line_height: f32,
-        margin: f32,
-        zoom: f32,
+        display_data: (f32, f32, f32, f32, f32, f32),
         item: &ItemView,
         player: &GraphicEntity,
         equiped: bool,
     ) -> Vec<String> {
+        let (panel_x, max_x, item_y, line_height, margin, zoom) = display_data;
         let mut commands = vec![];
         let item_str = format!("Item: {}", item.name);
         let name_y = item_y + line_height;
@@ -257,18 +240,13 @@ impl InventoryGUI {
         commands
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn handle_special_item(
         &self,
-        panel_x: f32,
-        max_x: f32,
-        item_y: f32,
-        line_height: f32,
-        margin: f32,
-        zoom: f32,
+        display_data: (f32, f32, f32, f32, f32, f32),
         item: &ItemView,
         quest: &Vec<String>,
     ) -> Vec<String> {
+        let (panel_x, max_x, item_y, line_height, margin, zoom) = display_data;
         let commands = vec![];
         let name_y = item_y + line_height;
 
@@ -340,44 +318,24 @@ impl InventoryGUI {
             let max_x = panel_x + panel_width - margin;
             let new_commands = match &item.item_type {
                 ItemTypeView::Consumable(consumable) => self.handle_consummable(
-                    panel_x,
-                    max_x,
-                    item_y,
-                    line_height,
-                    margin,
-                    zoom,
+                    (panel_x, max_x, item_y, line_height, margin, zoom),
                     consumable.amont,
                     item,
                     player,
                 ),
                 ItemTypeView::Currency(currency) => self.handle_currency(
-                    panel_x,
-                    max_x,
-                    item_y,
-                    line_height,
-                    margin,
-                    zoom,
+                    (panel_x, max_x, item_y, line_height, margin, zoom),
                     currency.amont,
                     item,
                 ),
                 ItemTypeView::Equipement(equipement) => self.handle_equipement(
-                    panel_x,
-                    max_x,
-                    item_y,
-                    line_height,
-                    margin,
-                    zoom,
+                    (panel_x, max_x, item_y, line_height, margin, zoom),
                     item,
                     player,
                     equipement.equiped,
                 ),
                 ItemTypeView::Special(special) => self.handle_special_item(
-                    panel_x,
-                    max_x,
-                    item_y,
-                    line_height,
-                    margin,
-                    zoom,
+                    (panel_x, max_x, item_y, line_height, margin, zoom),
                     item,
                     &special.quest_id,
                 ),
@@ -446,11 +404,11 @@ impl InventoryGUI {
                 BUTTON_HOVER,
                 selected_color,
                 TEXT_COLOR,
-            )
-                && self.category != *cat {
-                    self.category = *cat;
-                    self.inventory_scroll = 0.0;
-                }
+            ) && self.category != *cat
+            {
+                self.category = *cat;
+                self.inventory_scroll = 0.0;
+            }
         }
         let display_infos: (f32, f32, f32, f32, f32, f32, f32) = (
             panel_x,
