@@ -116,6 +116,7 @@ pub fn str_to_tile(index: &str) -> Result<Tile, ProtocolError> {
         "RC" => Tile::RedCarpet,
         "JN" => Tile::JailN,
         "JE" => Tile::JailE,
+        "JW" => Tile::JailW,
         "AH" => Tile::ArmorHelmet,
         "AC" => Tile::ArmorChest,
         "AA" => Tile::ArmorArm,
@@ -215,6 +216,7 @@ pub fn is_blocking(tile: &Tile) -> bool {
         | Tile::Table3
         | Tile::JailE
         | Tile::JailN
+        | Tile::JailW
         | Tile::Void => true,
 
         Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,

@@ -176,6 +176,7 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::RedCarpet => (9.0, 5.0, 0.0),
         Tile::JailN => (9.0, 8.0, 1.0),
         Tile::JailE => (8.0, 8.0, 2.0),
+        Tile::JailW => (9.0, 9.0, 2.0),
 
         Tile::ArmorHelmet => (4.0, 8.0, 1.0),
         Tile::ArmorChest => (5.0, 8.0, 1.0),
