@@ -68,8 +68,22 @@ impl Command {
                     Ok(())
                 }
             }
-            CommandType::Take => Command::check_len(1, &self.parameters),
-            CommandType::Drop => Command::check_len(1, &self.parameters),
+            CommandType::Take => {
+                if self.parameters.len() < 1 {
+                    Err(ProtocolError::InvalidArguments)
+                }
+                else {
+                    Ok(())
+                }
+            },
+            CommandType::Drop => {
+                if self.parameters.len() < 1 {
+                    Err(ProtocolError::InvalidArguments)
+                }
+                else {
+                    Ok(())
+                }
+            },
             CommandType::Inventory => Command::check_len(0, &self.parameters),
             CommandType::Talk => Command::check_len(1, &self.parameters),
             CommandType::Attack => {
