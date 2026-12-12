@@ -35,7 +35,7 @@ impl WorldData {
         }
         let mut npcs_view = Vec::new();
         for npc_id in loc.npcs_id.clone() {
-            let npc_id_str = String::from(npc_id.clone());
+            let npc_id_str = String::from(npc_id);
             let npc_view = self.get_entity_state(&npc_id_str)?;
             npcs_view.push(npc_view);
         }
@@ -48,7 +48,7 @@ impl WorldData {
             players_view.push(state);
         }
         let room = Room {
-            id: loc.id.clone(),
+            id: loc.id,
             name: loc.name.clone(),
             description: loc.description.clone(),
             exits: loc.exits.clone(),
@@ -57,7 +57,7 @@ impl WorldData {
             npcs: npcs_view,
             walls: loc.map.clone(),
             players_in_fight: players_fight,
-            npc_descriptions: npc_descriptions,
+            npc_descriptions,
         };
         Ok((CommandValue::LookValue(room), None))
     }

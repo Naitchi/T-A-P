@@ -9,11 +9,7 @@ use shared::tiles_enum::Tile;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-fn can_moove(map: &Vec<Vec<Vec<Tile>>>, new_pos: (f32, f32)) -> bool {
-    // let (x, y) = new_pos;
-    // if x <= 0.0 || x >= map[0].len() as f32 - 1.0 || y <= 0.0 || y >= map.len() as f32 - 1.0 {
-    //     return false;
-    // }
+fn can_moove(map: &[Vec<Vec<Tile>>], new_pos: (f32, f32)) -> bool {
     let new_col: usize = (new_pos.0.round()) as usize;
     let new_line: usize = (new_pos.1.round()) as usize;
     if new_line >= map.len() || new_col >= map[0].len() {
@@ -122,18 +118,12 @@ impl WorldData {
         let mut players_in = HashMap::new();
         let lst_player: Vec<&Entity> = self
             .players_state
-            .iter()
-            .filter_map(|(_, entity)| {
-                let is_moving = entity
+            .values()
+            .filter(|entity| {
+                entity
                     .get_movement()
                     .as_ref()
-                    .is_some_and(|movement| movement.direction.is_some());
-
-                if is_moving {
-                    Some(entity)
-                } else {
-                    None
-                }
+                    .is_some_and(|movement| movement.direction.is_some())
             })
             .collect();
         for p in lst_player {
@@ -203,7 +193,7 @@ impl WorldData {
         player: &mut Entity,
         direction: Direction,
         delta_time: Duration,
-        map: &Vec<Vec<Vec<Tile>>>,
+        map: &[Vec<Vec<Tile>>],
     ) -> Result<bool, ProtocolError> {
         let d_time_sec = delta_time.as_secs_f32();
         let new_x: f32;
@@ -212,7 +202,7 @@ impl WorldData {
         let diag = 2.0_f32.sqrt() / 2.0;
         match direction {
             Direction::Up => {
-                new_y = y + PLAYER_SPEED * d_time_sec * -1.0;
+                new_y = y + -(PLAYER_SPEED * d_time_sec);
                 new_x = x;
             }
             Direction::Down => {
@@ -226,18 +216,18 @@ impl WorldData {
             }
             Direction::Left => {
                 player.set_flip(true);
-                new_x = x + PLAYER_SPEED * d_time_sec * -1.0;
+                new_x = x + -(PLAYER_SPEED * d_time_sec);
                 new_y = y;
             }
             Direction::UpRight => {
                 player.set_flip(false);
                 new_x = x + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
-                new_y = y + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_y = y + -(PLAYER_SPEED * d_time_sec) * diag;
             }
             Direction::UpLeft => {
                 player.set_flip(true);
-                new_x = x + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
-                new_y = y + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_x = x + -(PLAYER_SPEED * d_time_sec) * diag;
+                new_y = y + -(PLAYER_SPEED * d_time_sec) * diag;
             }
             Direction::DownRight => {
                 player.set_flip(false);
@@ -246,7 +236,7 @@ impl WorldData {
             }
             Direction::DownLeft => {
                 player.set_flip(true);
-                new_x = x + (PLAYER_SPEED * d_time_sec * -1.0) * diag;
+                new_x = x + -(PLAYER_SPEED * d_time_sec) * diag;
                 new_y = y + (PLAYER_SPEED * d_time_sec * 1.0) * diag;
             }
         }

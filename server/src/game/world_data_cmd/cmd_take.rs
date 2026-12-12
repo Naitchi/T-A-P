@@ -40,11 +40,11 @@ impl WorldData {
         match item.item_type.clone() {
             ItemType::Special(_) => {
                 let to_add = item.clone().copy();
-                items_state.insert(to_add.id.clone(), to_add.clone());
-                player.add_inventory(to_add.id.clone());
+                items_state.insert(to_add.id, to_add.clone());
+                player.add_inventory(to_add.id);
             }
             _ => {
-                player.add_inventory(item.id.clone());
+                player.add_inventory(item.id);
                 let room = location;
                 let item_idx = room
                     .items

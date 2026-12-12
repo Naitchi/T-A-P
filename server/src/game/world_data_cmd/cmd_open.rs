@@ -33,14 +33,14 @@ impl WorldData {
         };
         let location: &mut Location = self.get_mut_location(&location_id)?;
         let mut new_cell = vec![];
-        if location.map.len() <= 0 || location.map.len() <= line {
+        if location.map.len() <= line {
             return Err(ProtocolError::InvalidArguments);
         }
-        if location.map[0].len() <= 0 || location.map[0].len() <= row {
+        if location.map[0].len() <= row {
             return Err(ProtocolError::InvalidArguments);
         }
         for tile in location.map[line][row].iter() {
-            let activated = activate_tile(&tile);
+            let activated = activate_tile(tile);
             if activated != Tile::Void {
                 new_cell.push(activated);
             } else {
@@ -54,8 +54,7 @@ impl WorldData {
             json!({ "player": command.username, "room": location_id, "row": row, "line": line }),
         );
         let event_update_room = self.update_room(&location_id)?;
-        let mut events = Vec::new();
-        events.push(event_update_room);
-        return Ok((CommandValue::OpenValue, Some(events)));
+        let events = vec![event_update_room];
+        Ok((CommandValue::OpenValue, Some(events)))
     }
 }

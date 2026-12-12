@@ -35,7 +35,7 @@ impl Room {
             return None;
         }
 
-        Some(rslt[0].id.clone())
+        Some(rslt[0].id)
     }
 
     pub fn to_message(&self) -> String {

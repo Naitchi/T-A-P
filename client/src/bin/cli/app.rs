@@ -9,6 +9,8 @@ use std::sync::mpsc::Receiver;
 
 const MAX_LOGS: usize = 150;
 
+pub type Callback = fn(&mut App, Vec<String>);
+
 #[derive(Debug, Default)]
 pub struct App {
     pub connection: Connection,
@@ -80,7 +82,7 @@ pub struct Select {
     pub title: String,
     pub options: Vec<SelectOption>,
     pub selected: usize,
-    pub callback: Option<fn(&mut App, Vec<String>)>,
+    pub callback: Option<Callback>,
 }
 
 #[derive(Debug, Clone)]
@@ -116,7 +118,7 @@ pub struct Input {
 pub struct Popup {
     pub title: String,
     pub description: Option<String>,
-    pub options: Vec<(String, fn(&mut App, Vec<String>))>,
+    pub options: Vec<(String, Callback)>,
     pub selected: usize,
 }
 

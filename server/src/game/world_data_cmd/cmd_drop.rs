@@ -65,10 +65,10 @@ impl WorldData {
         let item_id = item_mut.id.clone();
         let _ = mut_player
             .get_mut_inventory()
-            .remove_item(item_id.clone())?;
-        mut_location.items.push(item_id.clone());
+            .remove_item(item_id)?;
+        mut_location.items.push(item_id);
         item_mut.pos = mut_player.get_coord();
-        let location_id = mut_location.id.clone();
+        let location_id = mut_location.id;
         log(
             Level::Info,
             "item_dropped",

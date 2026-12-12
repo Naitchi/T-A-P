@@ -13,7 +13,7 @@ impl Game {
         };
         let select_color = Color::new(2.0, 0.5, 0.5, 0.5);
         let transparancy = Color::new(0.78, 0.78, 0.78, 0.00);
-        for (_i, fighter) in fight.blue.iter().enumerate() {
+        for fighter in fight.blue.iter() {
             if let Some(entity) = self
                 .s_entities
                 .entities
@@ -22,12 +22,14 @@ impl Game {
             {
                 let (x, y) = entity.fight_pos;
                 if draw_button(
-                    x * PIX_PER_CELL * self.zoom,
-                    y * PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
+                    (
+                        x * PIX_PER_CELL * self.zoom,
+                        y * PIX_PER_CELL * self.zoom,
+                        PIX_PER_CELL * self.zoom,
+                        PIX_PER_CELL * self.zoom,
+                        self.zoom,
+                    ),
                     "",
-                    self.zoom,
                     select_color,
                     transparancy,
                     transparancy,
@@ -36,7 +38,7 @@ impl Game {
                 }
             }
         }
-        for (_i, fighter) in fight.red.iter().enumerate() {
+        for fighter in fight.red.iter() {
             if let Some(entity) = self
                 .s_entities
                 .entities
@@ -45,17 +47,19 @@ impl Game {
             {
                 let (x, y) = entity.fight_pos;
                 if draw_button(
-                    x * PIX_PER_CELL * self.zoom,
-                    y * PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
-                    PIX_PER_CELL * self.zoom,
+                    (
+                        x * PIX_PER_CELL * self.zoom,
+                        y * PIX_PER_CELL * self.zoom,
+                        PIX_PER_CELL * self.zoom,
+                        PIX_PER_CELL * self.zoom,
+                        self.zoom,
+                    ),
                     "",
-                    self.zoom,
                     select_color,
                     transparancy,
                     transparancy,
                 ) {
-                    self.s_fight.target = Some(entity.id.clone());
+                    self.s_fight.target = Some(entity.name.clone());
                 }
             }
         }
@@ -274,12 +278,8 @@ impl Game {
                 button_width
             };
             if draw_button(
-                button_x,
-                button_y,
-                name_width,
-                button_height,
+                (button_x, button_y, name_width, button_height, zoom),
                 &label,
-                zoom,
                 hovered_color,
                 button_color,
                 text_color,
@@ -287,42 +287,45 @@ impl Game {
                 self.s_fight.selected_fight_item = if is_selected {
                     None
                 } else {
-                    Some(String::from(item.id.clone()))
+                    Some(String::from(item.id))
                 };
             }
             if is_selected {
-                if InventoryCategory::matches_category(item, InventoryCategory::Consumable) {
-                    if draw_button(
-                        button_x + name_width + spacing,
-                        button_y,
-                        action_width,
-                        button_height,
+                if InventoryCategory::matches_category(item, InventoryCategory::Consumable)
+                    && draw_button(
+                        (
+                            button_x + name_width + spacing,
+                            button_y,
+                            action_width,
+                            button_height,
+                            zoom,
+                        ),
                         "Use",
-                        zoom,
                         BUTTON_HOVER,
                         BUTTON_COLOR,
                         TEXT_COLOR,
-                    ) {
-                        if let Some(target) = self.s_fight.target.clone() {
-                            self.s_fight.selected_fight_item = None;
-                            command_to_send = Some(format!("USE CONSUM {} {}", item.id, target));
-                        }
+                    )
+                {
+                    if let Some(target) = self.s_fight.target.clone() {
+                        self.s_fight.selected_fight_item = None;
+                        command_to_send = Some(format!("USE CONSUM {} {}", item.id, target));
                     }
                 }
                 if let ItemTypeView::Equipement(equipement) = &item.item_type {
-                    let text;
-                    if equipement.equiped {
-                        text = "Unequip";
+                    let text = if equipement.equiped {
+                        "Unequip"
                     } else {
-                        text = "Equip";
-                    }
+                        "Equip"
+                    };
                     if draw_button(
-                        button_x + name_width + spacing,
-                        button_y,
-                        action_width,
-                        button_height,
+                        (
+                            button_x + name_width + spacing,
+                            button_y,
+                            action_width,
+                            button_height,
+                            zoom,
+                        ),
                         text,
-                        zoom,
                         BUTTON_HOVER,
                         BUTTON_COLOR,
                         TEXT_COLOR,
