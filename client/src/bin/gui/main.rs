@@ -10,6 +10,8 @@ mod graphical_entity;
 mod impl_inventory;
 mod input_player;
 mod interaction_menu;
+mod loading_screen;
+mod pause_menu;
 
 use crate::connect_interface::*;
 use crate::game::Game;

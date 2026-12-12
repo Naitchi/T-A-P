@@ -98,9 +98,15 @@ impl Game {
         );
         let y = min_height + title_size.height;
         if fight.status == WAITING4START {
-            if let Some(command) =
-                draw_command_buttons(min_width, y, zoom, None, "Ready", "ATTACK READY")
-            {
+            if let Some(command) = draw_command_buttons(
+                min_width,
+                y,
+                zoom,
+                None,
+                "Ready [R]",
+                "ATTACK READY",
+                KeyCode::R,
+            ) {
                 self.send_command(&command);
             }
         } else if let Some(player_turn) = fight.player_turn.clone() {
@@ -136,8 +142,9 @@ impl Game {
                         next_y,
                         zoom,
                         Some(&target),
-                        "Attack",
+                        "Attack [K]",
                         "ATTACK TARGET",
+                        KeyCode::K,
                     ) {
                         self.send_fight_command(&command);
                     }
@@ -154,9 +161,15 @@ impl Game {
                     );
                     next_y += text_size.height + spacing;
                 }
-                if let Some(command) =
-                    draw_command_buttons(min_width, next_y, zoom, None, "Flee", "ATTACK FLEE")
-                {
+                if let Some(command) = draw_command_buttons(
+                    min_width,
+                    next_y,
+                    zoom,
+                    None,
+                    "Flee [F]",
+                    "ATTACK FLEE",
+                    KeyCode::F,
+                ) {
                     self.send_fight_command(&command);
                 }
             } else {

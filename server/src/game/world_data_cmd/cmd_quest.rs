@@ -3,8 +3,9 @@ use std::collections::HashMap;
 use super::super::struct_world_data::WorldData;
 use crate::{
     game::{
+        struct_item::Item,
         struct_player::Entity,
-        struct_world_config::{QuestRequirements, QuestType, Reward},
+        struct_world_config::{generate_uuid, QuestRequirements, QuestType, Reward},
         trait_view::View,
     },
     protocol::struct_commands::Command,
@@ -95,17 +96,18 @@ impl WorldData {
             return Err(ProtocolError::NpcNotFound);
         }
         let pnj_name = pnj.get_name();
+        let mut reward_message = "".to_string();
         let (quest, _) = &self.get_pnj_quest(pnj.get_npc_type())?;
         let player = self
             .players_state
             .get(&command.username)
             .ok_or(ProtocolError::internal("Error username unknown."))?;
-        let (completed, message, removing): (bool, String, Option<Vec<QuestRequirements>>);
+        let (completed, status_message, removing): (bool, String, Option<Vec<QuestRequirements>>);
         if !player.have_this_quest(quest) {
-            (completed, message, removing) =
+            (completed, status_message, removing) =
                 (false, "You don't have this quest !".to_string(), None);
         } else {
-            (completed, message, removing) = match quest.quest_type.clone() {
+            (completed, status_message, removing) = match quest.quest_type.clone() {
                 QuestType::Kill(kill_quest) => kill_quest.complete(player.get_kills()),
                 QuestType::Harvest(harvest_quest) => {
                     let mut items_name: Vec<String> = vec![];
@@ -117,7 +119,6 @@ impl WorldData {
                             }
                         }
                     }
-                    println!("{:#?}", items_name);
                     harvest_quest.complete(items_name)
                 }
             };
@@ -131,7 +132,7 @@ impl WorldData {
             if let Some(items_to_remove) = removing {
                 self.remove_items(command, items_to_remove)?;
             }
-            self.reward_player(command, quest.sucess.rewards.clone())?;
+            reward_message = self.reward_player(command, quest.sucess.rewards.clone())?;
             let player = self
                 .players_state
                 .get_mut(&command.username)
@@ -151,19 +152,39 @@ impl WorldData {
         };
         events.push(event_update_inventory);
         events.push(ServerEvent::UpdateQuests(event_update_quest));
-        Ok((CommandValue::TalkValue(pnj_name, message), Some(events)))
+        Ok((
+            CommandValue::TalkValue(pnj_name, format!("{} {}", status_message, reward_message)),
+            Some(events),
+        ))
     }
 
     fn reward_player(
         &mut self,
         command: &mut Command,
         rewards: Vec<Reward>,
-    ) -> Result<(), ProtocolError> {
+    ) -> Result<String, ProtocolError> {
         let mut item_ids = Vec::new();
+        let mut message = String::new();
+
         for reward in rewards.iter() {
-            if let Some(item) = self.world_config.items.get(&reward.name) {
+            if let Some(item_template) = self.world_config.items.get(&reward.name) {
+                let item = Item {
+                    id: generate_uuid(),
+                    name: item_template.name.clone(),
+                    description: item_template.description.clone(),
+                    cost: item_template.cost,
+                    item_type: item_template.item_type.clone(),
+                    pos: item_template.pos,
+                };
+
                 self.items_state.insert(item.id, item.clone());
                 item_ids.push(item.id);
+
+                if !message.is_empty() {
+                    message.push_str(", ");
+                }
+
+                message.push_str(&item.name);
             }
         }
         let player = self
@@ -173,7 +194,10 @@ impl WorldData {
         for item_id in item_ids {
             player.get_mut_inventory().add_item(item_id);
         }
-        Ok(())
+        if !message.is_empty() {
+            message.insert_str(0, "Reward: ");
+        }
+        Ok(message)
     }
 
     fn remove_items(

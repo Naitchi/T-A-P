@@ -3,6 +3,7 @@ use crate::color_def::{BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, 
 use crate::drawing_utils::draw_button;
 use crate::game::InventoryCategory;
 use crate::{game::Game, graphical_entity::GraphicEntity};
+use macroquad::input::KeyCode;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::protocol::ItemView;
@@ -244,7 +245,7 @@ impl Game {
     }
 
     fn draw_door_menu(&self, x: usize, y: usize) {
-        let text = "Open";
+        let text = "Open [O]";
         let text_width = measure_text(text, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
         if draw_button(
             (
@@ -258,14 +259,15 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
-        ) {
+        ) || is_key_pressed(KeyCode::O)
+        {
             self.send_command(&format!("OPEN {} {}", x, y));
         }
     }
 
     fn draw_item_menu(&self, item: &ItemView, placed: &mut Vec<Rect>) {
         let (x, y) = item.pos;
-        let text = format!("Take {}", item.name);
+        let text = format!("Take {} [G]", item.name);
         let font_size = FONT_SIZE * self.zoom;
         let width = measure_text(&text, None, font_size as u16, 1.0).width;
         let height = font_size;
@@ -286,19 +288,20 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_HOVER,
             TEXT_COLOR,
-        ) {
+        ) || is_key_pressed(KeyCode::G)
+        {
             self.send_command(&format!("TAKE {}", item.id));
         }
     }
 
     fn draw_pnj_menu(&self, entity: &GraphicEntity) {
-        let interactions = [
-            ["Talk", "TALK"],
-            ["Ask Quest", "QUEST"],
-            ["Fight", "ATTACK"],
+        const INTERACTIONS: [(&str, &str, KeyCode); 3] = [
+            ("Talk [T]", "TALK", KeyCode::T),
+            ("Ask Quest [Q]", "QUEST", KeyCode::Q),
+            ("Fight [K]", "ATTACK", KeyCode::K),
         ];
-        for (index, interaction_infos) in interactions.iter().enumerate() {
-            let interaction = interaction_infos[0];
+        for (index, interaction_infos) in INTERACTIONS.iter().enumerate() {
+            let interaction = interaction_infos.0;
             let text_width =
                 measure_text(interaction, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
             if draw_button(
@@ -313,8 +316,9 @@ impl Game {
                 BUTTON_HOVER,
                 BUTTON_COLOR,
                 TEXT_COLOR,
-            ) {
-                self.send_command(&format!("{} {}", interaction_infos[1], entity.id));
+            ) || is_key_pressed(interaction_infos.2)
+            {
+                self.send_command(&format!("{} {}", interaction_infos.1, entity.id));
             }
         }
     }

@@ -249,6 +249,7 @@ pub fn draw_command_buttons(
     target_opt: Option<&str>,
     text: &str,
     command: &str,
+    keycode: KeyCode,
 ) -> Option<String> {
     let mut command = command.to_string();
     if let Some(target) = target_opt {
@@ -261,7 +262,8 @@ pub fn draw_command_buttons(
         BUTTON_HOVER,
         BUTTON_COLOR,
         TEXT_COLOR,
-    ) {
+    ) || is_key_pressed(keycode)
+    {
         return Some(command);
     }
     None

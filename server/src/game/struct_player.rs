@@ -314,6 +314,10 @@ impl Entity {
         self.active_quests.clone()
     }
 
+    pub fn get_finished_quests(&self) -> HashMap<Uuid, Quest> {
+        self.finished_quests.clone()
+    }
+
     pub fn have_this_quest(&self, quest: &Quest) -> bool {
         for v in self.active_quests.values() {
             if v.name == quest.name {

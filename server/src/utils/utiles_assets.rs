@@ -1,4 +1,6 @@
-use shared::{characters_enum::Characters, protocol::ProtocolError, tiles_enum::Tile};
+use shared::{
+    characters_enum::Characters, protocol::ProtocolError, tiles_enum::Tile,
+};
 
 pub fn get_character_for_pnj(pnj_type: &str) -> Characters {
     match pnj_type {
@@ -25,7 +27,9 @@ pub fn get_character_for_pnj(pnj_type: &str) -> Characters {
     }
 }
 
-pub fn fill_walls(map_walls: &Vec<String>) -> Result<Vec<Vec<Vec<Tile>>>, ProtocolError> {
+pub fn fill_walls(
+    map_walls: &Vec<String>,
+) -> Result<Vec<Vec<Vec<Tile>>>, ProtocolError> {
     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
     let mut map_objects: Vec<Vec<Vec<Tile>>> = Vec::new();
     let mut line: usize = 0;
@@ -116,6 +120,7 @@ pub fn str_to_tile(index: &str) -> Result<Tile, ProtocolError> {
         "RC" => Tile::RedCarpet,
         "JN" => Tile::JailN,
         "JE" => Tile::JailE,
+        "JW" => Tile::JailW,
         "AH" => Tile::ArmorHelmet,
         "AC" => Tile::ArmorChest,
         "AA" => Tile::ArmorArm,
@@ -216,6 +221,7 @@ pub fn is_blocking(tile: &Tile) -> bool {
             | Tile::Table3
             | Tile::JailE
             | Tile::JailN
+            | Tile::JailW
             | Tile::Void
             | Tile::Door
             | Tile::Doorrev
