@@ -115,6 +115,12 @@ impl WorldData {
         if command.parameters.len() < 2 || command.parameters.len() > 3 {
             return Err(ProtocolError::InvalidArguments);
         }
+        let player = self.get_entity(&command.username)?;
+        let item_id = Uuid::parse_str(command.parameters[1].as_ref())
+            .map_err(|e| ProtocolError::internal(&format!("Error during Uuid::parse_str: {}", e)))?;
+        if !player.get_inventory().items.contains(&item_id) {
+            return Err(ProtocolError::ItemNotInInventory)
+        }
         let result = match command.parameters[0].to_uppercase().as_str() {
             "CONSUM" => self.cmd_use_consumable(command),
             "EQUIP" => self.cmd_use_equipement(command),
