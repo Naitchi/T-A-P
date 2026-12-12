@@ -17,7 +17,7 @@ pub enum CommandValue {
     DropValue(String),
     TalkValue(String, String),
     QuestValue(String),
-    QuestsValue(Vec<(String, String, String)>), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
+    QuestsValue(QuestsResult), //tableau de quest de la forme (quest_id, quest_description, pnj qui a donne la quete)
     GroupCreateValue(String),
     GroupInviteValue,
     GroupJoinValue(String),
@@ -68,6 +68,12 @@ impl CommandValue {
             CommandValue::OpenValue => Ok("OK opened".to_string()),
         }
     }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct QuestsResult {
+    pub current_quests: Vec<(String, String, String)>,
+    pub old_quests: Vec<(String, String, String)>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
