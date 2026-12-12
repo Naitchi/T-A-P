@@ -1,4 +1,5 @@
 use crate::libs::timestamp;
+use crate::ui::wrapped_line_count;
 use client::net::{send_command_to_serv, ServerListener};
 use ratatui::DefaultTerminal;
 use shared::protocol::{InventoryView, QuestView, Room};
@@ -74,6 +75,7 @@ pub struct Logs {
     pub lines: Vec<String>,
     pub scroll: u16,
     pub height: u16,
+    pub width: u16,
 }
 
 #[derive(Debug, Default)]
@@ -133,7 +135,12 @@ impl Logs {
     }
 
     pub fn max_scroll(&self) -> u16 {
-        (self.lines.len() as u16).saturating_sub(self.height)
+        let rows: u16 = self
+            .lines
+            .iter()
+            .map(|line| wrapped_line_count(line, self.width))
+            .sum();
+        rows.saturating_sub(self.height)
     }
 }
 
