@@ -741,8 +741,8 @@ defeat Benoits in the basement, then hand it in to The Keeper.
 | Member | Main responsibilities |
 | --- | --- |
 | **bclairot** | Initial server and GUI skeleton; CLI client (menus, chat and log views, combat screen); combat system (teams, ready check, initiative, damage, effects, rewards); error-code enum and RFC deviations; shared line formatting and parsing; server events in the CLI; fight log events |
-| **pamuller** | GUI client (rendering, movement, character selection, inventory, combat screen, server communication); sprites and assets; world design (`world.yaml`: rooms, NPCs, items, quests); `MOVE`, `LOOK`, `TAKE`, `DROP`, `INVENTORY`, `TALK` commands; quest commands |
-| **jsam** | Server networking (threads, client handling, game loop); `QUIT` and `GROUP` commands; protocol codec; quest, room and fight update events; NPC positions and `INFO_DISPLAY`; item system (`USE`, equipment, consumables) |
+| **pamuller** | GUI client (rendering, movement, character selection, inventory, combat screen, server communication); sprites and assets; world design (`world.yaml`: rooms, NPCs, items, quests); `INVENTORY`, `TALK`, `QUEST`, `QUESTS`  commands; quest commands |
+| **jsam** | Server networking (threads, client handling, game loop); `CONNECT`, `QUIT`, `GROUP` `MOVE` `LOOK` `TAKE` `DROP` `CHAT` commands; protocol codec; quest, room and fight update events; NPC positions and `INFO_DISPLAY`; item system (`USE`, equipment, consumables), `TRY_MOVE`|
 
 ## Resources
 
@@ -761,3 +761,9 @@ defeat Benoits in the basement, then hand it in to The Keeper.
 ### Use of AI
 
 > **TODO (team):** each member should list what they used AI for and on which parts.
+
+| Member | AI usage |
+| --- | --- |
+| **bclairot** ||
+| **pamuller** ||
+| **jsam** |Learning Rust concepts, syntax, ownership, borrowing, and best practices. Error Understanding interpreting compiler error messages and understanding their underlying causes. Debugging identifying bugs, exploring possible solutions, and troubleshooting implementation issues.|
