@@ -224,7 +224,10 @@ impl Entity {
     pub fn apply_mod_stats(&mut self, mods: &HashMap<String, i32>) -> Result<(), ProtocolError> {
         for (key_mod, val_mod) in mods.iter() {
             if let Some(value) = self.stats.get_mut(key_mod) {
-                *value += val_mod;
+                match value.checked_add(*val_mod) {
+                    Some(result) => *value = result,
+                    None => *value = 0,
+                }
             } else {
                 self.stats.insert(key_mod.clone(), *val_mod);
             }
