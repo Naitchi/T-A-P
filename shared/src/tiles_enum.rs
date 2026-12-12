@@ -52,6 +52,7 @@ pub enum Tile {
     RedCarpet,
     JailN,
     JailE,
+    JailW,
     ArmorHelmet,
     ArmorChest,
     ArmorArm,
