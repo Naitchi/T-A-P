@@ -12,9 +12,7 @@ impl Game {
     }
 
     fn send_message(&mut self, message: String) {
-        let (command, message_rest) = if let Some(rest) =
-            message.strip_prefix("/JOIN")
-        {
+        let (command, message_rest) = if let Some(rest) = message.strip_prefix("/JOIN") {
             ("GROUP JOIN", rest)
         } else if let Some(rest) = message.strip_prefix("/LEAVE") {
             ("GROUP LEAVE", rest)
@@ -101,13 +99,25 @@ impl Game {
         let d_right = is_key_down(KeyCode::D);
 
         let mut is_down_any = false;
+        let mut keys_down: Vec<String> = Vec::new();
         if [up, left, down, right].iter().any(|&x| x) {
             self.is_moving = true;
         }
         if [d_up, d_left, d_down, d_right].iter().any(|&x| x) {
             is_down_any = true;
         }
-
+        if d_up {
+            keys_down.push("W".to_string());
+        }
+        if d_down {
+            keys_down.push("S".to_string());
+        }
+        if d_left {
+            keys_down.push("A".to_string());
+        }
+        if d_right {
+            keys_down.push("D".to_string());
+        }
         if u_up {
             let idx = self.direction.iter().position(|d| *d == 'N');
             if let Some(i) = idx {
@@ -167,7 +177,7 @@ impl Game {
             }
         } else {
             if let Some(d) = formated_dir.clone() {
-                if d != self.last_direction {
+                if d != self.last_direction && match_keys_pressed_dir(&keys_down, d.clone()){
                     self.send_command(&format!("TRY_MOVE START {}", d));
                     self.last_direction = d;
                 }
@@ -200,8 +210,7 @@ impl Game {
                 draw_quests(player.active_quests.clone(), self.zoom);
             }
             if player.print_inventory {
-                let commands =
-                    self.s_inventory.handle_inventory(player, self.zoom);
+                let commands = self.s_inventory.handle_inventory(player, self.zoom);
                 for command in commands.iter() {
                     self.send_command(command);
                 }
@@ -209,4 +218,20 @@ impl Game {
         }
         running
     }
+}
+
+pub fn match_keys_pressed_dir(keys: &[String], dir: String) -> bool {
+    let expected: &[&str] = match dir.as_ref() {
+        "N" => &["W"],
+        "S" => &["S"],
+        "W" => &["A"],
+        "E" => &["D"],
+        "NW" => &["W", "A"],
+        "NE" => &["W", "D"],
+        "SW" => &["S", "A"],
+        "SE" => &["S", "D"],
+        _ => return false,
+    };
+
+    keys.len() == expected.len() && expected.iter().all(|key| keys.iter().any(|k| k == key))
 }
