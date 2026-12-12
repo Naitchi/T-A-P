@@ -1,4 +1,4 @@
-use super::{ProtocolError, Room, ServerEvent, StatusResult};
+use super::{ProtocolError, QuestsResult, Room, ServerEvent, StatusResult};
 
 #[derive(Debug)]
 #[allow(clippy::large_enum_variant)]
@@ -25,7 +25,9 @@ impl ServerMessage {
 
     pub fn to_message(&self) -> Option<String> {
         match self {
-            ServerMessage::Response(text) => Some(Self::response_message(text)),
+            ServerMessage::Response(text) => {
+                Some(Self::response_message(text))
+            }
             ServerMessage::Event(event) => event.to_message(),
             ServerMessage::Err(error) => Some(error.to_message().to_string()),
         }
@@ -43,11 +45,12 @@ impl ServerMessage {
             _ => match text {
                 "connected" => "You are connected.".to_string(),
                 _ => {
-                    // TODO faire pareil avec une hashmap pour le status quand il sera bon
-                    if let Ok([npc, message]) = serde_json::from_str::<[String; 2]>(text) {
+                    if let Ok([npc, message]) =
+                        serde_json::from_str::<[String; 2]>(text)
+                    {
                         format!("{npc}: {message}")
                     } else if let Ok(quests) =
-                        serde_json::from_str::<Vec<(String, String, String)>>(text)
+                        serde_json::from_str::<QuestsResult>(text)
                     {
                         quests_message(&quests)
                     } else {
@@ -67,15 +70,25 @@ impl ServerMessage {
     }
 }
 
-fn quests_message(quests: &[(String, String, String)]) -> String {
-    if quests.is_empty() {
-        return "You have no active quest.".to_string();
+fn quests_message(quests: &QuestsResult) -> String {
+    let mut sections = Vec::new();
+    if quests.current_quests.is_empty() {
+        sections.push("You have no active quest.".to_string());
+    } else {
+        sections.push(quest_list("Your quests:", &quests.current_quests));
     }
+    if !quests.old_quests.is_empty() {
+        sections.push(quest_list("Completed quests:", &quests.old_quests));
+    }
+    sections.join("\n")
+}
+
+fn quest_list(title: &str, quests: &[(String, String, String)]) -> String {
     let lines: Vec<String> = quests
         .iter()
         .map(|(name, description, giver)| {
             format!("- {name} (from {giver}): {description}")
         })
         .collect();
-    format!("Your quests:\n{}", lines.join("\n"))
+    format!("{title}\n{}", lines.join("\n"))
 }
