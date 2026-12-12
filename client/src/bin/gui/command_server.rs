@@ -166,8 +166,11 @@ impl Game {
                 }
             }
         }
-        if let Some(cmd_move) = opt_cmd_move {
-            self.change_room(cmd_move);
+
+        if !self.loading_screen {
+            if let Some(cmd_move) = opt_cmd_move {
+                self.change_room(cmd_move);
+            }
         }
     }
 
