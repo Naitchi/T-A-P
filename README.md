@@ -27,6 +27,8 @@ The repository contains three components:
 Quick start, from the repository root (needs a Rust toolchain):
 
 ```sh
+ip addr                 # take the one starting with 10.x.x.x for multiplayer
+cp .example.env .env    # server address used by the server and both clients and change it with the address you took before
 cargo install-deps      # download dependencies
 cargo run-server        # terminal 1: start the server on port 4242
 cargo run-client        # terminal 2: terminal client
@@ -61,14 +63,31 @@ The project commands are Cargo aliases defined in [.cargo/config.toml](.cargo/co
 | `cargo lint` | `cargo clippy --workspace --all-targets -- -D warnings` | Lint; any warning fails |
 | `cargo clean` | | Remove build artifacts (`target/`) |
 
+### Configuration: `.env`
+
+The server address lives in a `.env` file at the repository root, read by the server
+and by both clients ([dotenvy](https://docs.rs/dotenvy)). The file is not tracked by
+git: copy the template [.example.env](.example.env) and edit it.
+
+```sh
+SERVER_ADDR=10.0.0.1:4242
+```
+
+- **Server**: only the port of `SERVER_ADDR` is used. The server always listens on
+  `0.0.0.0:<port>`, on every interface. If the port cannot be read, it logs a
+  `WARN address_env_invalid` and falls back to `4242`.
+- **Clients**: connect to `SERVER_ADDR`. To play from another machine, put the
+  server's IP address there (for example `SERVER_ADDR=10.8.1.14:4242`).
+- Without a `.env` file, everything uses `127.0.0.1:4242`.
+
 ### Running each component
 
 **Server.** Run `cargo run-server` **from the repository root**: the world is loaded
-from the relative path `server/config/world.yaml`. The server listens on
-`0.0.0.0:4242` on every interface.
+from the relative path `server/config/world.yaml`, and the log file `server.log` is
+written in the current directory. The world is checked at load time (see
+[World Design](#world-design)); the server refuses to start if the file is invalid.
 
-**CLI client.** Run `cargo run-client`, type a username and press `Enter`. The client
-connects to `0.0.0.0:4242`, which reaches a server on the same machine. Once
+**CLI client.** Run `cargo run-client`, type a username and press `Enter`. Once
 connected:
 
 | Key | Action |
@@ -78,22 +97,23 @@ connected:
 | `↑` / `↓` | Scroll, or move the cursor on the combat screen |
 | `Esc` | Go back (combat screen) or quit |
 
-**GUI client.** Run `cargo run-client-gui`, enter a username and pick a character.
-The server address is set in
-[client/src/bin/gui/connect_interface.rs](client/src/bin/gui/connect_interface.rs)
-(`init("192.168.122.1:4242")`). Change it to `127.0.0.1:4242` to play on a single
-machine.
+**GUI client.** Run `cargo run-client-gui`, enter a username and pick a character
+(the character is sent with `CONNECT`, so other players see the same sprite).
 
 | Key | Action |
 | --- | --- |
-| `W` `A` `S` `D` | Move. Walking off the edge of the room through an opening changes room |
+| `W` `A` `S` `D` | Move while the key is held; two keys at once move diagonally. Reaching the edge of the room through an open door changes room |
 | `T` | Talk to the NPCs within one tile |
-| `Q` | Ask the NPCs within one tile for a quest |
+| `Q` | Ask the NPCs within one tile for a quest, or hand in a quest you already have |
 | `G` | Pick up the items in the room |
 | `I` | Open or close the inventory (use and equip items) |
 | `J` | Open or close the quest journal |
 | `Enter` | Type a chat message (room chat by default) |
 | `Esc` | Quit |
+
+Standing within one tile of something also shows buttons to click with the mouse:
+**Talk**, **Ask Quest** and **Fight** next to an NPC, **Take** next to an item, and
+**Open** next to a door (opens or closes it).
 
 Chat shortcuts in the GUI: `/GLOBAL msg`, `/ROOM msg`, `/GROUP msg`,
 `/GROUP CREATE`, `/INVITE <player>`, `/JOIN <group>`, `/LEAVE`, `/ATTACK JOIN <player>`.
@@ -111,9 +131,10 @@ nc localhost 4242
 | Path | Role |
 | --- | --- |
 | [shared/src/protocol/](shared/src/protocol/) | Wire types used by both sides: `CommandValue` (`OK` replies), `ServerEvent` (`EVT` lines), `ProtocolError` (`ERR` codes) and the JSON views (`Room`, `ItemView`, `QuestView`, `Fight`...). Also has the client-side parsers and human-readable messages |
-| [server/src/network/](server/src/network/) | TCP accept loop, per-client reader and writer threads, the game loop, and the `username → sender` table (`ClientConnections`) |
-| [server/src/protocol/](server/src/protocol/) | Decoder that turns a text line into a `Command` |
-| [server/src/game/](server/src/game/) | World state (`WorldData`), entities, items, fights, groups, YAML loader |
+| [server/src/network/](server/src/network/) | TCP accept loop, per-client reader and writer threads, the game loop, the `username → sender` table (`ClientConnections`) and abuse detection (`abuse.rs`) |
+| [server/src/protocol/](server/src/protocol/) | Decoder that turns a text line into a `Command` and checks its arguments |
+| [server/src/game/](server/src/game/) | World state (`WorldData`), entities, items, fights, groups, YAML loader and world validation (`config_loader.rs`) |
+| [server/src/utils/](server/src/utils/) | Logger (`logger.rs`), mutex helper, tile codes of the room maps (`utiles_assets.rs`) |
 | [server/src/game/world_data_cmd/](server/src/game/world_data_cmd/) | One file per command (`cmd_look.rs`, `cmd_attack.rs`...) |
 | [server/src/game/handle_events.rs](server/src/game/handle_events.rs) | Chooses which players receive each event |
 | [server/config/world.yaml](server/config/world.yaml) | The world: rooms, items, NPCs, quests |
@@ -131,20 +152,24 @@ client ──TCP──▶ reader thread ──Command──┤   one mpsc channe
                                          ▼
                           game loop thread (60 Hz tick)
                           WorldData::handle_command
+                          + GUI player movement
                                          │  replies and events, as text lines
                      ┌───────────────────┴───────────────────┐
                      ▼            one mpsc channel per client ▼
 client ◀──TCP── writer thread                        writer thread ──TCP──▶ client
 ```
 
-- **Accept loop** (main thread): accepts TCP connections and starts one handler per client.
-- **Reader thread** (one per client): reads lines with `BufReader::read_line`, decodes
-  them (command names are case-insensitive), checks the session state
-  (`203 NOT_CONNECTED` before `CONNECT`, `202 ALREADY_CONNECTED` after it) and puts the
-  `Command` on the game loop's channel.
-- **Game loop thread** (one): every 16 ms it takes all pending commands, runs them on
-  `WorldData` in order, sends the reply to the sender and sends each event to the
-  players who should receive it.
+- **Accept loop** (main thread): accepts TCP connections, refuses an IP that connects
+  too often (see [Abuse detection](#abuse-detection)) and starts one handler per client.
+- **Reader thread** (one per client): reads raw bytes up to `\n`, at most 1024 bytes
+  per line, then checks UTF-8, the command rate, decodes the line (command names are
+  case-insensitive), checks the session state (`203 NOT_CONNECTED` before `CONNECT`,
+  `202 ALREADY_CONNECTED` after it) and puts the `Command` on the game loop's channel.
+- **Game loop thread** (one): on a fixed 60 Hz tick it takes all pending commands,
+  runs them on `WorldData` in order, sends the reply to the sender and sends each event
+  to the players who should receive it. Each tick also moves the GUI players who are
+  walking (`TRY_MOVE START`) at 5 tiles per second. If the loop falls behind, it
+  catches up with at most 5 movement steps and logs `WARN tick_late`.
 - **Writer thread** (one per client): owns the write half of the socket and writes
   every string it receives. Two internal messages never reach the wire:
   `CLIENT CONNECT <name>` marks the session as authenticated, and `CLIENT QUIT`
@@ -153,9 +178,11 @@ client ◀──TCP── writer thread                        writer thread ─
 **Why.** Only the game loop changes the world, so two commands never interleave: no
 half-applied moves, no item taken twice, and no lock ordering to get right. Commands
 run in arrival order, which keeps fights deterministic. The cost is two threads per
-client, which is fine for a MUD with tens of players. The fixed 60 Hz tick also keeps
-latency under about 16 ms for the GUI, which keeps sending `TRY_MOVE` while a
-movement key is held.
+client, which is fine for a MUD with tens of players. The fixed 60 Hz tick keeps
+latency under about 16 ms, and it lets the server move GUI players itself: the client
+only sends `TRY_MOVE START <dir>` when a key goes down and `TRY_MOVE STOP` when it goes
+up, and the server checks walls on every step. A client cannot move faster or through
+walls by sending more commands.
 
 ### Dispatcher instead of inline handling
 
@@ -172,11 +199,12 @@ a table entry and one file. All routing rules sit in a single `match`.
 ### Sessions and disconnects
 
 Before `CONNECT` succeeds, a session is registered under a temporary UUID. When it
-succeeds, the game loop moves the session's sender to the username. If a client closes
-the socket or a read fails, its reader thread sends a synthetic `QUIT` to the game
-loop. The player then leaves their fight and group and is removed from the world. The
-`EVT ROOM PRESENCE LEAVE` and `EVT UPDATE room` recipients are computed after the
-removal, so the departed player is never listed in them.
+succeeds, the game loop moves the session's sender to the username. If a connected
+client closes the socket or a read fails without having sent `QUIT`, its reader thread
+sends a synthetic `QUIT` to the game loop. The player then leaves their fight and
+group and is removed from the world. The `EVT ROOM PRESENCE LEAVE` and
+`EVT UPDATE room` recipients are computed after the removal, so the departed player
+is never listed in them.
 
 ## Protocol Implementation
 
@@ -195,12 +223,13 @@ names such as "Frothy Ale" or "Stone of creation" but never need to send them.
 
 | Command | Our reply | Reason |
 | --- | --- | --- |
-| `LOOK` | `OK {"id","name","description","exits","players_coord","items","npcs","walls","players_in_fight","npc_descriptions"}`, a flat room object | Same shape as `EVT UPDATE room=`, so both clients use one parser. The GUI needs tiles, coordinates and NPC stats to draw the room |
-| `MOVE <north\|south\|east\|west>` | `OK room=<room_id>` | As in the RFC. Directions are lowercase |
+| `CONNECT <name> [<character>]` | `OK connected` | As in the RFC. The optional second argument is the sprite chosen in the GUI, as a JSON string (for example `"PnjVampire"`); without it the player gets a default sprite |
+| `LOOK` | `OK {"id","name","description","exits","players","items","npcs","walls","players_in_fight","npc_descriptions"}`, a flat room object | Same shape as `EVT UPDATE room=`, so both clients use one parser. `exits` maps each direction to a room id. The GUI needs tiles, coordinates and NPC stats to draw the room |
+| `MOVE <north\|south\|east\|west>` | `OK room=<room_id>` | As in the RFC. Directions are lowercase, and the room id is the one used in `exits` |
 | `INVENTORY` | `OK {"size":10,"items":[ItemView...]}` | Clients need names, types and stat changes, not just ids |
 | `TALK <npc_id>` | `OK ["<npc name>","<line>"]` | The client can show who is speaking. Lines rotate separately for each player |
 | `STATUS` | `OK {"stats":{"hp","hp_max","attack","defense","speed"},"status":"healthy\|combat"}` | Exposes every stat used by combat |
-| `QUEST <npc_id>` | `OK Quest <quest_id> is added to your quest journal`, then `EVT UPDATE quests=` | The full quest arrives in the event |
+| `QUEST <npc_id>` | `OK Quest <quest name> is added to your quest journal`, then `EVT UPDATE quests=` | The full quest arrives in the event. On a quest you already have, `QUEST` tries to complete it, like `QUEST COMPLETE` (see [Quest System](#quest-system)) |
 | `QUESTS` | `OK [["<name>","<description>","<giver>"], ...]` | Active quests only |
 | `ATTACK ...` | See [Combat System](#combat-system) | The RFC leaves combat open |
 | `GROUP CREATE` | `OK group=<creator username>` | The group is named after its creator |
@@ -210,24 +239,29 @@ names such as "Frothy Ale" or "Stone of creation" but never need to send them.
 | Command | Purpose |
 | --- | --- |
 | `ATTACK JOIN <player>`, `ATTACK READY`, `ATTACK UNREADY`, `ATTACK TARGET <npc_id> [punch\|death_glare]`, `ATTACK FLEE` | Combat, see [Combat System](#combat-system) |
-| `USE <item_id> <target_id>` | Drink or eat a consumable (on yourself or someone in the room), or equip or unequip an item (on yourself) |
-| `INFO_DISPLAY` | GUI: room tiles and the state of every player and NPC in the room |
-| `TRY_MOVE <N\|S\|E\|W>` | GUI: move 0.1 tile inside the room. The server checks walls and replies `try_move=<x>,<y>` |
+| `USE CONSUM <item_id> <target>` | Drink or eat a consumable, on yourself or on a player or NPC in the room. Reply `OK USE CONSUM <item_id>`, then `EVT UPDATE state=` for you and the target |
+| `USE EQUIP <item_id> <your name>` | Equip the item, or unequip it if it is already equipped. Only on yourself. Reply `OK USE EQUIP <item_id>`, then `EVT UPDATE equipement=` for the room |
+| `QUEST COMPLETE <npc_id>` | Hand in a quest to its giver. Reply `OK ["<npc name>","<message>"]`, see [Quest System](#quest-system) |
+| `OPEN <x> <y>` | GUI: open or close the door at column `x`, row `y` of the room grid. Reply `OK opened`, then `EVT UPDATE room=` |
+| `TRY_MOVE START <N\|S\|E\|W\|NE\|NW\|SE\|SW>` | GUI: start walking in that direction. Reply `OK TRY_MOVE START`. The server then moves the player on every tick until a wall or `TRY_MOVE STOP` |
+| `TRY_MOVE STOP` | GUI: stop walking. Reply `OK TRY_MOVE STOP` |
 
 ### Additional events
 
 | Event | Sent to | When |
 | --- | --- | --- |
-| `EVT UPDATE room=<json>` | Players in the room | Connect, move, take, drop, fight end, respawn, quit |
-| `EVT UPDATE inventory=<json>` | The owner | Take, drop, use, loot |
-| `EVT UPDATE quests=<json>` | The player | Quest accepted |
+| `EVT UPDATE room=<json>` | Players in the room | Connect, move, take, drop, door opened, fight end, respawn, quit |
+| `EVT UPDATE inventory=<json>` | The owner | Take, drop, use, loot, quest completed |
+| `EVT UPDATE quests=<json>` | The player | Quest accepted, `QUEST COMPLETE` |
 | `EVT UPDATE fight=<json>` | Players in the fight | After every fight action |
-| `EVT UPDATE state=<json>` | The player | After `STATUS` or `USE` |
+| `EVT UPDATE state=<json>` | The player (and the target of a consumable) | After `STATUS` or `USE` |
+| `EVT UPDATE equipement=<json>` | Players in the room | An item was equipped or unequipped |
+| `EVT UPDATE_MOVEMENT <json>` | Players in the room | GUI movement: `TRY_MOVE START`/`STOP` and every tick while a player walks (name, coordinates, facing, still moving or not) |
 | `EVT FIGHT INIT <player>` | Other players in the room | A fight was created and can be joined |
 | `EVT FIGHT JOIN <player>` | Players already in the fight | Someone joined |
 | `EVT FIGHT LOG <json>` | Players in the fight | Each hit, effect, effect tick, item use, death, flee |
 | `EVT FIGHT REWARD <json>` | Each player in the fight | End of the fight: win or loss, loot |
-| `EVT PLAYER RESPAWN <json>` | The dead player | Respawn at the entrance |
+| `EVT PLAYER RESPAWN <json>` | The dead player | Respawn in the starting room |
 | `EVT ITEM USED <json>` | The player | Item used outside a fight |
 | `EVT GROUP INVITED <player>` | Group members | A member invited someone |
 | `EVT GROUP LEADER <group>` | Group members | The leader left and another member took over |
@@ -254,6 +288,7 @@ for a server line it cannot read.
 | 400 | `INVALID_COMMAND` | Unknown command, empty line, unknown `GROUP` subcommand |
 | 400 | `INVALID_ARGUMENTS` | Wrong number of arguments, unknown `CHAT` scope |
 | 400 | `INVALID_UTF8` | The line is not valid UTF-8 (the connection stays open) |
+| 400 | `LINE_TOO_LONG` | The line is longer than 1024 bytes. The rest of the line is skipped and the connection stays open |
 | 403 | `NOT_INVITED` | `GROUP JOIN` without an invitation |
 | 404 | `PLAYER_NOT_FOUND` | Target player is not connected, or not in the room for `ATTACK JOIN` |
 | 404 | `GROUP_NOT_FOUND` | `GROUP JOIN` on a group that does not exist |
@@ -266,15 +301,18 @@ for a server line it cannot read.
 | 411 | `FIGHT_NOT_STARTED` | `ATTACK TARGET`, `ATTACK FLEE` or `USE` before the fight starts |
 | 412 | `NPC_NOT_OPPONENT` | `ATTACK` on a hostile NPC that is not part of the current fight |
 | 412 | `TARGET_NOT_FOUND` | `USE` on a target that is not in the room, or not in your fight |
-| 413 | `ITEM_NOT_USABLE` | `USE` on gold or a quest item |
-| 414 | `ITEM_IN_USE` | `DROP` on an equipped item or a quest item |
-| 415 | `INVALID_TARGET` | `USE` of equipment on someone else |
-| 902 | `INTERNAL_ERROR` | Server-side inconsistency; details are kept in the server output |
+| 413 | `ITEM_NOT_USABLE` | Reserved for `USE` with an unknown kind; the decoder rejects it first with `400 INVALID_ARGUMENTS`, so it is not sent at the moment |
+| 414 | `ITEM_IN_USE` | `DROP` on an equipped item |
+| 415 | `INVALID_TARGET` | `USE EQUIP` on someone else |
+| 416 | `LOCATION_NOT_FOUND` | The player's room cannot be found (`TAKE`, `DROP`, movement). Should never happen with a valid world |
+| 902 | `INTERNAL_ERROR` | Server-side inconsistency; details are kept in the server logs |
 
 We also made these choices where the RFC leaves room:
 
-- `QUEST` on a quest the player already has answers `406 NO_QUEST_AVAILABLE`, like a
-  completed quest: the NPC has nothing new to offer.
+- `QUEST` on a quest the player has already completed answers `406 NO_QUEST_AVAILABLE`:
+  the NPC has nothing new to offer.
+- `OPEN` with coordinates that are not numbers or are outside the room answers
+  `400 INVALID_ARGUMENTS`.
 - `ATTACK` on a dead NPC answers `404 NPC_NOT_FOUND`.
 - `900 CONNECTION_FAILED` is sent when the session cannot be set up after the TCP
   accept, and `901 SEND_FAILED` when a response cannot be encoded.
@@ -311,7 +349,7 @@ by the clients as "Zombie hits alice for 10 damage.") and `EVT UPDATE fight`.
 | --- | --- |
 | `ATTACK TARGET <npc_id>` or `... punch` | Hit the target for the damage given by the formula below |
 | `ATTACK TARGET <npc_id> death_glare` | No damage. The target gets **−10 defense for 3 turns** |
-| `USE <item_id> <target_id>` | Use an item on yourself or another fighter. Consumables with an effect (for example *Rotten Flesh*: poison, −5 HP per turn for 5 turns) apply it as a fight effect |
+| `USE CONSUM <item_id> <target>` / `USE EQUIP <item_id> <your name>` | Use a consumable on yourself or another fighter, or equip or unequip an item on yourself. Consumables with an effect (for example *Rotten Flesh*: poison, −5 HP per turn for 5 turns) apply it as a fight effect |
 | `ATTACK FLEE` | **50% chance** to leave the fight. A failed attempt still uses up your turn |
 
 There is no `DEFEND` command. `death_glare` and items with effects play the
@@ -356,182 +394,274 @@ player who starts a fight also takes the hits for the group.
 
 ### Death, respawn and rewards
 
-- **Player death**: the player respawns at the entrance with **half of their max HP**
-  (`EVT PLAYER RESPAWN`). The subject forbids permadeath.
-- **NPC death**: the NPC is removed from the room and respawn when a player enter the empty from players room.
+- **Player death**: the player respawns in the starting room (the Laboratory) with
+  **half of their max HP** (`EVT PLAYER RESPAWN`). The subject forbids permadeath.
+- **NPC death**: the NPC is removed from the room. It comes back with full HP the next
+  time a player enters the room while no other player is in it, so a room is never
+  refilled under the eyes of the players who cleared it.
 - **Loot**: each player on the winning team receives **their own copy** of the
-  inventory of every defeated NPC, as defined in `world.yaml` (Zombie: Rotten Flesh,
-  Benoit the orc: underware). Groups are not penalised for fighting together.
+  inventory of every defeated NPC, as defined in `world.yaml` (for example 2 Garlic
+  or 5 Rotten Flesh for the zombies, underweare for Benoits the orc). Groups are not
+  penalised for fighting together.
+- **Kills**: each player on the winning team also gets the defeated NPCs counted as
+  kills, which completes "kill" quests (see [Quest System](#quest-system)).
 - **Disconnect**: a player who disconnects leaves the fight as if they had fled. A
   fight with no human left is discarded.
 
 ## Quest System
 
 Quests are defined in [world.yaml](server/config/world.yaml) and linked to an NPC
-through its `quest` field:
+through its `quest` field. There are two kinds of quest: **Harvest** (bring items)
+and **Kill** (defeat NPCs).
 
 ```yaml
 quests:
-  bring_food:
-    name: "Bring food"
-    description: "Find something to eat"
-    needs:   [["rotten_flesh", 1]]   # items to bring (item key, count)
-    success: [["gold", 30]]          # reward (item key, count)
+  bring_garlic:
+    name: "Bring some garlic"
+    description: "He Wants to try it !"
+    quest_type: !Harvest        # or !Kill, with a `kill:` list of NPC keys
+      harvest:
+       - name: "garlic"         # item key
+         qtt: 1
+    sucess:
+      rewards:
+        - name: "sword"         # item key
+          qtt: 1
 npcs:
-  prisoner:
-    name: "Michel"
-    quest: "bring_food"
+  vampire:
+    name: "Vlad"
+    quest: "bring_garlic"
 ```
 
 ### Progression
 
 - **Accept**: `QUEST <npc_id>`. The NPC must be in your room. The quest is added to
-  your active quests and `EVT UPDATE quests=` sends the full journal (needs and rewards)
-  to your client (`J` in the GUI). The server answers `406 NO_QUEST_AVAILABLE` if the
-  NPC has no quest or if the quest is already active or finished.
+  your active quests and `EVT UPDATE quests=` sends the full journal (objective and
+  rewards) to your client (`J` in the GUI). The server answers
+  `406 NO_QUEST_AVAILABLE` if the NPC has no quest or if you already completed it.
 - **List**: `QUESTS` returns your active quests with the name of their giver.
 - **Quest items** (`item_type: !Special`): `TAKE` gives you a copy and leaves the
-  original in the room, so every player can get one. They cannot be dropped
-  (`414 ITEM_IN_USE`) or used (`413 ITEM_NOT_USABLE`).
+  original in the room, so every player can get one.
 
 ### Completion and rewards
 
-> **Not implemented yet.** The data is ready: `needs` and `success` are loaded,
-> `Entity::finish_quest` moves a quest from active to finished, and `EVT FIGHT REWARD`
-> has a `quests_advancement` field. But no code checks `needs` or hands out the
-> `success` items yet.
->
-> **TODO (team):** describe the chosen completion check (automatic on pickup or kill,
-> or a command at the giver), how rewards reach the inventory, and the completed
-> quests in `QUESTS`.
+A quest is handed in to its giver, in the giver's room, with `QUEST COMPLETE <npc_id>`.
+Sending `QUEST <npc_id>` again on a quest you already have does the same, so the CLI
+"Quest" action and the GUI `Q` key both accept and hand in quests.
+
+- **Harvest**: the server counts the matching items in your inventory.
+- **Kill**: the server counts your kills of that NPC type. A kill is counted for every
+  player on the winning team at the end of a fight, from the start of the session,
+  even before the quest was accepted.
+
+The reply is the giver's answer, in the same shape as `TALK`:
+
+| Situation | Reply |
+| --- | --- |
+| Objective reached | `OK ["<npc>","Quest completed!"]` |
+| Items missing | `OK ["<npc>","You have to find one garlic"]` or `"You need to find 3 more tile"` |
+| Kills missing | `OK ["<npc>","You have to slain orc"]` or `"You need to kill 2 more zombie"` |
+| You do not have this quest | `OK ["<npc>","You don't have this quest !"]` |
+
+On success, the items of a Harvest quest are removed from your inventory, you get one
+copy of each item listed in `sucess.rewards` (the `qtt` of a reward is not used yet),
+and the quest moves to your finished quests. The server then sends
+`EVT UPDATE inventory=` and `EVT UPDATE quests=` with your remaining active quests.
 
 ### Quests in the world
 
 | Quest | Giver (room) | Objective | Reward |
 | --- | --- | --- | --- |
-| Bring food | Michel, the prisoner (test2) | Bring 1 Rotten Flesh (zombie loot) | 30 gold |
-| Bring some clothes | Rodolph (test2) | Bring 1 underware (test1, or loot from Benoit) | 10 gold |
-| Kill the orc | The Keeper (test1) | Defeat Benoit the orc | 5 gold |
-| Discover the truth | The Man Who Know (entrance) | Bring 10 `tiles` (item not defined yet) | Stone of creation |
-| For those who came before | Basher (test2) | Bring the Stone of creation | — |
-| A lost fight | The Man Who Creates (not placed yet) | Defeat him | The stone of reality |
+| Bring some garlic | Vlad (Graveyard) | Bring 1 Garlic (loot of one of the zombies) | sword |
+| Bring eatable things | Michel, the cook (Dinner Room) | Bring 1 Garlic and 5 Rotten Flesh (zombie loot) | sword |
+| Bring some clothes | Rodolph (Throne) | Bring 1 underweare (Laboratory, or loot from Benoits) | gold |
+| Kill the orc | The Keeper (guards' hall) | Defeat Benoits the orc (basement) | chest armor, potion |
+| For those who came before | Basher (basement) | Defeat Basher himself (300 HP) | Tile |
+| Discover the truth | The Man Who Knows (Bridge) | Bring 10 Tiles | helmet, potion |
+| Bring food | The prisoner (Jail) | Bring 1 Garlic Soup (no NPC or room gives it yet) | potion |
+| A lost fight | The Man Who Creates (Laboratory) | Defeat him (2 147 483 647 HP) | Stone of creation |
 
 ## World Design
 
 ### Layout
 
+The world has 9 rooms. Each box shows the room name and its key in `world.yaml`.
+
 ```
-              ┌───────────┐
-              │   test1   │  Zombie, The Keeper, Benoit (orc)
-              │  room_1   │  items: Frothy Ale, underware
-              └─────┬─────┘
-                 north│south
-              ┌─────┴─────┐   east / west   ┌───────────┐
-   spawn ───▶ │ entrance  │─────────────────│   test2   │  Michel, Basher,
-              │  start    │                 │  room_2   │  Vlad, Rodolph
-              └───────────┘                 └───────────┘
-  The Man Who Know
-  items: Frothy Ale, gold, Stone of creation
+                   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
+         spawn ──▶ │  Laboratory  │   │ guards' hall │───│     Jail     │
+                   │    start     │   │    armor     │   │     jail     │
+                   └───────┬──────┘   └───────┬──────┘   └───────┬──────┘
+                           │                  │                  │
+┌──────────────┐   ┌───────┴──────┐   ┌───────┴──────┐   ┌───────┴──────┐
+│    Bridge    │───│    Garden    │───│    Throne    │   │   basement   │
+│    bridge    │   │    garden    │   │    throne    │   │   basement   │
+└──────────────┘   └───────┬──────┘   └───────┬──────┘   └──────────────┘
+                           │                  │
+                   ┌───────┴──────┐   ┌───────┴──────┐
+                   │  Graveyard   │   │ Dinner Room  │
+                   │  graveyard   │   │ dinner_room  │
+                   └──────────────┘   └──────────────┘
 ```
 
-`room_3` ("test3") is defined, with an exit north to the entrance, but no room leads
-to it yet.
+| Room (key) | NPCs | Items on the floor |
+| --- | --- | --- |
+| Laboratory (`start`) | The Man Who Creates (enemy), Death | axe, underweare, chest |
+| Garden (`garden`) | Bob (priest) | — |
+| Graveyard (`graveyard`) | 3 Zombies (enemies), Vlad | — |
+| Bridge (`bridge`) | The Man Who Knows, soul | — |
+| Throne (`throne`) | Jamy and Philou (soldiers), Rodolph | — |
+| guards' hall (`armor`) | The Keeper | — |
+| Jail (`jail`) | the prisoner | — |
+| basement (`basement`) | Benoits (orc, enemy), Basher (enemy) | axe |
+| Dinner Room (`dinner_room`) | Michel (cook), cat | — |
 
-Players spawn in the entrance with 100 HP and 10 attack, defense and speed. NPCs get
-random, distinct positions inside their room when the server starts.
+Players spawn in the Laboratory with 100 HP and 10 attack, defense and speed. The
+positions of NPCs and items inside a room are set in `world.yaml` (`spawns` and
+`items`, with `x`, `y` and an optional `flip` for the sprite). NPCs get their HP from
+`world.yaml`, an optional `speed` (10 by default), and 10 attack and defense.
+
+### World validation
+
+The world is checked when the server starts. It refuses to start, with an
+`ERROR nok_parsing_validation` log, if:
+
+- there is no room with the key `start`;
+- a room spawns an NPC type that is not defined;
+- an exit leads to a room that does not exist, or is not matched by the opposite
+  exit of the other room (exits are always two-way);
+- an NPC's `quest` is not defined;
+- a quest needs an item or an NPC that is not defined;
+- a quest item (`!Special`) refers to a quest that is not defined;
+- a room `seed` uses an unknown tile code.
 
 ### NPCs and roles
 
-| NPC | Room | Role | HP | Loot |
+| NPC (key) | Room | Role | HP | Loot |
 | --- | --- | --- | --- | --- |
-| The Man Who Know | entrance | Quest giver | max | — |
-| Zombie | test1 | Enemy | 10 | Rotten Flesh |
-| The Keeper (knight) | test1 | Quest giver | 125 | — |
-| Benoit (orc) | test1 | Enemy | 100 | underware |
-| Michel (prisoner) | test2 | Quest giver | 25 | — |
-| Basher (rock) | test2 | Enemy and quest giver | 300 | — |
-| Vlad (vampire) | test2 | Dialogue | 500 | — |
-| Rodolph (naked man) | test2 | Quest giver | 5 | — |
+| The Man Who Creates (`creator`) | Laboratory | Enemy and quest giver | 2 147 483 647 | — |
+| Death (`death`) | Laboratory | Dialogue | 1 | — |
+| Bob (`priest`) | Garden | Dialogue | 50 | — |
+| Zombie (`zombie`) | Graveyard | Enemy | 10 | 2 Garlic |
+| Zombie (`zombie1`) | Graveyard | Enemy | 10 | 5 Rotten Flesh |
+| Zombie (`zombie2`) | Graveyard | Enemy | 10 | 1 Rotten Flesh |
+| Vlad (`vampire`) | Graveyard | Quest giver | 500 | — |
+| The Man Who Knows (`old_man`) | Bridge | Quest giver | 2 147 483 647 | — |
+| soul (`skull`) | Bridge | Dialogue | 1 | — |
+| Jamy (`soldier1`), Philou (`soldier2`) | Throne | Dialogue | 125 | — |
+| Rodolph (`nacked_man`) | Throne | Quest giver | 5 | — |
+| The Keeper (`knight`) | guards' hall | Quest giver | 125 | — |
+| `*&($#*())` (`prisoner`) | Jail | Quest giver | 25 | — |
+| Benoits (`orc`) | basement | Enemy | 100 | underweare |
+| Basher (`rock`) | basement | Enemy and quest giver | 300 | — |
+| Michel (`chief`) | Dinner Room | Quest giver | 1 | — |
+| cat (`cat`) | Dinner Room | Dialogue | 5 | — |
 
-Also defined but not placed yet: Shop Keeper (merchant), Healing Bob (priest), cat,
-soul (skull), Death, and The Man Who Creates (final enemy). Most NPCs have dialogue
-lines that rotate on each `TALK`.
+Also defined but not placed yet: Shop Keeper (`merchant`). Most NPCs have dialogue
+lines that rotate on each `TALK`. Only enemies can be attacked; the others answer
+`405 NPC_NOT_HOSTILE`.
 
 ### Items
 
-| Item | Type | Effect | Found |
+| Item (key) | Type | Effect | Found |
 | --- | --- | --- | --- |
-| Frothy Ale | Consumable (2 uses) | +50 HP | entrance, test1 |
-| potion | Consumable | +20 HP | not placed yet |
-| Rotten Flesh | Consumable | Poison: −5 HP per turn for 5 turns | Zombie loot |
-| underware | Equipment (legs) | −10 defense | test1, Benoit loot |
-| gold | Currency | — | entrance |
-| Stone of creation | Quest item | — | entrance |
-| The stone of reality | Quest item | — | Reward of "A lost fight" |
+| Frothy Ale (`ale`) | Consumable (2 uses) | +50 HP | not placed yet (Shop Keeper's stock) |
+| potion (`potion`) | Consumable (100 uses) | +20 HP | quest rewards |
+| Rotten Flesh (`rotten_flesh`) | Consumable (100 uses) | Poison: −5 HP per turn for 5 turns | zombie loot |
+| axe (`axe`) | Equipment (weapon) | +10 attack | Laboratory, basement |
+| sword (`sword`) | Equipment (weapon) | +50 attack | quest rewards |
+| shield (`shield`) | Equipment (weapon) | +5 attack, +5 defense | not placed yet |
+| helmet (`helmet`) | Equipment (head) | +5 defense | reward of "Discover the truth" |
+| chest (`chest`) | Equipment (chest) | +8 defense | Laboratory, reward of "Kill the orc" |
+| gloves (`gloves`) | Equipment (arms) | +2 defense | not placed yet |
+| boots (`boots`) | Equipment (legs) | +1 defense | not placed yet |
+| underweare (`underweare`) | Equipment (legs) | −10 defense | Laboratory, Benoits loot |
+| gold (`gold`) | Currency | — | reward of "Bring some clothes" |
+| Garlic (`garlic`) | Quest item | — | zombie loot |
+| Garlic Soup (`garlic_soup`) | Quest item | — | not obtainable yet |
+| Tile (`tile`) | Quest item | — | reward of "For those who came before" |
+| Stone of creation (`stone_of_creation`) | Quest item | — | reward of "A lost fight" |
+| The stone of reality (`Secret`) | Quest item | — | not placed yet |
 
 Items are unique instances (RFC §8.1): `TAKE` removes the item from the room and
-`DROP` puts it back. Loot and quest-item copies get fresh ids.
+`DROP` puts it back. Every item placed in a room, every loot item and every
+quest-item copy gets a fresh id.
 
 ### Editing rooms
 
 Each room has a `seed`: a grid where every row is a string of space-separated cells.
-A cell can stack several codes separated by commas (for example `F1,Chest`). Walls and
-closed doors block movement. A `.` cell is empty, and walking off the grid through an
-opening changes room in the GUI.
+A cell can stack several codes separated by commas (for example `F1,T`). The `exits`
+of a room map a direction (`north`, `south`, `east`, `west`) to the key of another
+room.
+
+Walls, closed doors, tables, beds, jail bars, dirty water and `.` (void) block
+movement. In the GUI, reaching the outer row or column of the grid (through an open
+door) sends `MOVE` in that direction.
 
 | Group | Codes |
 | --- | --- |
-| Walls | `DW` double, `W` west, `E` east, `N1` / `N2` north (two designs), `S` south, `SW` / `SE` south corners, `S4` / `S5` north corners |
-| Doors | `D` front, `Dr` front mirrored, `DL1` / `DL2` side, `DO1` / `DO2` open (no collision) |
-| Floors | `F1` to `F8` (eight designs) |
-| Decorations | `.` empty, `T` torch on a north wall, `Sk` skull, `Chest`, `Sp1` / `Sp2` spider webs, `Pot` potion |
+| Walls (block) | `W` / `W2` west, `E` / `E2` east, `N1` / `N2` north, `S` south, `SW` / `SE` south corners, `S4` / `S5` north corners, `DW` double, `HW` half, `WU`, `WB`, `WE`, `WC`, `WD`, `SWC`, `ASW`, `FAW`, `PI` / `FPI` pillars |
+| Doors | `D` front, `Dr` front mirrored, `DL1` / `DL2` side (closed, they block); `DO1` / `DO2` open. `OPEN` switches a door between closed and open |
+| Floors and ground | `F1` to `F8`, `G1` / `G2` grass, `SB` brick path, `Pu` puddle, `Sew` sewers, `Dw` dirty water (blocks) |
+| Furniture | `T1` / `T2` / `T3` tables (block), `B` bed (blocks), `JN` / `JE` jail bars (block), `Ta` table, `CF` / `CS` / `CB` chairs, `TR` throne, `Chest`, `Bi` bookshelf, `Al` alembic |
+| Decorations | `.` void (blocks), `T` torch on a north wall, `Sk` skeleton, `Sp` / `RSp` spider webs, `CU` / `CD` / `CL` / `CR` / `RC` carpets, `AH` / `AC` / `AA` / `AL` / `Ar` armor, `Ax` axe, `Sw` sword, `Sh` shield, `Tre` tree, `HC` / `Hw` house, `Gr1` to `Gr3` graves, `C1` to `C4` circle |
 
 ## Server Logging
 
-### Current implementation
+Every log entry is written twice by [server/src/utils/logger.rs](server/src/utils/logger.rs):
 
-The server writes plain text lines to **stdout** (normal activity) and **stderr**
-(errors and warnings). To keep a log file while watching it live:
+- **Terminal**: one readable line, `date [time] LEVEL event key=value ...`, in color.
+  INFO goes to **stdout**, WARN and ERROR go to **stderr**. Long values are cut at 200
+  characters.
+- **File**: one JSON object per line (JSON Lines), appended to `server.log` in the
+  directory the server runs from. Every entry has `ts` (timestamp with milliseconds),
+  `level` (`INFO`, `WARN` or `ERROR`) and `event`, plus the fields of that event:
 
-```sh
-cargo run-server 2>&1 | tee server.log
-```
+  ```json
+  {"ts":"03/12/2026 [12:44:35.983]","level":"INFO","event":"client_connected","addr":"127.0.0.1:59866"}
+  ```
 
-| Line | Stream | Meaning |
+### What is logged
+
+| Category | Events |
+| --- | --- |
+| Server | `server_started`, `ok_parsing_validation` (INFO); `address_env_invalid`, `tick_late` (WARN); `nok_parsing_validation`, `server_stopped`, `accept_error`, `mutex_poisoned` (ERROR) |
+| Connections | `client_connected`, `client_disconnected` with the reason and the session length (INFO); `read_error`, `write_error` (WARN); `client_handler_error` (ERROR) |
+| Commands and replies | `command_received` with the player, the command and its parameters, `response_sent`, `event_sent` with its recipients (INFO); `invalid_command`, `line_too_long`, `event_not_sent` (WARN); `error_sent` (WARN, or ERROR for `9xx` codes, with the internal detail); `response_not_sent`, `error_not_delivered` (ERROR) |
+| World changes | `player_moved`, `item_taken`, `item_dropped`, `item_used`, `tile_opened`, `npc_talk`, `npc_died`, `npc_respawned`, `player_respawned` (INFO) |
+| Combat | `fight_started`, `fight_joined`, `combat_action`, `fight_ended`, `fight_reward`, `fight_abandoned` (INFO) |
+| Quests | `quest_accepted`, `quest_completed` (INFO) |
+| Abuse | `command_flood`, `rapid_connections` (WARN) |
+
+The GUI movement steps sent on every tick are not logged, so they do not flood the
+file. `TRY_MOVE START` and `STOP` are logged like any other command.
+
+### Abuse detection
+
+The limits are constants in [server/src/network/abuse.rs](server/src/network/abuse.rs).
+
+| Abuse | Limit | What the server does |
 | --- | --- | --- |
-| `Server started` | stdout | World loaded, listening |
-| `Client connected: <ip>:<port>` | stdout | New TCP connection |
-| `Client disconnected` | stdout | Session closed |
-| `ERR <code> <MESSAGE>: <detail>` | stdout | Every error sent to a client; for `902` the detail gives the internal cause |
-| `Invalid command from <ip>:<port>: <error>` | stderr | A line that could not be decoded |
-| `Read error` / `Write error` / `Client handler error` / `Connection error` | stderr | Socket problems |
-| `Warning: tick overflowed duration <d>` | stderr | A game-loop tick took more than 16 ms |
+| Command flooding | More than 20 lines from one client within the same second | Drops the extra lines without a reply and logs one `WARN command_flood` per second. The connection stays open |
+| Rapid connections | More than 3 connections from one IP within 5 seconds | Closes the extra connections at once and logs `WARN rapid_connections` |
+| Long lines | More than 1024 bytes before `\n` | Answers `ERR 400 LINE_TOO_LONG`, skips the rest of the line and logs `WARN line_too_long` |
 
-### Monitoring and abuse detection
+### Reading the log file
 
 ```sh
-# rapid reconnections: connections per IP
-grep -o 'Client connected: [0-9.]*' server.log | sort | uniq -c | sort -rn
-# malformed-command flooding: invalid lines per IP
-grep -o 'Invalid command from [0-9.]*' server.log | sort | uniq -c | sort -rn
-# overload: ticks slower than 16 ms
-grep -c 'tick overflowed' server.log
+tail -f server.log                                          # follow the log live
+grep -E '"level":"(WARN|ERROR)"' server.log                 # problems only
+grep -E '"event":"(command_flood|rapid_connections)"' server.log
+grep '"event":"client_connected"' server.log \
+  | grep -o '"addr":"[0-9.]*' | sort | uniq -c | sort -rn    # connections per IP
 ```
-
-### Missing compared with the subject
-
-> **TODO:** the subject requires structured (JSON) logs with timestamps and levels
-> (INFO / WARN / ERROR), one entry for every command (player and parameters) and
-> every reply, world changes (item moves, NPC interactions, combat results), quest
-> events, and automatic detection of command flooding and rapid connections. None of
-> this is implemented yet, and some debug dumps (fight structs, NPC ids) still go to
-> stdout.
 
 ## Testing
 
 There are no automated tests yet: `cargo test` builds the workspace but runs nothing.
 Everything below is tested by hand with several clients. `nc` sessions show the raw
-protocol, and the CLI and GUI clients show what players see.
+protocol, the CLI and GUI clients show what players see, and `server.log` shows what
+the server did.
 
 ### Multiplayer
 
@@ -542,22 +672,28 @@ with different usernames:
 - `WHO` → `OK players=3`.
 - Move one player between rooms: the others receive `EVT ROOM PRESENCE ENTER/LEAVE`
   and `EVT UPDATE room`.
+- Walk with the GUI: the other GUI players in the room see the sprite move
+  (`EVT UPDATE_MOVEMENT`), and walls and closed doors stop it.
 - `CHAT ROOM hi`, `CHAT GLOBAL hi`, `CHAT GROUP hi`: check who receives each one.
 - `GROUP CREATE`, `GROUP INVITE <p>`, `GROUP JOIN <group>`, `GROUP LEAVE`, and
   disconnecting the leader (`EVT GROUP LEADER`).
 - Kill a client (Ctrl-C): the others see it leave, and the server keeps running.
 
-Robustness checks with `nc`:
+Robustness checks with `nc` (`-w 1` closes the connection after one idle second).
+Wait 5 seconds between two commands, or the connection limit closes them:
 
 ```sh
-printf 'LOOK\n' | nc localhost 4242          # ERR 203 NOT_CONNECTED
-printf '\xff\xfe\n' | nc localhost 4242      # ERR 400 INVALID_UTF8
+printf 'LOOK\n' | nc -w 1 localhost 4242                    # ERR 203 NOT_CONNECTED
+printf '\xff\xfe\n' | nc -w 1 localhost 4242                # ERR 400 INVALID_UTF8
+{ head -c 2000 /dev/zero | tr '\0' a; echo; } | nc -w 1 localhost 4242   # ERR 400 LINE_TOO_LONG
+yes WHO | head -n 50 | nc -w 1 localhost 4242               # 20 replies, then WARN command_flood
+for i in 1 2 3 4 5; do nc -w 1 localhost 4242 < /dev/null; done   # 4th and 5th closed, WARN rapid_connections
 ```
 
 ### Combat
 
-Two players, `alice` and `bob`, both send `MOVE north`. `alice` sends `LOOK` to get
-the zombie's id:
+Two players, `alice` and `bob`, both send `MOVE south` twice (Laboratory → Garden →
+Graveyard). `alice` sends `LOOK` to get the ids of the three zombies:
 
 ```
 alice> ATTACK <zombie_id>          OK {"id":"…","player_turn":null,…}
@@ -568,27 +704,37 @@ bob  > ATTACK READY                fight starts, "player_turn":"alice"
 alice> ATTACK TARGET <zombie_id>   OK {"attacker_hp":100,"target_hp":0,"damage":10,"status":"victory"}
 both  <                            EVT FIGHT LOG {"actor":"alice","action":{"Hit":{"target":"Zombie","damage":10}}}
                                    EVT FIGHT LOG {"actor":"Zombie","action":"Death"}
-                                   EVT UPDATE inventory=… (Rotten Flesh)
-                                   EVT FIGHT REWARD {"result":"Win","reward":["Rotten Flesh"],…}
+                                   EVT UPDATE inventory=… (the zombie's loot)
+                                   EVT FIGHT REWARD {"result":"Win","reward":["Garlic","Garlic"],…}
 ```
 
 Also check: `ATTACK TARGET` out of turn (`409`), `ATTACK FLEE` (both outcomes),
-`death_glare` followed by a punch (20 damage), a player dying against Basher (300 HP)
-(`EVT PLAYER RESPAWN`, half HP, back at the entrance), and a disconnect during a fight.
+`death_glare` followed by a punch (20 damage), a player dying against Basher in the
+basement (300 HP) (`EVT PLAYER RESPAWN`, half HP, back in the Laboratory), a
+disconnect during a fight, and the dead zombie coming back when a player enters the
+empty Graveyard again.
 
 ### Quests
 
+Vlad, in the Graveyard, wants 1 Garlic, which the `zombie` NPC drops:
+
 ```
-alice> MOVE east
-alice> LOOK                        (Michel's id)
-alice> QUEST <michel_id>           OK Quest … is added to your quest journal
-                                   EVT UPDATE quests={…"name":"Bring food"…}
-alice> QUESTS                      OK [["Bring food","Find something to eat","Michel"]]
-alice> QUEST <michel_id>           ERR 406 NO_QUEST_AVAILABLE
+alice> MOVE south
+alice> MOVE south
+alice> LOOK                         (Vlad's id and the zombies' ids)
+alice> QUEST <vlad_id>              OK Quest Bring some garlic is added to your quest journal
+                                    EVT UPDATE quests={…"name":"Bring some garlic"…}
+alice> QUESTS                       OK [["Bring some garlic","He Wants to try it !","Vlad"]]
+alice> QUEST COMPLETE <vlad_id>     OK ["Vlad","You have to find one garlic"]
+       (defeat the zombie that drops Garlic, see Combat)
+alice> QUEST COMPLETE <vlad_id>     OK ["Vlad","Quest completed!"]
+                                    EVT UPDATE inventory=… (one Garlic less, a sword more)
+                                    EVT UPDATE quests={…"quests":[]}
+alice> QUEST <vlad_id>              ERR 406 NO_QUEST_AVAILABLE
 ```
 
-Also check `TAKE` and `DROP` on the Stone of creation (a copy stays in the room, and
-`DROP` gives `414`).
+Also check a Kill quest: accept "Kill the orc" from The Keeper in the guards' hall,
+defeat Benoits in the basement, then hand it in to The Keeper.
 
 ## Group Contributions
 
@@ -606,7 +752,8 @@ Also check `TAKE` and `DROP` on the Stone of creation (a copy stays in the room,
   chapter on concurrency (threads, `mpsc` channels, `Arc<Mutex>`) and the final project
   (a multithreaded TCP server).
 - [`std::net`](https://doc.rust-lang.org/std/net/) and [`std::io::BufRead`](https://doc.rust-lang.org/std/io/trait.BufRead.html) documentation.
-- [Serde](https://serde.rs) and [serde_json](https://docs.rs/serde_json): JSON payloads and YAML config.
+- [Serde](https://serde.rs), [serde_json](https://docs.rs/serde_json) and [yaml_serde](https://docs.rs/yaml_serde): JSON payloads, JSON log lines and the YAML world.
+- [chrono](https://docs.rs/chrono): log timestamps. [dotenvy](https://docs.rs/dotenvy): the `.env` file.
 - [ratatui](https://ratatui.rs) and [crossterm](https://docs.rs/crossterm): CLI client.
 - [macroquad](https://macroquad.rs): GUI client.
 - [MUD on Wikipedia](https://en.wikipedia.org/wiki/Multi-user_dungeon): background on the genre.
