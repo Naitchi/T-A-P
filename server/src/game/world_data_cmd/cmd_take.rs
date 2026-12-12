@@ -36,7 +36,7 @@ impl WorldData {
             })
             .ok_or(ProtocolError::ItemNotFound)?;
         let item_name = item.name.clone();
-        let item_id = item.id.clone();
+        let item_id = item.id;
         match item.item_type.clone() {
             ItemType::Special(_) => {
                 let to_add = item.clone().copy();

@@ -68,7 +68,7 @@ impl Command {
                 }
             }
             CommandType::Take => {
-                if self.parameters.len() < 1 {
+                if self.parameters.is_empty() {
                     Err(ProtocolError::InvalidArguments)
                 }
                 else {
@@ -76,7 +76,7 @@ impl Command {
                 }
             },
             CommandType::Drop => {
-                if self.parameters.len() < 1 {
+                if self.parameters.is_empty() {
                     Err(ProtocolError::InvalidArguments)
                 }
                 else {

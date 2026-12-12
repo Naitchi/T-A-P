@@ -62,7 +62,7 @@ impl WorldData {
                 return Err(ProtocolError::ItemInUse);
             }
         }
-        let item_id = item_mut.id.clone();
+        let item_id: Uuid = item_mut.id;
         let _ = mut_player
             .get_mut_inventory()
             .remove_item(item_id)?;
@@ -79,6 +79,6 @@ impl WorldData {
         events.push(event_update_room);
         let event_update_inventory = self.update_inventory(&command.username.clone())?;
         events.push(event_update_inventory);
-        return Ok((CommandValue::DropValue(item_id.to_string()), Some(events)));
+        Ok((CommandValue::DropValue(item_id.to_string()), Some(events)))
     }
 }
