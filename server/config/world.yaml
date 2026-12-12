@@ -738,7 +738,7 @@ quests:
          qtt: 5
     sucess:
       rewards:
-        - name: "sword"
+        - name: "garlic_soup"
           qtt: 1
 
   

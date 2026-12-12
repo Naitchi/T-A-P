@@ -10,6 +10,10 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 fn can_moove(map: &Vec<Vec<Vec<Tile>>>, new_pos: (f32, f32)) -> bool {
+    // let (x, y) = new_pos;
+    // if x <= 0.0 || x >= map[0].len() as f32 - 1.0 || y <= 0.0 || y >= map.len() as f32 - 1.0 {
+    //     return false;
+    // }
     let new_col: usize = (new_pos.0.round()) as usize;
     let new_line: usize = (new_pos.1.round()) as usize;
     if new_line >= map.len() || new_col >= map[0].len() {

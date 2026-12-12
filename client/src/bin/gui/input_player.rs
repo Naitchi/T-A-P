@@ -177,55 +177,21 @@ impl Game {
                 player.rev_print_inventory()
             }
         }
-        if is_key_pressed(KeyCode::O) {
-            self.send_command("OPEN");
-        }
         if is_key_pressed(KeyCode::J) {
             self.display_quests = !self.display_quests;
         }
-        if is_key_pressed(KeyCode::Q) {
-            let mut talking_to: Vec<String> = vec![];
-            for x in self.s_entities.entities.iter() {
-                if let Some(player) = self.s_entities.player() {
-                    if self.dist(x.pos, player.pos) < 1.0 {
-                        let entity_id = x.id.clone();
-                        talking_to.push(entity_id);
-                    }
-                }
-            }
-            for entity_id in talking_to.iter() {
-                let te = entity_id.trim_matches('"');
-                self.send_command(&format!("QUEST {}", te.trim()));
-            }
-        }
-        if is_key_pressed(KeyCode::T) {
-            let mut talking_to: Vec<String> = vec![];
-            for x in self.s_entities.entities.iter() {
-                if let Some(player) = self.s_entities.player() {
-                    if self.dist(x.pos, player.pos) < 1.0 {
-                        let entity_id = x.id.clone();
-                        talking_to.push(entity_id);
-                    }
-                }
-            }
-            for entity_id in talking_to.iter() {
-                let te = entity_id.trim_matches('"');
-                self.send_command(&format!("TALK {}", te.trim()));
-            }
-        }
-        if is_key_pressed(KeyCode::G) {
-            let mut grabbing: Vec<String> = vec![];
-            for item in self.s_world.items.iter() {
-                let id_string = String::from(item.id.clone());
-                grabbing.push(id_string);
-            }
-            for item_id in grabbing.iter() {
-                let te = item_id.trim_matches('"');
-                self.send_command(&format!("TAKE {}", te.trim()));
-            }
-        }
         if is_key_pressed(KeyCode::Escape) {
-            running = QUIT;
+            if self.display_quests {
+                self.display_quests = false
+            } else if let Some(player) = self.s_entities.player_mut() {
+                if player.print_inventory {
+                    player.print_inventory = false
+                } else {
+                    running = BREAK
+                }
+            } else {
+                running = BREAK;
+            }
         }
         if let Some(player) = self.s_entities.player_mut() {
             if self.display_quests {
