@@ -19,21 +19,24 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 1 {
-            return Err(ProtocolError::InvalidArguments);
-        }
-        let item_id_str = command.parameters[0].clone();
-        let item_id = Uuid::parse_str(&item_id_str).map_err(|e| {
-            ProtocolError::internal(&format!("Error during Uuid::parse_str: {}", e))
-        })?;
+        let item_id_str = command.parameters.join(" ");
         let player: &Entity = self.get_entity(&command.username)?;
         let location_id = &player.get_location_id();
         let (player, location, items_state) =
             self.get_mut_cmd_take(&command.username, location_id)?;
-        let item = items_state
-            .get(&item_id)
+        let item: &Item = items_state
+            .iter()
+            .find(|(_, item)| item.name == item_id_str && location.items.contains(&item.id))
+            .map(|(_, item)| item)
+            .or_else(|| {
+                Uuid::parse_str(&item_id_str)
+                    .map_err(|e| ProtocolError::internal(&format!("Error during Uuid::parse_str: {}", e)))
+                    .ok()
+                    .and_then(|uuid| items_state.get(&uuid))
+            })
             .ok_or(ProtocolError::ItemNotFound)?;
         let item_name = item.name.clone();
+        let item_id = item.id;
         match item.item_type.clone() {
             ItemType::Special(_) => {
                 let to_add = item.clone().copy();
