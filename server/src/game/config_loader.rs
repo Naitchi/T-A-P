@@ -20,14 +20,14 @@ pub fn load_world_config() -> Result<WorldConfig, ProtocolError> {
             "nok_parsing_validation",
             json!({"parsing": "NOK", "error": format!("{:#?}", error)}),
         );
-        return Err(error);
+        Err(error)
     } else {
         log(
             Level::Info,
             "ok_parsing_validation",
             json!({"parsing": "OK"}),
         );
-        return Ok(config);
+        Ok(config)
     }
 }
 
@@ -48,16 +48,16 @@ pub fn get_oposit_dir(dir: &str) -> Result<String, ProtocolError> {
 }
 
 pub fn check_world_conf(wc: &WorldConfig) -> Result<(), ProtocolError> {
-    let _ = check_locations(wc)?;
-    let _ = check_quests(wc)?;
-    let _ = check_item(wc)?;
-    let _ = check_npc(wc)?;
+    check_locations(wc)?;
+    check_quests(wc)?;
+    check_item(wc)?;
+    check_npc(wc)?;
     Ok(())
 }
 
 pub fn check_npc(wc: &WorldConfig) -> Result<(), ProtocolError> {
     for (_, npc) in wc.npcs.clone() {
-        if npc.quest != "" {
+        if !npc.quest.is_empty() {
             let _ = wc
                 .quests
                 .get(&npc.quest.clone())
@@ -101,7 +101,7 @@ pub fn check_quests(wc: &WorldConfig) -> Result<(), ProtocolError> {
                         .get(&requierement.name)
                         .ok_or(ProtocolError::internal(&format!(
                             "Error, item from quest ({}) requierement unknown: {}",
-                            key_quest, &requierement.name
+                            key_quest, requierement.name
                         )))?;
                 }
             }
@@ -112,7 +112,7 @@ pub fn check_quests(wc: &WorldConfig) -> Result<(), ProtocolError> {
                         .get(&requierement.name)
                         .ok_or(ProtocolError::internal(&format!(
                             "Error, npc from quest ({}) requierement unknown: {}",
-                            key_quest, &requierement.name
+                            key_quest, requierement.name
                         )))?;
                 }
             }

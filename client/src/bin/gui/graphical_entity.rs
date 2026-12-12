@@ -1,12 +1,11 @@
 use std::collections::HashMap;
 
 use crate::assets::{character_coord, get_char_hand, stuff_coord};
-use crate::drawing_utils::draw_asset;
+use crate::drawing_utils::{draw_asset, DrawParams};
 use macroquad::color::Color;
 use macroquad::texture::Texture2D;
 use shared::characters_enum::Characters;
-use shared::protocol::BodyPartView::Weapon;
-use shared::protocol::{ItemTypeView, QuestsView};
+use shared::protocol::QuestsView;
 use shared::{entity_state::EntityState, protocol::InventoryView};
 use uuid::Uuid;
 
@@ -35,35 +34,23 @@ pub struct GraphicEntity {
 }
 
 impl GraphicEntity {
-    pub fn new(
-        name: String,
-        id: String,
-        asset: Texture2D,
-        equipement: HashMap<String, Option<Uuid>>,
-        character: Characters,
-        pos: (f32, f32),
-        flip: bool,
-        stats: HashMap<String, i32>,
-        location: String,
-        inventory: InventoryView,
-        is_fighting: bool,
-    ) -> GraphicEntity {
+    pub fn new(player_state: &EntityState, asset: Texture2D) -> GraphicEntity {
         GraphicEntity {
-            name: name.clone(),
-            id: id.clone(),
+            name: player_state.name.clone(),
+            id: String::from(player_state.id),
             asset,
-            equipement,
-            character,
-            pos,
-            flip,
-            stats,
-            location,
-            inventory,
-            is_fighting,
+            equipement: player_state.equipement.clone(),
+            character: player_state.character.clone(),
+            pos: player_state.coord,
+            flip: player_state.flip,
+            stats: player_state.stats.clone(),
+            location: player_state.location.clone(),
+            inventory: player_state.inventory.clone(),
+            is_fighting: player_state.is_fighting,
             is_chatting: false,
             print_inventory: false,
             active_quests: QuestsView {
-                player_name: name.clone(),
+                player_name: player_state.name.clone(),
                 quests: vec![],
             },
             fight_pos: (0.0, 0.0),
@@ -94,41 +81,6 @@ impl GraphicEntity {
         self.flip = entity.flip;
     }
 
-    // pub fn handle_equipement(&mut self, item_id: &str, stuff_texture: Texture2D) {
-    //     let mut opt_stuff = None;
-    //     let item_id_string = String::from(item_id);
-    //     for item in self.inventory.items.iter() {
-    //         if item_id_string.as_str() == item_id {
-    //             match item.item_type.clone() {
-    //                 ItemTypeView::Equipement(equipement) => {
-    //                     opt_stuff = Some((
-    //                         item_id_string.clone(),
-    //                         equipement.equiped,
-    //                         stuff_texture.clone(),
-    //                         stuff_coord(&item.name),
-    //                         equipement.body_part,
-    //                     ))
-    //                 }
-    //                 _ => {}
-    //             }
-    //         }
-    //     }
-    //     if let Some((item_id, equiped, texture, coord, body_part)) = opt_stuff {
-    //         if equiped {
-    //             self.remove_from_stuff(&item_id);
-    //             match body_part {
-    //                 Weapon(_) => self.character = switch_character(self.character.clone()),
-    //                 _ => {}
-    //             }
-    //         } else {
-    //             self.add_stuff((texture, coord), item_id);
-    //             match body_part {
-    //                 Weapon(_) => self.character = switch_character(self.character.clone()),
-    //                 _ => {}
-    //             }
-    //         }
-    //     }
-    // }
     pub fn get_stuff_coord_from_id(&self, opt_id: &Option<Uuid>) -> Option<(f32, f32)> {
         let Some(id) = opt_id else {
             return None;
@@ -153,28 +105,27 @@ impl GraphicEntity {
         let mut character = self.character.clone();
         let mut assets_to_print: Vec<(&Texture2D, (f32, f32))> = vec![];
         for (body_part, opt_id) in self.equipement.iter() {
-            if let Some(_) = opt_id {
-                if body_part == "Weapon" {
-                    character = get_char_hand(self.character.clone());
-                }
+            if opt_id.is_some() && body_part == "Weapon" {
+                character = get_char_hand(self.character.clone());
             }
         }
         assets_to_print.push((&self.asset, character_coord(&character)));
-        for (_, id) in self.equipement.iter() {
+        for id in self.equipement.values() {
             if let Some(item_coord) = self.get_stuff_coord_from_id(id) {
-                assets_to_print.push((&stuff_texture, item_coord));
+                assets_to_print.push((stuff_texture, item_coord));
             }
         }
         for (asset, pos_asset) in assets_to_print.iter() {
             draw_asset(
-                tw,
-                th,
+                DrawParams {
+                    tile_size: (tw, th),
+                    pos_map,
+                    pos_asset: *pos_asset,
+                    flip: (self.flip, false),
+                    rotation: self.rot,
+                    zoom,
+                },
                 asset,
-                pos_map,
-                *pos_asset,
-                (self.flip, false),
-                self.rot,
-                zoom,
                 color,
             );
         }

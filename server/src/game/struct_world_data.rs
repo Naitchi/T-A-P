@@ -20,6 +20,11 @@ type FnCmdResult = fn(
     &mut WorldData,
     &mut Command,
 ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError>;
+type InitAllResult = (
+    HashMap<Uuid, Location>,
+    HashMap<Uuid, Entity>,
+    HashMap<Uuid, Item>,
+);
 pub struct WorldData {
     pub world_config: WorldConfig,
     pub players_state: HashMap<String, Entity>, // k: player name
@@ -45,7 +50,7 @@ impl WorldData {
         let mut dict_items_id_key = HashMap::new();
         let mut dict_item_name_key = HashMap::new();
         for (k, v) in world_config.items.iter() {
-            dict_items_id_key.insert(v.id.clone(), k.clone());
+            dict_items_id_key.insert(v.id, k.clone());
             dict_item_name_key.insert(v.name.clone(), k.clone());
         }
 
@@ -53,17 +58,17 @@ impl WorldData {
         let (locations_state, pnj_states, items_states) = WorldData::init_all(&world_config)?;
 
         let result = WorldData {
-            world_config: world_config,
-            players_state: players_state,
+            world_config,
+            players_state,
             pnj_state: pnj_states,
-            map_location_name_id: map_location_name_id,
-            groups_state: groups_state,
-            dict_cmd_result: dict_cmd_result,
+            map_location_name_id,
+            groups_state,
+            dict_cmd_result,
             items_state: items_states,
-            dict_items_id_key: dict_items_id_key,
-            dict_item_name_key: dict_item_name_key,
+            dict_items_id_key,
+            dict_item_name_key,
             fights_state: HashMap::new(),
-            locations_state: locations_state,
+            locations_state,
         };
         Ok(result)
     }
@@ -85,14 +90,16 @@ impl WorldData {
             let coord = (spawn_conf.x, spawn_conf.y);
             let npc = Entity::create_npc(
                 npc_config,
-                loc_config.name.clone(),
-                loc_config.id.clone(),
-                coord,
+                (
+                    loc_config.name.clone(),
+                    loc_config.id,
+                    coord,
+                    spawn_conf.npc_type.clone(),
+                    spawn_conf.flip,
+                ),
                 &spawn_conf,
                 &item_conf,
                 item_state,
-                spawn_conf.npc_type.clone(),
-                spawn_conf.flip,
             )?;
             npcs_id.push(npc.get_id());
             npcs_state.insert(npc.get_id(), npc);
@@ -112,26 +119,17 @@ impl WorldData {
             ))?;
             let mut new_item = item.copy();
             new_item.set_pos((k.x, k.y));
-            items_id.push(new_item.id.clone());
-            items_state.insert(new_item.id.clone(), new_item);
+            items_id.push(new_item.id);
+            items_state.insert(new_item.id, new_item);
         }
         Ok(items_id)
     }
 
-    fn init_all(
-        w_config: &WorldConfig,
-    ) -> Result<
-        (
-            HashMap<Uuid, Location>,
-            HashMap<Uuid, Entity>,
-            HashMap<Uuid, Item>,
-        ),
-        ProtocolError,
-    > {
+    fn init_all(w_config: &WorldConfig) -> Result<InitAllResult, ProtocolError> {
         let mut locations: HashMap<Uuid, Location> = HashMap::new();
         let mut npcs_state: HashMap<Uuid, Entity> = HashMap::new();
         let mut items_state: HashMap<Uuid, Item> = HashMap::new();
-        for (_, lc) in &w_config.world.locations {
+        for lc in w_config.world.locations.values() {
             let item_keys = lc.items.clone();
             let items_id = Self::init_items_from_keys(item_keys, w_config, &mut items_state)?;
             let npcs_id = Self::init_pnj_from_loc_config(
@@ -151,11 +149,11 @@ impl WorldData {
                         .ok_or(ProtocolError::internal(
                             "Error location config not found with key",
                         ))?;
-                exits.insert(direction.clone(), lc_exit.id.clone());
+                exits.insert(direction.clone(), lc_exit.id);
             }
             let map = fill_walls(&lc.seed)?;
-            let loc = Location::new(&lc, items_id, npcs_id, exits, map);
-            locations.insert(loc.id.clone(), loc);
+            let loc = Location::new(lc, items_id, npcs_id, exits, map);
+            locations.insert(loc.id, loc);
         }
         Ok((locations, npcs_state, items_state))
     }
@@ -353,7 +351,7 @@ impl WorldData {
             items_view.push(view);
         }
         let inv_view = InventoryView {
-            size: inventory.size.clone(),
+            size: inventory.size,
             items: items_view,
         };
         Ok(inv_view)

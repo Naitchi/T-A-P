@@ -1,4 +1,6 @@
-use shared::{characters_enum::Characters, protocol::ProtocolError, tiles_enum::Tile};
+use shared::{
+    characters_enum::Characters, protocol::ProtocolError, tiles_enum::Tile,
+};
 
 pub fn get_character_for_pnj(pnj_type: &str) -> Characters {
     match pnj_type {
@@ -25,7 +27,9 @@ pub fn get_character_for_pnj(pnj_type: &str) -> Characters {
     }
 }
 
-pub fn fill_walls(map_walls: &Vec<String>) -> Result<Vec<Vec<Vec<Tile>>>, ProtocolError> {
+pub fn fill_walls(
+    map_walls: &Vec<String>,
+) -> Result<Vec<Vec<Vec<Tile>>>, ProtocolError> {
     // takes map object, an empty vec and fills it of corresponding tiles readed in map_walls
     let mut map_objects: Vec<Vec<Vec<Tile>>> = Vec::new();
     let mut line: usize = 0;
@@ -185,41 +189,43 @@ pub fn activate_tile(tile: &Tile) -> Tile {
 
 pub fn is_blocking(tile: &Tile) -> bool {
     // tells if the given tile is blocking or not
-    match tile {
+    matches!(
+        tile,
         Tile::WallUp
-        | Tile::WallSub
-        | Tile::WallEnd
-        | Tile::WallClose
-        | Tile::Pillar
-        | Tile::FlipPillar
-        | Tile::WallDiag
-        | Tile::AngleSouthWall
-        | Tile::FlipAngleWall
-        | Tile::SouthWallClose
-        | Tile::HalfWall
-        | Tile::DoubleWall
-        | Tile::WWall1
-        | Tile::WWall2
-        | Tile::NWall1
-        | Tile::NWall2
-        | Tile::SeAngle
-        | Tile::SWall
-        | Tile::SwAngle
-        | Tile::EWall1
-        | Tile::EWall2
-        | Tile::S5
-        | Tile::S4
-        | Tile::DirtyWater
-        | Tile::Bed
-        | Tile::Table1
-        | Tile::Table2
-        | Tile::Table3
-        | Tile::JailE
-        | Tile::JailN
-        | Tile::JailW
-        | Tile::Void => true,
-
-        Tile::Door | Tile::Doorrev | Tile::LatDoor1 | Tile::LatDoor2 => true,
-        _ => false,
-    }
+            | Tile::WallSub
+            | Tile::WallEnd
+            | Tile::WallClose
+            | Tile::Pillar
+            | Tile::FlipPillar
+            | Tile::WallDiag
+            | Tile::AngleSouthWall
+            | Tile::FlipAngleWall
+            | Tile::SouthWallClose
+            | Tile::HalfWall
+            | Tile::DoubleWall
+            | Tile::WWall1
+            | Tile::WWall2
+            | Tile::NWall1
+            | Tile::NWall2
+            | Tile::SeAngle
+            | Tile::SWall
+            | Tile::SwAngle
+            | Tile::EWall1
+            | Tile::EWall2
+            | Tile::S5
+            | Tile::S4
+            | Tile::DirtyWater
+            | Tile::Bed
+            | Tile::Table1
+            | Tile::Table2
+            | Tile::Table3
+            | Tile::JailE
+            | Tile::JailN
+            | Tile::JailW
+            | Tile::Void
+            | Tile::Door
+            | Tile::Doorrev
+            | Tile::LatDoor1
+            | Tile::LatDoor2
+    )
 }

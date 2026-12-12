@@ -11,7 +11,7 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() < 1 || command.parameters.len() > 2 {
+        if command.parameters.is_empty() || command.parameters.len() > 2 {
             return Err(ProtocolError::InvalidArguments);
         }
         if self.players_state.contains_key(&command.parameters[0]) {
@@ -37,17 +37,16 @@ impl WorldData {
             player_name.clone(),
             spawn_coord,
             loc.name.clone(),
-            loc.id.clone(),
+            loc.id,
             false,
             100,
             character,
         );
 
-        let _ = self.respawn_dead_npcs(&id)?;
+        self.respawn_dead_npcs(&id)?;
         self.add_player(to_add);
         let evt_update_room = self.update_room(id.as_ref())?;
-        let mut events = Vec::new();
-        events.push(evt_update_room);
+        let events = vec![evt_update_room];
         Ok((CommandValue::ConnectValue, Some(events)))
     }
 }

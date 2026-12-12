@@ -62,7 +62,7 @@ impl WorldData {
 
     fn evt_move_to_room(&self, event: PlayerMoveRoom) -> Result<Vec<String>, ProtocolError> {
         let mut to_lst_player = Vec::new();
-        if let Some(next_room_id) = event.to_room.clone() {
+        if let Some(next_room_id) = event.to_room {
             to_lst_player = self.get_players_in(&next_room_id);
             let idx_player = to_lst_player
                 .iter()

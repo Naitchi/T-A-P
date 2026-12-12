@@ -212,8 +212,8 @@ impl App {
     fn is_equipement(&self, item_id: &str) -> bool {
         self.data.inventory.as_ref().is_some_and(|inventory| {
             inventory.items.iter().any(|item| {
-                let to_compare = String::from(item.id.clone());
-                to_compare == item_id.to_string()
+                let to_compare = String::from(item.id);
+                to_compare == item_id
                     && matches!(item.item_type, ItemTypeView::Equipement(_))
             })
         })
@@ -292,7 +292,7 @@ impl App {
 
     fn fight_flee(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "ATTACK FLEE") {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.fight_log(&e),
         }
     }
@@ -305,7 +305,7 @@ impl App {
             FightAction::Item(item_id) => self.use_command(&item_id, &target),
         };
         match send_command_to_serv(&mut self.connection.writer, &command) {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.fight_log(&e),
         }
     }
