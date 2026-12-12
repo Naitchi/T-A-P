@@ -114,7 +114,6 @@ pub fn game_loop_thread(
         }
 
         let mut updates = 0;
-        // println!("{:#?}", fix_delta);
         while count_late >= fix_delta && updates < MAX_STEPS {
             if let Ok(events) = world.update_players_movement(fix_delta) {
                 for event in events {
