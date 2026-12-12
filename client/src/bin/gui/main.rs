@@ -10,18 +10,15 @@ mod graphical_entity;
 mod impl_inventory;
 mod input_player;
 mod interaction_menu;
+mod loading_screen;
+mod pause_menu;
 
 use crate::connect_interface::*;
 use crate::game::Game;
 use macroquad::prelude::*;
-use shared::characters_enum::*;
-use shared::entity_state::*;
-use shared::protocol::*;
 use shared::tiles_enum::*;
-use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
-use uuid::Uuid;
 
 struct App {
     writer: TcpStream,
@@ -31,7 +28,7 @@ struct App {
 
 impl App {
     async fn init() -> Option<App> {
-        let (player_name, player_char, writer, event_box) = connect().await?;
+        let (player_name, _player_char, writer, event_box) = connect().await?;
 
         Some(App {
             writer,

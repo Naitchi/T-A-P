@@ -167,7 +167,7 @@ pub fn handle_connection(
     let thread_quit = Arc::clone(&quit);
     let is_connect = Arc::new(AtomicBool::new(false));
     let thread_is_connect = Arc::clone(&is_connect);
-    let username = Arc::new(Mutex::new(String::from(tmp_id.clone())));
+    let username = Arc::new(Mutex::new(tmp_id.clone()));
     let thread_username = Arc::clone(&username);
     thread::spawn(move || {
         client_rx(

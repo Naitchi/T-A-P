@@ -1,21 +1,16 @@
 use crate::game::Game;
 use client::net::send_command_to_serv;
 use macroquad::prelude::*;
-use shared::const_def::PLAYER_SPEED;
-use shared::const_def::TICK_RATE;
 use shared::protocol::QuestsView;
 use shared::protocol::*;
 use shared::struct_fight::Fight;
 use shared::struct_fight::Status::{BLUEWIN, REDWIN};
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 impl Game {
     pub fn interpret_fight_log(&mut self, fight_log: FightLog) {
-        match fight_log.action {
-            FightLogAction::Fled => self.leave_fight(),
-            _ => {}
-        }
+        if let FightLogAction::Fled = fight_log.action { self.leave_fight() }
     }
 
     fn leave_fight(&mut self) {
@@ -68,19 +63,19 @@ impl Game {
         let Some(interaction) = message.to_message() else {
             return;
         };
-        if let Ok(_) = serde_json::from_str::<AttackResult>(&interaction) {
+        if serde_json::from_str::<AttackResult>(&interaction).is_ok() {
             return;
         }
-        if let Ok(_) = serde_json::from_str::<Fight>(&interaction) {
+        if serde_json::from_str::<Fight>(&interaction).is_ok() {
             return;
         }
         if interaction.starts_with("Status: ") {
             return;
         }
-        if let Some(_) = interaction.strip_prefix("TRY_MOVE ") {
+        if interaction.strip_prefix("TRY_MOVE ").is_some() {
             return;
         }
-        if let Some(_) = interaction.strip_prefix("USE EQUIP") {
+        if interaction.strip_prefix("USE EQUIP").is_some() {
             // let texture = self.s_entities.stuff_texture.clone();
             // let Some(player) = self.s_entities.player_mut() else {
             //     return;
@@ -166,8 +161,11 @@ impl Game {
                 }
             }
         }
-        if let Some(cmd_move) = opt_cmd_move {
-            self.change_room(cmd_move);
+
+        if !self.loading_screen {
+            if let Some(cmd_move) = opt_cmd_move {
+                self.change_room(cmd_move);
+            }
         }
     }
 
@@ -217,31 +215,31 @@ impl Game {
         let mut dir_ts: Vec<(char, Option<Instant>)> = Vec::new();
         for d in dir {
             let ts = self.ts_direction.get(&d);
-            dir_ts.push((d.clone(), ts.copied()));
+            dir_ts.push((d, ts.copied()));
         }
-        dir_ts.sort_by(|a, b| b.1.cmp(&a.1));
+        dir_ts.sort_by_key(|a| std::cmp::Reverse(a.1));
         dir_ts.truncate(2);
         if dir_ts.len() == 2 {
             let c1 = dir_ts[0].0;
             let c2 = dir_ts[1].0;
 
             match (c1, c2) {
-                ('N', 'W') | ('W', 'N') => return Some("NW".to_string()),
-                ('N', 'E') | ('E', 'N') => return Some("NE".to_string()),
-                ('S', 'W') | ('W', 'S') => return Some("SW".to_string()),
-                ('S', 'E') | ('E', 'S') => return Some("SE".to_string()),
+                ('N', 'W') | ('W', 'N') => Some("NW".to_string()),
+                ('N', 'E') | ('E', 'N') => Some("NE".to_string()),
+                ('S', 'W') | ('W', 'S') => Some("SW".to_string()),
+                ('S', 'E') | ('E', 'S') => Some("SE".to_string()),
                 _ => {
                     dir_ts.truncate(1);
                     let c3 = dir_ts[0].0.clone().to_string();
-                    return Some(c3);
+                    Some(c3)
                 }
-            };
-        } else if dir_ts.len() > 0 {
+            }
+        } else if !dir_ts.is_empty() {
             dir_ts.truncate(1);
             let c3 = dir_ts[0].0.clone().to_string();
-            return Some(c3);
+            Some(c3)
         } else {
-            return None;
+            None
         }
     }
 

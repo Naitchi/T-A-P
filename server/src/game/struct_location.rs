@@ -33,16 +33,16 @@ impl Location {
         map: Vec<Vec<Vec<Tile>>>,
     ) -> Location {
         Location {
-            id: lc.id.clone(),
+            id: lc.id,
             name: lc.name.clone(),
             description: lc.description.clone(),
-            exits: exits,
+            exits,
             seed: lc.seed.clone(),
             items: items_id.clone(),
-            npcs_id: npcs_id,
+            npcs_id,
             dead_npcs_id: Vec::new(),
             players_name: Vec::new(),
-            map: map,
+            map,
         }
     }
 }

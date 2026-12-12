@@ -82,7 +82,7 @@ impl FightPrivate {
     }
 
     pub fn room_id(&self) -> Uuid {
-        self.room_id.clone()
+        self.room_id
     }
 
     pub fn id(&self) -> Uuid {
@@ -134,7 +134,7 @@ impl FightPrivate {
         }
     }
 
-    pub fn is_a_npc(name: &String, world: &WorldData) -> bool {
+    pub fn is_a_npc(name: &str, world: &WorldData) -> bool {
         Uuid::parse_str(name).is_ok_and(|npc_id| world.pnj_state.contains_key(&npc_id))
     }
 

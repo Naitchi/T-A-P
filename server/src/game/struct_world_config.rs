@@ -107,16 +107,16 @@ impl KillQuest {
                 .count();
 
             if kills_count < requirement.qtt {
-                let txt: String;
-                if requirement.qtt == 1 {
-                    txt = format!("You have to slain {}", requirement.name);
+                
+                let txt: String = if requirement.qtt == 1 {
+                    format!("You have to slain {}", requirement.name)
                 } else {
-                    txt = format!(
+                    format!(
                         "You need to kill {} more {}",
                         requirement.qtt - kills_count,
                         requirement.name
-                    );
-                }
+                    )
+                };
                 return (false, txt, None);
             }
         }
@@ -140,16 +140,16 @@ impl HarvestQuest {
                 .filter(|harvest| *harvest == &requirement.name)
                 .count();
             if items_count < requirement.qtt {
-                let txt: String;
-                if requirement.qtt == 1 {
-                    txt = format!("You have to find one {}", requirement.name);
+                
+                let txt: String = if requirement.qtt == 1 {
+                    format!("You have to find one {}", requirement.name)
                 } else {
-                    txt = format!(
+                    format!(
                         "You need to find {} more {}",
                         requirement.qtt - items_count,
                         requirement.name
-                    );
-                }
+                    )
+                };
                 return (false, txt, None);
             }
         }
@@ -213,7 +213,7 @@ impl Inventory {
         if self.items.contains(&item_id) {
             return true;
         }
-        return false;
+        false
     }
 
     pub fn add_item(&mut self, item_id: Uuid) {

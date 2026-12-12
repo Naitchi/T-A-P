@@ -80,28 +80,19 @@ pub fn get_char_hand(character: Characters) -> Characters {
         _ => character,
     }
 }
-pub fn get_char_normal(character: Characters) -> Characters {
-    match character {
-        Characters::CharPriestFight => Characters::CharPriest,
-        Characters::CharGreenKnightFight => Characters::CharGreenKnight,
-        Characters::CharRedKnightFight => Characters::CharRedKnight,
-        Characters::CharBlueKnightFight => Characters::CharBlueKnight,
-        _ => character,
-    }
-}
 
 pub fn character_type(character: &Characters) -> bool {
-    match character {
+    matches!(
+        character,
         Characters::CharPriest
-        | Characters::CharGreenKnight
-        | Characters::CharRedKnight
-        | Characters::CharBlueKnight
-        | Characters::CharPriestFight
-        | Characters::CharGreenKnightFight
-        | Characters::CharRedKnightFight
-        | Characters::CharBlueKnightFight => true,
-        _ => false,
-    }
+            | Characters::CharGreenKnight
+            | Characters::CharRedKnight
+            | Characters::CharBlueKnight
+            | Characters::CharPriestFight
+            | Characters::CharGreenKnightFight
+            | Characters::CharRedKnightFight
+            | Characters::CharBlueKnightFight
+    )
 }
 
 pub fn rotate_tile(tile: &Tile) -> (f32, bool, bool) {
@@ -176,6 +167,7 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
         Tile::RedCarpet => (9.0, 5.0, 0.0),
         Tile::JailN => (9.0, 8.0, 1.0),
         Tile::JailE => (8.0, 8.0, 2.0),
+        Tile::JailW => (9.0, 9.0, 2.0),
 
         Tile::ArmorHelmet => (4.0, 8.0, 1.0),
         Tile::ArmorChest => (5.0, 8.0, 1.0),
@@ -218,15 +210,15 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
 }
 
 pub fn is_a_door(tile: &Tile) -> bool {
-    match tile {
+    matches!(
+        tile,
         Tile::Door
-        | Tile::LatDoor1
-        | Tile::LatDoor2
-        | Tile::DoorOpen0
-        | Tile::DoorOpen1
-        | Tile::DoorOpen2
-        | Tile::DoorOpen3
-        | Tile::Doorrev => true,
-        _ => false,
-    }
+            | Tile::LatDoor1
+            | Tile::LatDoor2
+            | Tile::DoorOpen0
+            | Tile::DoorOpen1
+            | Tile::DoorOpen2
+            | Tile::DoorOpen3
+            | Tile::Doorrev
+    )
 }

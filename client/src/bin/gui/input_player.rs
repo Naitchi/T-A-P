@@ -12,7 +12,9 @@ impl Game {
     }
 
     fn send_message(&mut self, message: String) {
-        let (command, message_rest) = if let Some(rest) = message.strip_prefix("/JOIN") {
+        let (command, message_rest) = if let Some(rest) =
+            message.strip_prefix("/JOIN")
+        {
             ("GROUP JOIN", rest)
         } else if let Some(rest) = message.strip_prefix("/LEAVE") {
             ("GROUP LEAVE", rest)
@@ -83,7 +85,7 @@ impl Game {
                 player.rev_chatting();
             }
             self.s_chat.current_message.push('>');
-            while let Some(_) = get_char_pressed() {}
+            while get_char_pressed().is_some() {}
         }
         let up = is_key_pressed(KeyCode::W);
         let left = is_key_pressed(KeyCode::A);
@@ -99,10 +101,10 @@ impl Game {
         let d_right = is_key_down(KeyCode::D);
 
         let mut is_down_any = false;
-        if vec![up, left, down, right].iter().any(|&x| x) {
+        if [up, left, down, right].iter().any(|&x| x) {
             self.is_moving = true;
         }
-        if vec![d_up, d_left, d_down, d_right].iter().any(|&x| x) {
+        if [d_up, d_left, d_down, d_right].iter().any(|&x| x) {
             is_down_any = true;
         }
 
@@ -177,62 +179,29 @@ impl Game {
                 player.rev_print_inventory()
             }
         }
-        if is_key_pressed(KeyCode::O) {
-            self.send_command("OPEN");
-        }
         if is_key_pressed(KeyCode::J) {
             self.display_quests = !self.display_quests;
         }
-        if is_key_pressed(KeyCode::Q) {
-            let mut talking_to: Vec<String> = vec![];
-            for x in self.s_entities.entities.iter() {
-                if let Some(player) = self.s_entities.player() {
-                    if self.dist(x.pos, player.pos) < 1.0 {
-                        let entity_id = x.id.clone();
-                        talking_to.push(entity_id);
-                    }
-                }
-            }
-            for entity_id in talking_to.iter() {
-                let te = entity_id.trim_matches('"');
-                self.send_command(&format!("QUEST {}", te.trim()));
-            }
-        }
-        if is_key_pressed(KeyCode::T) {
-            let mut talking_to: Vec<String> = vec![];
-            for x in self.s_entities.entities.iter() {
-                if let Some(player) = self.s_entities.player() {
-                    if self.dist(x.pos, player.pos) < 1.0 {
-                        let entity_id = x.id.clone();
-                        talking_to.push(entity_id);
-                    }
-                }
-            }
-            for entity_id in talking_to.iter() {
-                let te = entity_id.trim_matches('"');
-                self.send_command(&format!("TALK {}", te.trim()));
-            }
-        }
-        if is_key_pressed(KeyCode::G) {
-            let mut grabbing: Vec<String> = vec![];
-            for item in self.s_world.items.iter() {
-                let id_string = String::from(item.id.clone());
-                grabbing.push(id_string);
-            }
-            for item_id in grabbing.iter() {
-                let te = item_id.trim_matches('"');
-                self.send_command(&format!("TAKE {}", te.trim()));
-            }
-        }
         if is_key_pressed(KeyCode::Escape) {
-            running = QUIT;
+            if self.display_quests {
+                self.display_quests = false
+            } else if let Some(player) = self.s_entities.player_mut() {
+                if player.print_inventory {
+                    player.print_inventory = false
+                } else {
+                    running = BREAK
+                }
+            } else {
+                running = BREAK;
+            }
         }
         if let Some(player) = self.s_entities.player_mut() {
             if self.display_quests {
                 draw_quests(player.active_quests.clone(), self.zoom);
             }
             if player.print_inventory {
-                let commands = self.s_inventory.handle_inventory(player, self.zoom);
+                let commands =
+                    self.s_inventory.handle_inventory(player, self.zoom);
                 for command in commands.iter() {
                     self.send_command(command);
                 }

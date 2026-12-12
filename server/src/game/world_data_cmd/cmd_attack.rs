@@ -62,7 +62,7 @@ impl WorldData {
                     if entity.is_npc() {
                         self.get_entity_state(String::from(entity.get_id()).as_str())
                     } else {
-                        self.get_entity_state(&entity.get_name().as_str())
+                        self.get_entity_state(entity.get_name().as_str())
                     }
                 })
                 .collect()
@@ -70,7 +70,7 @@ impl WorldData {
         let result = Fight {
             id: fight.id(),
             status: fight.status().clone(),
-            turn_nb: fight.turn_nb().clone(),
+            turn_nb: *fight.turn_nb(),
             player_turn: fight.current_player().cloned(),
             red: states_of(&fight.red())?,
             blue: states_of(&fight.blue())?,
@@ -102,7 +102,7 @@ impl WorldData {
         players_in_room.remove(idx);
         let player_init_fight = PlayerInitFight {
             player_name: player_name.clone(),
-            players_in_room: players_in_room,
+            players_in_room,
         };
         let fight = self.new_fight_against(&player_name, &npc_id)?;
         let npc_name = self
@@ -127,7 +127,7 @@ impl WorldData {
         self.store_or_finish(fight)?;
         let room_id = self.get_entity(&player_name)?.get_location_id();
         events.extend(self.room_update_of(&room_id));
-        return Ok((CommandValue::FightValue(info_client), Some(events)));
+        Ok((CommandValue::FightValue(info_client), Some(events)))
     }
 
     fn cmd_attack_npc(
@@ -185,7 +185,7 @@ impl WorldData {
         let members_in = fight.members();
         let mut players_in = Vec::new();
         for m in members_in {
-            if self.players_state.get(&m).is_none() {
+            if !self.players_state.contains_key(&m) {
                 continue;
             } else {
                 players_in.push(m.clone());
@@ -382,7 +382,7 @@ impl WorldData {
 
     fn check_can_attack(&self, player_name: &str, npc_id: &Uuid) -> Result<(), ProtocolError> {
         let player = self.get_entity(player_name)?;
-        let npc_id_str = String::from(npc_id.clone());
+        let npc_id_str = String::from(*npc_id);
         let npc = self.get_entity(&npc_id_str)?;
         if npc.get_location_id() != player.get_location_id() {
             return Err(ProtocolError::NpcNotFound);
@@ -695,7 +695,7 @@ impl WorldData {
             );
             self.release_fighters(&fight);
             events.extend(self.room_update_of(&fight.room_id()));
-            return Ok(events);
+            Ok(events)
         } else if fight.is_over() {
             events.push(ServerEvent::UpdateFight(self.get_info_for_client(&fight)?));
             let winner = match fight.status() {
@@ -717,13 +717,10 @@ impl WorldData {
                 .collect();
             let mut enemies_type: Vec<String> = vec![];
             for id_str in losers.iter() {
-                match Uuid::parse_str(id_str) {
-                    Ok(uuid) => {
-                        if let Some(enemy) = self.pnj_state.get(&uuid) {
-                            enemies_type.push(enemy.get_npc_type())
-                        }
+                if let Ok(uuid) = Uuid::parse_str(id_str) {
+                    if let Some(enemy) = self.pnj_state.get(&uuid) {
+                        enemies_type.push(enemy.get_npc_type())
                     }
-                    Err(_) => {}
                 }
             }
             println!("{:#?}", enemies_type);
@@ -734,11 +731,11 @@ impl WorldData {
                 if won {
                     for (_, template) in loot.iter() {
                         let item = template.copy();
-                        let item_id = item.id.clone();
+                        let item_id = item.id;
                         reward.push(item.name.clone());
-                        self.items_state.insert(item_id.clone(), item);
+                        self.items_state.insert(item_id, item);
                         if let Ok(player) = self.get_entity_mut(&name) {
-                            player.add_inventory(item_id.clone());
+                            player.add_inventory(item_id);
                         }
                     }
                     if !reward.is_empty() {
@@ -773,10 +770,10 @@ impl WorldData {
             }
             self.release_fighters(&fight);
             events.extend(self.room_update_of(&fight.room_id()));
-            return Ok(events);
+            Ok(events)
         } else {
             self.fights_state.insert(fight.id(), fight);
-            return Ok(events);
+            Ok(events)
         }
     }
 
@@ -787,18 +784,16 @@ impl WorldData {
         npc_id: &str,
         damage: i32,
     ) -> Result<CommandValue, ProtocolError> {
-        let attacker_hp = self
+        let attacker_hp = *self
             .get_entity(player_name)?
             .get_stats()
             .get("hp")
-            .ok_or(ProtocolError::internal("Error entity dont have hp stat"))?
-            .clone();
-        let target_hp = self
+            .ok_or(ProtocolError::internal("Error entity dont have hp stat"))?;
+        let target_hp = *self
             .get_entity(npc_id)?
             .get_stats()
             .get("hp")
-            .ok_or(ProtocolError::internal("Error entity dont have hp stat"))?
-            .clone();
+            .ok_or(ProtocolError::internal("Error entity dont have hp stat"))?;
         let status = match fight.status() {
             Status::WAITING4START => "waiting",
             Status::RUNNING if fight.team_of(player_name).is_some() => "combat",

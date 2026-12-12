@@ -173,8 +173,7 @@ impl WorldData {
         if command.parameters.len() != 1 {
             return Err(ProtocolError::InvalidArguments);
         }
-        let mut lst_members = Vec::new();
-        lst_members.push(command.username.clone());
+        let lst_members = vec![command.username.clone()];
         let group_name = command.username.clone();
         if self.groups_state.keys().any(|k| *k == group_name) {
             return Err(ProtocolError::AlreadyInGroup);

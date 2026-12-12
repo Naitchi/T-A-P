@@ -49,6 +49,6 @@ pub fn decode(input: &str) -> Result<Command, ProtocolError> {
         parameters,
         username: "".to_string(),
     };
-    let _ = command.check_param()?;
+    command.check_param()?;
     Ok(command)
 }

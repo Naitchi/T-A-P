@@ -12,6 +12,12 @@ pub struct RateWindow {
     count: u32,
 }
 
+impl Default for RateWindow {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl RateWindow {
     pub fn new() -> Self {
         Self { start: Instant::now(), count: 0 }
