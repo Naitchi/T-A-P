@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::assets::{character_coord, get_char_hand, stuff_coord};
-use crate::drawing_utils::draw_asset;
+use crate::drawing_utils::{draw_asset, DrawParams};
 use macroquad::color::Color;
 use macroquad::texture::Texture2D;
 use shared::characters_enum::Characters;
@@ -38,7 +38,7 @@ impl GraphicEntity {
         GraphicEntity {
             name: player_state.name.clone(),
             id: String::from(player_state.id),
-            asset: asset,
+            asset,
             equipement: player_state.equipement.clone(),
             character: player_state.character.clone(),
             pos: player_state.coord,
@@ -117,15 +117,14 @@ impl GraphicEntity {
         }
         for (asset, pos_asset) in assets_to_print.iter() {
             draw_asset(
-                (
-                    tw,
-                    th,
+                DrawParams {
+                    tile_size: (tw, th),
                     pos_map,
-                    *pos_asset,
-                    (self.flip, false),
-                    self.rot,
+                    pos_asset: *pos_asset,
+                    flip: (self.flip, false),
+                    rotation: self.rot,
                     zoom,
-                ),
+                },
                 asset,
                 color,
             );

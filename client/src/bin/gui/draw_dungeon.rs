@@ -1,7 +1,7 @@
 use crate::{
     assets::{items_coord, rotate_tile, tile_coord},
     color_def::{SHADOW, TEXT_COLOR, TORCH_LIGNTING},
-    drawing_utils::draw_asset,
+    drawing_utils::{draw_asset, DrawParams},
     game::Game,
     graphical_entity::GraphicEntity,
 };
@@ -54,15 +54,14 @@ impl Game {
                     match order {
                         0.0 => {
                             draw_asset(
-                                (
-                                    tw,
-                                    th,
-                                    (row as f32, col as f32),
-                                    (x, y),
-                                    (flipx, flipy),
+                                DrawParams {
+                                    tile_size: (tw, th),
+                                    pos_map: (row as f32, col as f32),
+                                    pos_asset: (x, y),
+                                    flip: (flipx, flipy),
                                     rotation,
-                                    self.zoom,
-                                ),
+                                    zoom: self.zoom,
+                                },
                                 &self.s_world.texture_tile,
                                 color,
                             );
@@ -111,15 +110,13 @@ impl Game {
             match order {
                 0.0 => {
                     draw_asset(
-                        (
-                            tw,
-                            th,
-                            (y, x),
-                            (asset_x, asset_y),
-                            (false, false),
-                            0.0,
-                            self.zoom,
-                        ),
+                        DrawParams {
+                            tile_size: (tw, th),
+                            pos_map: (y, x),
+                            pos_asset: (asset_x, asset_y),
+                            zoom: self.zoom,
+                            ..Default::default()
+                        },
                         &self.s_world.texture_items,
                         color,
                     );
@@ -187,15 +184,14 @@ impl Game {
             for (tile_row, col, x, y, rotation, flip, asset, color) in not_printed.iter() {
                 if *tile_row == row {
                     draw_asset(
-                        (
-                            tw,
-                            th,
-                            (*tile_row as f32, *col as f32),
-                            (*x, *y),
-                            *flip,
-                            *rotation,
-                            self.zoom,
-                        ),
+                        DrawParams {
+                            tile_size: (tw, th),
+                            pos_map: (*tile_row as f32, *col as f32),
+                            pos_asset: (*x, *y),
+                            flip: *flip,
+                            rotation: *rotation,
+                            zoom: self.zoom,
+                        },
                         asset,
                         *color,
                     );
@@ -204,15 +200,14 @@ impl Game {
         }
         for (row, col, x, y, rotation, flip, asset, color) in always_last.iter() {
             draw_asset(
-                (
-                    tw,
-                    th,
-                    (*row as f32, *col as f32),
-                    (*x, *y),
-                    *flip,
-                    *rotation,
-                    self.zoom,
-                ),
+                DrawParams {
+                    tile_size: (tw, th),
+                    pos_map: (*row as f32, *col as f32),
+                    pos_asset: (*x, *y),
+                    flip: *flip,
+                    rotation: *rotation,
+                    zoom: self.zoom,
+                },
                 asset,
                 *color,
             );

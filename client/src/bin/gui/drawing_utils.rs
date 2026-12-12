@@ -7,15 +7,43 @@ use shared::protocol::QuestsView;
 use shared::struct_fight::Fight;
 use std::time::Instant;
 
-pub fn draw_asset(
-    drawing_datas: (f32, f32, (f32, f32), (f32, f32), (bool, bool), f32, f32),
-    asset: &Texture2D,
-    lightning_info: Color,
-) {
-    let (tw, th, pos_map, pos_asset, flip, rotation, zoom) = drawing_datas;
-    let (row, col) = pos_map;
-    let (x, y) = pos_asset;
-    let (flipx, flipy) = flip;
+/// Where and how `draw_asset` draws one tile of a texture.
+#[derive(Clone, Copy)]
+pub struct DrawParams {
+    /// Width and height of one tile, in pixels.
+    pub tile_size: (f32, f32),
+    /// Cell on the screen, as (row, col).
+    pub pos_map: (f32, f32),
+    /// Cell in the texture, as (x, y).
+    pub pos_asset: (f32, f32),
+    /// (flip_x, flip_y).
+    pub flip: (bool, bool),
+    pub rotation: f32,
+    pub zoom: f32,
+}
+
+impl Default for DrawParams {
+    fn default() -> Self {
+        DrawParams {
+            tile_size: (0.0, 0.0),
+            pos_map: (0.0, 0.0),
+            pos_asset: (0.0, 0.0),
+            flip: (false, false),
+            rotation: 0.0,
+            zoom: 1.0,
+        }
+    }
+}
+
+pub fn draw_asset(params: DrawParams, asset: &Texture2D, lightning_info: Color) {
+    let DrawParams {
+        tile_size: (tw, th),
+        pos_map: (row, col),
+        pos_asset: (x, y),
+        flip: (flipx, flipy),
+        rotation,
+        zoom,
+    } = params;
 
     let draw_x = (col * tw * zoom).floor();
     let draw_y = (row * th * zoom).floor();
