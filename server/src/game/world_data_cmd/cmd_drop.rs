@@ -63,9 +63,7 @@ impl WorldData {
             }
         }
         let item_id: Uuid = item_mut.id;
-        let _ = mut_player
-            .get_mut_inventory()
-            .remove_item(item_id)?;
+        let _ = mut_player.get_mut_inventory().remove_item(item_id)?;
         mut_location.items.push(item_id);
         item_mut.pos = mut_player.get_coord();
         let location_id = mut_location.id;
@@ -77,7 +75,8 @@ impl WorldData {
         let event_update_room = self.update_room(&location_id)?;
         let mut events = Vec::new();
         events.push(event_update_room);
-        let event_update_inventory = self.update_inventory(&command.username.clone())?;
+        let event_update_inventory =
+            self.update_inventory(&command.username.clone())?;
         events.push(event_update_inventory);
         Ok((CommandValue::DropValue(item_id.to_string()), Some(events)))
     }

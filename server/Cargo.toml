@@ -11,8 +11,6 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
 yaml_serde = "0.10.7"
 uuid = { version = "1", features = ["v4", "serde"] }
-typetag = "0.2"
 rand = "0.8"
-hashheap = "0.3.1"
 chrono = "0.4.45"
 dotenvy = "0.15.7"
