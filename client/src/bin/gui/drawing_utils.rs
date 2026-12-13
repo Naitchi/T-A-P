@@ -166,6 +166,31 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
     );
 }
 
+pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, map_height: f32) {
+    let max_height: f32 = 2.0 * map_height / 3.0;
+    let font_size = (7.0 * zoom) as u16;
+    let line_height = 10.0 * zoom;
+    let log_x = map_width;
+    for (i, text) in logs.iter().rev().enumerate() {
+        let y = max_height - 10.0 * zoom - (i + 1) as f32 * line_height;
+        draw_text(text, log_x, y, font_size as f32, TEXT_COLOR);
+    }
+    // let font_size = 7.0 * zoom;
+    // let line_height = font_size * 1.3;
+    // let margin = 5.0 * zoom;
+    // let padding = 3.0 * zoom;
+    // let panel_height = logs.len() as f32 * line_height + padding * 2.0;
+    // let log_x = map_width + margin;
+    // // let log_y = margin;
+    // let log_y = (map_height - margin - panel_height)
+    //     .min(screen_height() - margin - panel_height)
+    //     .max(0.0);
+    // for (i, text) in logs.iter().rev().enumerate() {
+    //     let y = log_y - 10.0 * zoom - (i + 1) as f32 * line_height;
+    //     draw_text(text, log_x, y, font_size as f32, TEXT_COLOR);
+    // }
+}
+
 pub fn draw_hud(
     player: &GraphicEntity,
     players_connected: u32,
