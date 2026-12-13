@@ -51,9 +51,13 @@ pub struct LocationConfig {
 #[derive(Debug, Deserialize, Clone)]
 pub struct NpcStats {
     pub hp: i32,
+    pub hp_max: i32,
+    pub speed: i32,
+    pub attack: i32,
+    pub defense: i32,
 
-    #[serde(default)]
-    pub speed: Option<i32>,
+    // #[serde(default)]
+    // pub speed: Option<i32>,
 
     #[serde(default)]
     pub inventory: Vec<(String, u32)>,

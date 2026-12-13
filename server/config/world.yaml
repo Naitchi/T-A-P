@@ -477,10 +477,14 @@ npcs:
     dialogue: ["Welcome to my shop!", "What can I get for you today?"]
     stats:
         hp: 15
-        inventory:
-          - ["ale", 3]
-          - ["underweare", 1]
-          - ["potion", 5]
+        hp_max: 15
+        speed: 15
+        attack: 15
+        defense: 20
+    inventory:
+      - ["ale", 3]
+      - ["underweare", 1]
+      - ["potion", 5]
     enemy: false
 
   priest:
@@ -489,6 +493,10 @@ npcs:
     dialogue: ["My knees hurts", "It will be raining tomorow"]
     stats:
         hp: 50
+        hp_max: 50
+        speed: 15
+        attack: 15
+        defense: 20
     enemy: false
   
   prisoner:
@@ -497,6 +505,10 @@ npcs:
     dialogue: ["Hey adventurer, come here", "I'm starved please help me !"]
     stats:
         hp: 25
+        hp_max: 25
+        speed: 15
+        attack: 15
+        defense: 20
     quest: "bring_food"
     enemy: false
   
@@ -506,6 +518,10 @@ npcs:
     dialogue: ["Sadly the kitchen is closed.", "I never saw it opened"]
     stats:
         hp: 1
+        hp_max: 1
+        speed: 15
+        attack: 15
+        defense: 20
     quest: "bring_garlic_for_cook"
     enemy: false
 
@@ -515,6 +531,10 @@ npcs:
     dialogue: ["Hey, I was expecting you !", "Welcome to the dungeon !", "Mmmmmh you don't look as i wanted", "Let me work now"]
     stats:
         hp: 2147483647
+        hp_max: 2147483647
+        speed: 15
+        attack: 15
+        defense: 20
     quest: "the_truth"
     enemy: false
 
@@ -524,6 +544,10 @@ npcs:
     dialogue: ["Please go slain the orc in the basment !", "I used to be an adventurer like you, then I took an arrow in the knee."]
     stats:
         hp: 125
+        hp_max: 125
+        speed: 15
+        attack: 15
+        defense: 20
     quest: "slain_orc"
     enemy: false
   
@@ -533,6 +557,10 @@ npcs:
     dialogue: ["Zzzzzzzz", "zZzzzzzz", "zzZzzzzz", "zzzZzzzz", "zzzzZzzz", "zzzzzZzz", "zzzzzzZz", "zzzzzzzZ"]
     stats:
         hp: 125
+        hp_max: 125
+        speed: 15
+        attack: 15
+        defense: 20
     enemy: false
   
   soldier2:
@@ -541,6 +569,10 @@ npcs:
     dialogue: ["zzzzzzzZ", "zzzzzzZz", "zzzzzZzz", "zzzzZzzz",  "zzzZzzzz", "zzZzzzzz",  "zZzzzzzz","Zzzzzzzz"]
     stats:
         hp: 125
+        hp_max: 125
+        speed: 15
+        attack: 15
+        defense: 20
     enemy: false
 
   cat:
@@ -549,6 +581,10 @@ npcs:
     dialogue: ["MEW", "mew", "Mew", "meeeeeeeew", "How did i get here ?", "MIAAAAAAAAOUUUUUUUUUUU", "PRRRRRRRRRRRRR"]
     stats:
         hp: 5
+        hp_max: 5
+        speed: 15
+        attack: 15
+        defense: 20
     enemy: false
 
   rock:
@@ -556,6 +592,10 @@ npcs:
     description: "A big rock with strong arms and two legs."
     stats:
         hp: 300
+        hp_max: 300
+        speed: 15
+        attack: 15
+        defense: 20
     dialogue: ["Who created me like this ?", "I can't eat", "I can't feel", "I have no purpose"]
     quest: "slain_for_salvation"
     enemy: true
@@ -565,6 +605,10 @@ npcs:
     description: "A two headed orc, only wearing underpants"
     stats:
         hp: 100
+        hp_max: 100
+        speed: 15
+        attack: 15
+        defense: 20
         inventory: 
           - ["underweare", 1]
     enemy: true
@@ -574,6 +618,10 @@ npcs:
     description: "A soul of a forgotten person"
     stats:
         hp: 1
+        hp_max: 1
+        speed: 15
+        attack: 15
+        defense: 20
     dialogue: ["*you only hear a distant whisper*"]
     enemy: false
 
@@ -582,6 +630,10 @@ npcs:
     description: "A terrifying zombie, discovering the sensation of hunger looking at you."
     stats:
       hp: 10
+      hp_max: 10
+      speed: 15
+      attack: 15
+      defense: 200
       inventory: 
         - ["garlic", 2]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
@@ -592,6 +644,10 @@ npcs:
     description: "A terrifying zombie, discovering the sensation of hunger looking at you."
     stats:
       hp: 10
+      hp_max: 10
+      speed: 15
+      attack: 15
+      defense: 200
       inventory: 
         - ["rotten_flesh", 5]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
@@ -602,6 +658,10 @@ npcs:
     description: "A terrifying zombie, discovering the sensation of hunger looking at you."
     stats:
       hp: 10
+      hp_max: 10
+      speed: 15
+      attack: 15
+      defense: 200
       inventory: 
         - ["rotten_flesh", 1]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
@@ -612,6 +672,10 @@ npcs:
     description: "A weird vampire, with a large coat"
     stats:
       hp: 500
+      hp_max: 500
+      speed: 15
+      attack: 15
+      defense: 20
     dialogue: ["I always wanted to try garlic", "I'm only the third oldest person in this place !", "What purpose will you serve ?"]
     quest: "bring_garlic"
     enemy: false
@@ -621,6 +685,10 @@ npcs:
     description: "A regular human, if you forget that he has absolutely no clothes."
     stats:
       hp: 5
+      hp_max: 5
+      speed: 15
+      attack: 15
+      defense: 20
     dialogue: ["I'm so cold, can you bring me something to wear ?", "Who can forget to put me some clothes ?", "The responsible must be senile !"]
     quest: "bring_clothes"
     enemy: false
@@ -630,6 +698,10 @@ npcs:
     description: "A floating three eyed man, builder and breather of all life"
     stats:
       hp: 2147483647
+      hp_max: 2147483647
+      speed: 15
+      attack: 15
+      defense: 20
     dialogue: ["*You only hear unintelligible incantations*"]
     quest: "a_lost_fight"
     enemy: true
@@ -639,6 +711,10 @@ npcs:
     description: "A squeleton with a scythe"
     stats:
       hp: 1
+      hp_max: 1
+      speed: 15
+      attack: 15
+      defense: 20
     dialogue: [ "Do not fear me, traveler.", "Everyone ends up in my arms sooner or later.", "I can bring back those who fall.", "Consider it a courtesy."]
     enemy: false
 
