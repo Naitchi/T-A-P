@@ -114,6 +114,7 @@ impl WorldData {
         let player = self.get_entity_mut(name)?;
         let old_room_id = player.get_location_id();
         player.respawn(&spawn_name, &spawn_id)?;
+        let player_name = player.get_name();
         let hp = *player.get_hp()?;
         log(
             Level::Info,
@@ -133,6 +134,8 @@ impl WorldData {
         if let Ok(event) = self.update_room(&spawn_id) {
             events.push(event);
         }
+        let p_state = self.get_entity_state(&player_name)?;
+        events.push(ServerEvent::UpdatePlayerState(p_state));
         Ok(events)
     }
 

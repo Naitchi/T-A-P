@@ -359,6 +359,7 @@ impl Entity {
         self.stats.insert("hp".to_string(), new_hp);
         self.in_fight = false;
         self.set_location(location_name, location_id);
+        self.coord = (3.0, 5.0);
         Ok(())
     }
 

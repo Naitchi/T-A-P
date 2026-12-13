@@ -62,6 +62,9 @@ impl WorldData {
                 return Err(ProtocolError::ItemInUse);
             }
         }
+        if let ItemType::Special(_) = item_mut.item_type.clone() {
+            return Err(ProtocolError::InvalidArguments);
+        }
         let item_id: Uuid = item_mut.id;
         let _ = mut_player.get_mut_inventory().remove_item(item_id)?;
         mut_location.items.push(item_id);
