@@ -633,7 +633,7 @@ npcs:
       hp_max: 10
       speed: 15
       attack: 15
-      defense: 200
+      defense: 20
       inventory: 
         - ["garlic", 2]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
@@ -647,7 +647,7 @@ npcs:
       hp_max: 10
       speed: 15
       attack: 15
-      defense: 200
+      defense: 20
       inventory: 
         - ["rotten_flesh", 5]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
@@ -661,7 +661,7 @@ npcs:
       hp_max: 10
       speed: 15
       attack: 15
-      defense: 200
+      defense: 20
       inventory: 
         - ["rotten_flesh", 1]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
