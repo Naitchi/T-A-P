@@ -102,6 +102,9 @@ pub fn game_loop_thread(
                 Err(error) => {
                     if let Ok(tx) = connections.get_sender(username.clone()) {
                         send_error(&tx, &error, &username);
+                        if command.command_type == CommandType::Connect {
+                            let _ = tx.send("CLIENT CONNECT_FAILED".to_string());
+                        }
                     } else {
                         log(
                             Level::Error,

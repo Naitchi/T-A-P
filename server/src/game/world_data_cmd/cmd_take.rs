@@ -26,7 +26,7 @@ impl WorldData {
             self.get_mut_cmd_take(&command.username, location_id)?;
         let item: &Item = items_state
             .iter()
-            .find(|(_, item)| item.name == item_id_str && location.items.contains(&item.id))
+            .find(|(_, item)| item.name.to_lowercase() == item_id_str.to_lowercase() && location.items.contains(&item.id))
             .map(|(_, item)| item)
             .or_else(|| {
                 Uuid::parse_str(&item_id_str)

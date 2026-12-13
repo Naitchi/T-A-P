@@ -150,9 +150,9 @@ impl Entity {
         let mut stats = HashMap::new();
         stats.insert("hp".to_string(), npc.stats.hp);
         stats.insert("hp_max".to_string(), npc.stats.hp);
-        stats.insert("speed".to_string(), npc.stats.speed.unwrap_or(10));
-        stats.insert("attack".to_string(), 10);
-        stats.insert("defense".to_string(), 10);
+        stats.insert("speed".to_string(), npc.stats.speed);
+        stats.insert("attack".to_string(), npc.stats.attack);
+        stats.insert("defense".to_string(), npc.stats.defense);
         let result = Entity {
             id: generate_uuid(),
             name: npc.name.clone(),

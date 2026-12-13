@@ -53,8 +53,8 @@ impl WorldData {
     pub fn use_item_logged(&mut self, command: &Command) -> Result<ItemUse, ProtocolError> {
         let player_name = &command.username;
         let item_id_str = &command.parameters[1];
-        let item_id = Uuid::parse_str(item_id_str).map_err(|e| {
-            ProtocolError::internal(&format!("Error Uuid::parse_str. Error: {}", e))
+        let item_id = Uuid::parse_str(item_id_str).map_err(|_| {
+            ProtocolError::InvalidArguments
         })?;
         let target_id = &command.parameters[2];
         let item = self.get_item(&item_id)?;
@@ -114,6 +114,12 @@ impl WorldData {
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
         if command.parameters.len() < 2 || command.parameters.len() > 3 {
             return Err(ProtocolError::InvalidArguments);
+        }
+        let player = self.get_entity(&command.username)?;
+        let item_id = Uuid::parse_str(command.parameters[1].as_ref())
+            .map_err(|_| ProtocolError::InvalidArguments)?;
+        if !player.get_inventory().items.contains(&item_id) {
+            return Err(ProtocolError::ItemNotInInventory)
         }
         let result = match command.parameters[0].to_uppercase().as_str() {
             "CONSUM" => self.cmd_use_consumable(command),
@@ -237,7 +243,7 @@ impl WorldData {
         item_id: &str,
     ) -> Result<(&mut Entity, Option<&mut Entity>, &mut Item), ProtocolError> {
         let item_id_uuid = Uuid::parse_str(item_id)
-            .map_err(|e| ProtocolError::internal(&format!("Error during Uuid::parse_str {}", e)))?;
+            .map_err(|_| ProtocolError::InvalidArguments)?;
 
         let WorldData {
             players_state,
@@ -247,9 +253,7 @@ impl WorldData {
         } = self;
         let mut target_uuid: Option<Uuid> = None;
         if !players_state.contains_key(target_name) {
-            target_uuid = Some(Uuid::parse_str(target_name).map_err(|e| {
-                ProtocolError::internal(&format!("Error during convert str to uuid {}", e))
-            })?);
+            target_uuid = Some(Uuid::parse_str(target_name).map_err(|_| ProtocolError::InvalidArguments)?);
         }
 
         let item = items_state
@@ -294,7 +298,7 @@ impl WorldData {
         } = self;
 
         let item_id_uuid = Uuid::parse_str(item_id)
-            .map_err(|e| ProtocolError::internal(&format!("Error Uuid::parse_str {}", e)))?;
+            .map_err(|_| ProtocolError::InvalidArguments)?;
         let player = players_state
             .get(player_name)
             .ok_or(ProtocolError::PlayerNotFound)?;

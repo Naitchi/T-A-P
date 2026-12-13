@@ -9,10 +9,7 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 1 {
-            return Err(ProtocolError::InvalidArguments);
-        }
-        let direction = command.parameters[0].clone();
+        let direction = command.parameters[0].clone().to_lowercase();
         let (actual_room_id, (x, y)) = {
             let player = self
                 .players_state
