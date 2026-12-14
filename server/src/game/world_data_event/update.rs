@@ -89,7 +89,7 @@ impl WorldData {
                 let entity = self.get_entity(String::from(state.id).as_str()).ok()?;
                 let definition = self.world_config.npcs.get(&entity.get_npc_type())?;
                 Some((
-                    String::from(state.id.clone()),
+                    String::from(state.id),
                     definition.description.clone(),
                 ))
             })
@@ -110,10 +110,11 @@ impl WorldData {
             .ok_or(ProtocolError::internal("Err no start location"))?;
         let spawn_id = spawn.id;
         let spawn_name = spawn.name.clone();
-        let _ = self.respawn_dead_npcs(&spawn_id)?;
+        self.respawn_dead_npcs(&spawn_id)?;
         let player = self.get_entity_mut(name)?;
         let old_room_id = player.get_location_id();
         player.respawn(&spawn_name, &spawn_id)?;
+        let player_name = player.get_name();
         let hp = *player.get_hp()?;
         log(
             Level::Info,
@@ -133,6 +134,8 @@ impl WorldData {
         if let Ok(event) = self.update_room(&spawn_id) {
             events.push(event);
         }
+        let p_state = self.get_entity_state(&player_name)?;
+        events.push(ServerEvent::UpdatePlayerState(p_state));
         Ok(events)
     }
 

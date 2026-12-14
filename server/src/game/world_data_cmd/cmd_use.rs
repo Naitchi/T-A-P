@@ -53,8 +53,8 @@ impl WorldData {
     pub fn use_item_logged(&mut self, command: &Command) -> Result<ItemUse, ProtocolError> {
         let player_name = &command.username;
         let item_id_str = &command.parameters[1];
-        let item_id = Uuid::parse_str(item_id_str).map_err(|e| {
-            ProtocolError::internal(&format!("Error Uuid::parse_str. Error: {}", e))
+        let item_id = Uuid::parse_str(item_id_str).map_err(|_| {
+            ProtocolError::InvalidArguments
         })?;
         let target_id = &command.parameters[2];
         let item = self.get_item(&item_id)?;
@@ -115,6 +115,12 @@ impl WorldData {
         if command.parameters.len() < 2 || command.parameters.len() > 3 {
             return Err(ProtocolError::InvalidArguments);
         }
+        let player = self.get_entity(&command.username)?;
+        let item_id = Uuid::parse_str(command.parameters[1].as_ref())
+            .map_err(|_| ProtocolError::InvalidArguments)?;
+        if !player.get_inventory().items.contains(&item_id) {
+            return Err(ProtocolError::ItemNotInInventory)
+        }
         let result = match command.parameters[0].to_uppercase().as_str() {
             "CONSUM" => self.cmd_use_consumable(command),
             "EQUIP" => self.cmd_use_equipement(command),
@@ -152,7 +158,7 @@ impl WorldData {
             }
             consum.amont -= 1;
             if consum.amont < 1 {
-                let _ = player.get_mut_inventory().remove_item(item.id.clone());
+                let _ = player.get_mut_inventory().remove_item(item.id);
             }
         }
         let player_state = self.get_entity_state(&command.username)?;
@@ -160,8 +166,8 @@ impl WorldData {
         events.push(event_p);
         let response = format!("CONSUM {}", command.parameters[1].clone());
         if let Some(id) = targ_id_name {
-            let target_state: EntityState;
-            target_state = self.get_entity_state(&id)?;
+            
+            let target_state: EntityState = self.get_entity_state(&id)?;
             let event_t = ServerEvent::UpdatePlayerState(target_state);
             events.push(event_t);
         }
@@ -185,20 +191,20 @@ impl WorldData {
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 let mod_stat = equipement.get_mod_stats();
                 let reverse_mod = reverse_stats_mod(&mod_stat);
-                let _ = player.apply_mod_stats(&reverse_mod)?;
+                player.apply_mod_stats(&reverse_mod)?;
             } else if let Some(old_i) = old_item {
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 if let ItemType::Equipement(old_equip) = &mut old_i.item_type {
                     old_equip.equiped = !old_equip.equiped;
                     let reverse_old_mod = reverse_stats_mod(&old_equip.get_mod_stats());
-                    let _ = player.apply_mod_stats(&reverse_old_mod)?;
+                    player.apply_mod_stats(&reverse_old_mod)?;
                 }
                 player.equipement_add(item.id, equipement)?;
-                let _ = player.apply_mod_stats(&mod_stat)?;
+                player.apply_mod_stats(&mod_stat)?;
             } else {
                 if let ItemType::Equipement(equip) = item.item_type.clone() {
-                    let _ = player.equipement_add(item.id.clone(), &equip)?;
-                    let _ = player.apply_mod_stats(&mod_stat)?;
+                    player.equipement_add(item.id, &equip)?;
+                    player.apply_mod_stats(&mod_stat)?;
                 }
             }
         } else {
@@ -237,7 +243,7 @@ impl WorldData {
         item_id: &str,
     ) -> Result<(&mut Entity, Option<&mut Entity>, &mut Item), ProtocolError> {
         let item_id_uuid = Uuid::parse_str(item_id)
-            .map_err(|e| ProtocolError::internal(&format!("Error during Uuid::parse_str {}", e)))?;
+            .map_err(|_| ProtocolError::InvalidArguments)?;
 
         let WorldData {
             players_state,
@@ -247,9 +253,7 @@ impl WorldData {
         } = self;
         let mut target_uuid: Option<Uuid> = None;
         if !players_state.contains_key(target_name) {
-            target_uuid = Some(Uuid::parse_str(target_name).map_err(|e| {
-                ProtocolError::internal(&format!("Error during convert str to uuid {}", e))
-            })?);
+            target_uuid = Some(Uuid::parse_str(target_name).map_err(|_| ProtocolError::InvalidArguments)?);
         }
 
         let item = items_state
@@ -294,7 +298,7 @@ impl WorldData {
         } = self;
 
         let item_id_uuid = Uuid::parse_str(item_id)
-            .map_err(|e| ProtocolError::internal(&format!("Error Uuid::parse_str {}", e)))?;
+            .map_err(|_| ProtocolError::InvalidArguments)?;
         let player = players_state
             .get(player_name)
             .ok_or(ProtocolError::PlayerNotFound)?;
@@ -320,9 +324,9 @@ impl WorldData {
                 let mut_player = players_state
                     .get_mut(player_name)
                     .ok_or(ProtocolError::PlayerNotFound)?;
-                return Ok((mut_player, i, old_item));
+                Ok((mut_player, i, old_item))
             } else {
-                return Err(ProtocolError::ItemNotFound);
+                Err(ProtocolError::ItemNotFound)
             }
         } else {
             let mut_player = players_state
@@ -331,7 +335,7 @@ impl WorldData {
             let mut_item = items_state
                 .get_mut(&item_id_uuid)
                 .ok_or(ProtocolError::ItemNotFound)?;
-            return Ok((mut_player, mut_item, None));
+            Ok((mut_player, mut_item, None))
         }
     }
 }

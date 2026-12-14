@@ -83,7 +83,7 @@ impl Game {
                 player.rev_chatting();
             }
             self.s_chat.current_message.push('>');
-            while let Some(_) = get_char_pressed() {}
+            while get_char_pressed().is_some() {}
         }
         let up = is_key_pressed(KeyCode::W);
         let left = is_key_pressed(KeyCode::A);
@@ -99,13 +99,25 @@ impl Game {
         let d_right = is_key_down(KeyCode::D);
 
         let mut is_down_any = false;
-        if vec![up, left, down, right].iter().any(|&x| x) {
+        let mut keys_down: Vec<String> = Vec::new();
+        if [up, left, down, right].iter().any(|&x| x) {
             self.is_moving = true;
         }
-        if vec![d_up, d_left, d_down, d_right].iter().any(|&x| x) {
+        if [d_up, d_left, d_down, d_right].iter().any(|&x| x) {
             is_down_any = true;
         }
-
+        if d_up {
+            keys_down.push("W".to_string());
+        }
+        if d_down {
+            keys_down.push("S".to_string());
+        }
+        if d_left {
+            keys_down.push("A".to_string());
+        }
+        if d_right {
+            keys_down.push("D".to_string());
+        }
         if u_up {
             let idx = self.direction.iter().position(|d| *d == 'N');
             if let Some(i) = idx {
@@ -165,7 +177,7 @@ impl Game {
             }
         } else {
             if let Some(d) = formated_dir.clone() {
-                if d != self.last_direction {
+                if d != self.last_direction && match_keys_pressed_dir(&keys_down, d.clone()){
                     self.send_command(&format!("TRY_MOVE START {}", d));
                     self.last_direction = d;
                 }
@@ -177,55 +189,21 @@ impl Game {
                 player.rev_print_inventory()
             }
         }
-        if is_key_pressed(KeyCode::O) {
-            self.send_command("OPEN");
-        }
         if is_key_pressed(KeyCode::J) {
             self.display_quests = !self.display_quests;
         }
-        if is_key_pressed(KeyCode::Q) {
-            let mut talking_to: Vec<String> = vec![];
-            for x in self.s_entities.entities.iter() {
-                if let Some(player) = self.s_entities.player() {
-                    if self.dist(x.pos, player.pos) < 1.0 {
-                        let entity_id = x.id.clone();
-                        talking_to.push(entity_id);
-                    }
-                }
-            }
-            for entity_id in talking_to.iter() {
-                let te = entity_id.trim_matches('"');
-                self.send_command(&format!("QUEST {}", te.trim()));
-            }
-        }
-        if is_key_pressed(KeyCode::T) {
-            let mut talking_to: Vec<String> = vec![];
-            for x in self.s_entities.entities.iter() {
-                if let Some(player) = self.s_entities.player() {
-                    if self.dist(x.pos, player.pos) < 1.0 {
-                        let entity_id = x.id.clone();
-                        talking_to.push(entity_id);
-                    }
-                }
-            }
-            for entity_id in talking_to.iter() {
-                let te = entity_id.trim_matches('"');
-                self.send_command(&format!("TALK {}", te.trim()));
-            }
-        }
-        if is_key_pressed(KeyCode::G) {
-            let mut grabbing: Vec<String> = vec![];
-            for item in self.s_world.items.iter() {
-                let id_string = String::from(item.id.clone());
-                grabbing.push(id_string);
-            }
-            for item_id in grabbing.iter() {
-                let te = item_id.trim_matches('"');
-                self.send_command(&format!("TAKE {}", te.trim()));
-            }
-        }
         if is_key_pressed(KeyCode::Escape) {
-            running = QUIT;
+            if self.display_quests {
+                self.display_quests = false
+            } else if let Some(player) = self.s_entities.player_mut() {
+                if player.print_inventory {
+                    player.print_inventory = false
+                } else {
+                    running = BREAK
+                }
+            } else {
+                running = BREAK;
+            }
         }
         if let Some(player) = self.s_entities.player_mut() {
             if self.display_quests {
@@ -240,4 +218,20 @@ impl Game {
         }
         running
     }
+}
+
+pub fn match_keys_pressed_dir(keys: &[String], dir: String) -> bool {
+    let expected: &[&str] = match dir.as_ref() {
+        "N" => &["W"],
+        "S" => &["S"],
+        "W" => &["A"],
+        "E" => &["D"],
+        "NW" => &["W", "A"],
+        "NE" => &["W", "D"],
+        "SW" => &["S", "A"],
+        "SE" => &["S", "D"],
+        _ => return false,
+    };
+
+    keys.len() == expected.len() && expected.iter().all(|key| keys.iter().any(|k| k == key))
 }

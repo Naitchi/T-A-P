@@ -1,6 +1,4 @@
-use crate::color_def::{
-    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
-};
+use crate::color_def::{BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM};
 use crate::drawing_utils::draw_button;
 use crate::game::{InventoryCategory, InventoryGUI};
 use crate::graphical_entity::GraphicEntity;
@@ -36,16 +34,12 @@ fn draw_text_fit(text: &str, x: f32, y: f32, font_size: f32, color: Color, max_x
 impl InventoryGUI {
     fn handle_consummable(
         &self,
-        panel_x: f32,
-        max_x: f32,
-        item_y: f32,
-        line_height: f32,
-        margin: f32,
-        zoom: f32,
+        display_data: (f32, f32, f32, f32, f32, f32),
         quantity: u32,
         item: &ItemView,
         player: &GraphicEntity,
     ) -> Vec<String> {
+        let (panel_x, max_x, item_y, line_height, margin, zoom) = display_data;
         let mut commands = vec![];
         let item_str = format!("Item: {}, quantity: {}", item.name, quantity);
         let name_y = item_y + line_height;
@@ -68,12 +62,8 @@ impl InventoryGUI {
         let button_y = name_y - button_height;
 
         if draw_button(
-            buttons_x,
-            button_y,
-            button_width,
-            button_height,
+            (buttons_x, button_y, button_width, button_height, zoom),
             "Use",
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -81,12 +71,14 @@ impl InventoryGUI {
             commands.push(format!("USE CONSUM {} {}", item.id, player.name));
         }
         if draw_button(
-            buttons_x + button_width + button_spacing,
-            button_y,
-            button_width,
-            button_height,
+            (
+                buttons_x + button_width + button_spacing,
+                button_y,
+                button_width,
+                button_height,
+                zoom,
+            ),
             "Drop",
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -115,15 +107,11 @@ impl InventoryGUI {
 
     fn handle_currency(
         &self,
-        panel_x: f32,
-        max_x: f32,
-        item_y: f32,
-        line_height: f32,
-        margin: f32,
-        zoom: f32,
+        display_data: (f32, f32, f32, f32, f32, f32),
         quantity: u32,
         item: &ItemView,
     ) -> Vec<String> {
+        let (panel_x, max_x, item_y, line_height, margin, zoom) = display_data;
         let mut commands = vec![];
         let item_str = format!("Item: {}, quantity: {}", item.name, quantity);
         let name_y = item_y + line_height;
@@ -144,12 +132,8 @@ impl InventoryGUI {
         let button_y = name_y - button_height;
 
         if draw_button(
-            buttons_x,
-            button_y,
-            button_width,
-            button_height,
+            (buttons_x, button_y, button_width, button_height, zoom),
             "Drop",
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -170,16 +154,12 @@ impl InventoryGUI {
 
     fn handle_equipement(
         &self,
-        panel_x: f32,
-        max_x: f32,
-        item_y: f32,
-        line_height: f32,
-        margin: f32,
-        zoom: f32,
+        display_data: (f32, f32, f32, f32, f32, f32),
         item: &ItemView,
         player: &GraphicEntity,
         equiped: bool,
     ) -> Vec<String> {
+        let (panel_x, max_x, item_y, line_height, margin, zoom) = display_data;
         let mut commands = vec![];
         let item_str = format!("Item: {}", item.name);
         let name_y = item_y + line_height;
@@ -209,12 +189,14 @@ impl InventoryGUI {
         if equiped {
             text = "Unequip";
         } else if draw_button(
-            buttons_x + button_width + button_spacing,
-            button_y,
-            button_width,
-            button_height,
+            (
+                buttons_x + button_width + button_spacing,
+                button_y,
+                button_width,
+                button_height,
+                zoom,
+            ),
             "Drop",
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -222,12 +204,8 @@ impl InventoryGUI {
             commands.push(format!("DROP {}", item.id));
         }
         if draw_button(
-            buttons_x,
-            button_y,
-            button_width,
-            button_height,
+            (buttons_x, button_y, button_width, button_height, zoom),
             text,
-            zoom,
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
@@ -256,15 +234,11 @@ impl InventoryGUI {
 
     fn handle_special_item(
         &self,
-        panel_x: f32,
-        max_x: f32,
-        item_y: f32,
-        line_height: f32,
-        margin: f32,
-        zoom: f32,
+        display_data: (f32, f32, f32, f32, f32, f32),
         item: &ItemView,
         quest: &Vec<String>,
     ) -> Vec<String> {
+        let (panel_x, max_x, item_y, line_height, margin, zoom) = display_data;
         let commands = vec![];
         let name_y = item_y + line_height;
 
@@ -336,44 +310,24 @@ impl InventoryGUI {
             let max_x = panel_x + panel_width - margin;
             let new_commands = match &item.item_type {
                 ItemTypeView::Consumable(consumable) => self.handle_consummable(
-                    panel_x,
-                    max_x,
-                    item_y,
-                    line_height,
-                    margin,
-                    zoom,
+                    (panel_x, max_x, item_y, line_height, margin, zoom),
                     consumable.amont,
                     item,
                     player,
                 ),
                 ItemTypeView::Currency(currency) => self.handle_currency(
-                    panel_x,
-                    max_x,
-                    item_y,
-                    line_height,
-                    margin,
-                    zoom,
+                    (panel_x, max_x, item_y, line_height, margin, zoom),
                     currency.amont,
                     item,
                 ),
                 ItemTypeView::Equipement(equipement) => self.handle_equipement(
-                    panel_x,
-                    max_x,
-                    item_y,
-                    line_height,
-                    margin,
-                    zoom,
+                    (panel_x, max_x, item_y, line_height, margin, zoom),
                     item,
                     player,
                     equipement.equiped,
                 ),
                 ItemTypeView::Special(special) => self.handle_special_item(
-                    panel_x,
-                    max_x,
-                    item_y,
-                    line_height,
-                    margin,
-                    zoom,
+                    (panel_x, max_x, item_y, line_height, margin, zoom),
                     item,
                     &special.quest_id,
                 ),
@@ -433,20 +387,15 @@ impl InventoryGUI {
                 break;
             }
             if draw_button(
-                button_x,
-                button_y,
-                button_width,
-                button_height,
+                (button_x, button_y, button_width, button_height, zoom),
                 label,
-                zoom,
                 BUTTON_HOVER,
                 selected_color,
                 TEXT_COLOR,
-            ) {
-                if self.category != *cat {
-                    self.category = *cat;
-                    self.inventory_scroll = 0.0;
-                }
+            ) && self.category != *cat
+            {
+                self.category = *cat;
+                self.inventory_scroll = 0.0;
             }
         }
         let display_infos: (f32, f32, f32, f32, f32, f32, f32) = (

@@ -1,31 +1,49 @@
-use crate::assets::*;
-use crate::color_def::{
-    BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, SHADOW, TEXT_COLOR, TEXT_DIM,
-    TORCH_LIGNTING,
-};
+use crate::color_def::{BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM};
 use crate::game::EntitiesGui;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
 use shared::const_def::*;
 use shared::protocol::QuestsView;
 use shared::struct_fight::Fight;
-use shared::tiles_enum::Tile;
 use std::time::Instant;
 
-pub fn draw_asset(
-    tw: f32,
-    th: f32,
-    asset: &Texture2D,
-    pos_map: (f32, f32),
-    pos_asset: (f32, f32),
-    flip: (bool, bool),
-    rotation: f32,
-    zoom: f32,
-    lightning_info: Color,
-) {
-    let (row, col) = pos_map;
-    let (x, y) = pos_asset;
-    let (flipx, flipy) = flip;
+/// Where and how `draw_asset` draws one tile of a texture.
+#[derive(Clone, Copy)]
+pub struct DrawParams {
+    /// Width and height of one tile, in pixels.
+    pub tile_size: (f32, f32),
+    /// Cell on the screen, as (row, col).
+    pub pos_map: (f32, f32),
+    /// Cell in the texture, as (x, y).
+    pub pos_asset: (f32, f32),
+    /// (flip_x, flip_y).
+    pub flip: (bool, bool),
+    pub rotation: f32,
+    pub zoom: f32,
+}
+
+impl Default for DrawParams {
+    fn default() -> Self {
+        DrawParams {
+            tile_size: (0.0, 0.0),
+            pos_map: (0.0, 0.0),
+            pos_asset: (0.0, 0.0),
+            flip: (false, false),
+            rotation: 0.0,
+            zoom: 1.0,
+        }
+    }
+}
+
+pub fn draw_asset(params: DrawParams, asset: &Texture2D, lightning_info: Color) {
+    let DrawParams {
+        tile_size: (tw, th),
+        pos_map: (row, col),
+        pos_asset: (x, y),
+        flip: (flipx, flipy),
+        rotation,
+        zoom,
+    } = params;
 
     let draw_x = (col * tw * zoom).floor();
     let draw_y = (row * th * zoom).floor();
@@ -50,16 +68,13 @@ pub fn draw_asset(
 }
 
 pub fn draw_button(
-    x: f32,
-    y: f32,
-    width: f32,
-    height: f32,
+    display_data: (f32, f32, f32, f32, f32),
     text: &str,
-    zoom: f32,
     hovered_color: Color,
     button_color: Color,
     text_color: Color,
 ) -> bool {
+    let (x, y, width, height, zoom) = display_data;
     let (mouse_x, mouse_y) = mouse_position();
     let hovered = mouse_x >= x && mouse_x <= x + width && mouse_y >= y && mouse_y <= y + height;
     let color = if hovered { hovered_color } else { button_color };
@@ -262,6 +277,7 @@ pub fn draw_command_buttons(
     target_opt: Option<&str>,
     text: &str,
     command: &str,
+    keycode: KeyCode,
 ) -> Option<String> {
     let mut command = command.to_string();
     if let Some(target) = target_opt {
@@ -269,16 +285,13 @@ pub fn draw_command_buttons(
     }
     let text_size = measure_text(text, None, (10.0 * zoom) as u16, 1.0);
     if draw_button(
-        x,
-        y,
-        text_size.width,
-        text_size.height,
+        (x, y, text_size.width, text_size.height, zoom),
         text,
-        zoom,
         BUTTON_HOVER,
         BUTTON_COLOR,
         TEXT_COLOR,
-    ) {
+    ) || is_key_pressed(keycode)
+    {
         return Some(command);
     }
     None

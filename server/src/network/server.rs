@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader, Read};
 use std::net::{IpAddr, Shutdown, TcpListener, TcpStream};
 use std::result::Result;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -27,6 +27,7 @@ use shared::protocol::{CommandValue, ProtocolError};
 use uuid::Uuid;
 
 const MAX_OCTETS_BY_LINE: u16 = 1024;
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 pub fn get_port() -> String {
     let address =
         std::env::var("SERVER_ADDR").unwrap_or("127.0.0.1:4242".to_string());
@@ -167,8 +168,9 @@ pub fn handle_connection(
     let thread_quit = Arc::clone(&quit);
     let is_connect = Arc::new(AtomicBool::new(false));
     let thread_is_connect = Arc::clone(&is_connect);
-    let username = Arc::new(Mutex::new(String::from(tmp_id.clone())));
+    let username = Arc::new(Mutex::new(tmp_id.clone()));
     let thread_username = Arc::clone(&username);
+    let (connect_done_tx, connect_done_rx) = mpsc::channel::<()>();
     thread::spawn(move || {
         client_rx(
             thread_is_connect,
@@ -176,6 +178,7 @@ pub fn handle_connection(
             thread_username,
             rx,
             writer_stream,
+            connect_done_tx,
         )
     });
     let message = CommandValue::HelloValue.to_response();
@@ -347,9 +350,25 @@ pub fn handle_connection(
                 if command.command_type == CommandType::Quit {
                     quit_sent = true;
                 }
+                let waits_for_connect =
+                    command.command_type == CommandType::Connect;
                 if server_box_tx.send(command).is_err() {
                     reason = "game_loop_stopped";
                     break;
+                }
+                if waits_for_connect {
+                    match connect_done_rx.recv_timeout(CONNECT_TIMEOUT) {
+                        Ok(()) => {}
+                        Err(RecvTimeoutError::Timeout) => log(
+                            Level::Warn,
+                            "connect_timeout",
+                            json!({ "addr": address }),
+                        ),
+                        Err(RecvTimeoutError::Disconnected) => {
+                            reason = "writer_stopped";
+                            break;
+                        }
+                    }
                 }
             }
             Err(error)

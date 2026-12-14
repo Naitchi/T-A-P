@@ -51,9 +51,13 @@ pub struct LocationConfig {
 #[derive(Debug, Deserialize, Clone)]
 pub struct NpcStats {
     pub hp: i32,
+    pub hp_max: i32,
+    pub speed: i32,
+    pub attack: i32,
+    pub defense: i32,
 
-    #[serde(default)]
-    pub speed: Option<i32>,
+    // #[serde(default)]
+    // pub speed: Option<i32>,
 
     #[serde(default)]
     pub inventory: Vec<(String, u32)>,
@@ -107,16 +111,16 @@ impl KillQuest {
                 .count();
 
             if kills_count < requirement.qtt {
-                let txt: String;
-                if requirement.qtt == 1 {
-                    txt = format!("You have to slain {}", requirement.name);
+                
+                let txt: String = if requirement.qtt == 1 {
+                    format!("You have to slain {}", requirement.name)
                 } else {
-                    txt = format!(
+                    format!(
                         "You need to kill {} more {}",
                         requirement.qtt - kills_count,
                         requirement.name
-                    );
-                }
+                    )
+                };
                 return (false, txt, None);
             }
         }
@@ -140,16 +144,16 @@ impl HarvestQuest {
                 .filter(|harvest| *harvest == &requirement.name)
                 .count();
             if items_count < requirement.qtt {
-                let txt: String;
-                if requirement.qtt == 1 {
-                    txt = format!("You have to find one {}", requirement.name);
+                
+                let txt: String = if requirement.qtt == 1 {
+                    format!("You have to find one {}", requirement.name)
                 } else {
-                    txt = format!(
+                    format!(
                         "You need to find {} more {}",
                         requirement.qtt - items_count,
                         requirement.name
-                    );
-                }
+                    )
+                };
                 return (false, txt, None);
             }
         }
@@ -213,7 +217,7 @@ impl Inventory {
         if self.items.contains(&item_id) {
             return true;
         }
-        return false;
+        false
     }
 
     pub fn add_item(&mut self, item_id: Uuid) {

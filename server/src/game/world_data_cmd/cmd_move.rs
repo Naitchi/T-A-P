@@ -9,10 +9,7 @@ impl WorldData {
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 1 {
-            return Err(ProtocolError::InvalidArguments);
-        }
-        let direction = command.parameters[0].clone();
+        let direction = command.parameters[0].clone().to_lowercase();
         let (actual_room_id, (x, y)) = {
             let player = self
                 .players_state
@@ -41,21 +38,21 @@ impl WorldData {
             "west" => (longest_line.split_whitespace().count() as f32 - 1.5, y),
             _ => unreachable!(),
         };
-        let next_room_id_str = String::from(next_room_id.clone());
+        let next_room_id_str = String::from(*next_room_id);
         let result = CommandValue::MoveValue(next_room_id_str);
         let mut events = Vec::new();
         events.push(ServerEvent::RoomEnter(PlayerMoveRoom {
             player_name: command.username.clone(),
             from_room: actual_room_id,
-            to_room: Some(next_room_id.clone()),
+            to_room: Some(*next_room_id),
         }));
         events.push(ServerEvent::RoomLeave(PlayerMoveRoom {
             player_name: command.username.clone(),
             from_room: actual_room_id,
-            to_room: Some(next_room_id.clone()),
+            to_room: Some(*next_room_id),
         }));
-        let tmp = next_room_id.clone();
-        let _ = self.respawn_dead_npcs(&tmp)?;
+        let tmp = *next_room_id;
+        self.respawn_dead_npcs(&tmp)?;
         let player = self.get_entity_mut(&command.username)?;
 
         player.set_location(&next_room_name, &tmp);

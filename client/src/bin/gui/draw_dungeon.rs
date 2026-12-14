@@ -1,21 +1,31 @@
 use crate::{
     assets::{items_coord, rotate_tile, tile_coord},
     color_def::{SHADOW, TEXT_COLOR, TORCH_LIGNTING},
-    drawing_utils::draw_asset,
+    drawing_utils::{draw_asset, DrawParams},
     game::Game,
     graphical_entity::GraphicEntity,
 };
 use macroquad::prelude::*;
 use shared::{const_def::FONT_SIZE, tiles_enum::Tile};
 
+// (row, col, x, y, rotation, (flipx, flipy), asset, color)
+type TileToDraw<'a> = (
+    usize,
+    usize,
+    f32,
+    f32,
+    f32,
+    (bool, bool),
+    &'a Texture2D,
+    Color,
+);
+
 impl Game {
     pub fn draw_dungeon(&self) {
         let tw = self.s_world.tile_width;
         let th = self.s_world.tile_height;
-        let mut not_printed: Vec<(usize, usize, f32, f32, f32, (bool, bool), &Texture2D, Color)> =
-            vec![];
-        let mut always_last: Vec<(usize, usize, f32, f32, f32, (bool, bool), &Texture2D, Color)> =
-            vec![];
+        let mut not_printed: Vec<TileToDraw> = vec![];
+        let mut always_last: Vec<TileToDraw> = vec![];
         let mut all_entities: Vec<&GraphicEntity> = Vec::new();
         for entity in self.s_entities.entities.iter() {
             all_entities.push(entity);
@@ -31,27 +41,28 @@ impl Game {
                     if *tile == Tile::Empty {
                         continue;
                     }
-                    let color: Color;
-                    if player.location != "basement" {
-                        color = WHITE;
+
+                    let color: Color = if player.location != "basement" {
+                        WHITE
                     } else if self.dist((pl_x, pl_y), (col as f32, row as f32)) <= 1.5 {
-                        color = ORANGE;
+                        ORANGE
                     } else {
-                        color = SHADOW;
-                    }
+                        SHADOW
+                    };
                     let (rotation, flipx, flipy) = rotate_tile(tile);
                     let (x, y, order) = tile_coord(tile);
                     match order {
                         0.0 => {
                             draw_asset(
-                                tw,
-                                th,
+                                DrawParams {
+                                    tile_size: (tw, th),
+                                    pos_map: (row as f32, col as f32),
+                                    pos_asset: (x, y),
+                                    flip: (flipx, flipy),
+                                    rotation,
+                                    zoom: self.zoom,
+                                },
                                 &self.s_world.texture_tile,
-                                (row as f32, col as f32),
-                                (x, y),
-                                (flipx, flipy),
-                                rotation,
-                                self.zoom,
                                 color,
                             );
                         }
@@ -88,25 +99,25 @@ impl Game {
         for item in self.s_world.items.iter() {
             let (x, y) = item.pos;
             let (asset_x, asset_y, order) = items_coord(&item.name);
-            let color: Color;
-            if player.location != "basement" {
-                color = WHITE;
+
+            let color: Color = if player.location != "basement" {
+                WHITE
             } else if self.dist((pl_x, pl_y), (x, y)) <= 1.5 {
-                color = TORCH_LIGNTING;
+                TORCH_LIGNTING
             } else {
-                color = SHADOW;
-            }
+                SHADOW
+            };
             match order {
                 0.0 => {
                     draw_asset(
-                        tw,
-                        th,
+                        DrawParams {
+                            tile_size: (tw, th),
+                            pos_map: (y, x),
+                            pos_asset: (asset_x, asset_y),
+                            zoom: self.zoom,
+                            ..Default::default()
+                        },
                         &self.s_world.texture_items,
-                        (y, x),
-                        (asset_x, asset_y),
-                        (false, false),
-                        0.0,
-                        self.zoom,
                         color,
                     );
                 }
@@ -173,14 +184,15 @@ impl Game {
             for (tile_row, col, x, y, rotation, flip, asset, color) in not_printed.iter() {
                 if *tile_row == row {
                     draw_asset(
-                        tw,
-                        th,
+                        DrawParams {
+                            tile_size: (tw, th),
+                            pos_map: (*tile_row as f32, *col as f32),
+                            pos_asset: (*x, *y),
+                            flip: *flip,
+                            rotation: *rotation,
+                            zoom: self.zoom,
+                        },
                         asset,
-                        (*tile_row as f32, *col as f32),
-                        (*x, *y),
-                        *flip,
-                        *rotation,
-                        self.zoom,
                         *color,
                     );
                 }
@@ -188,14 +200,15 @@ impl Game {
         }
         for (row, col, x, y, rotation, flip, asset, color) in always_last.iter() {
             draw_asset(
-                tw,
-                th,
+                DrawParams {
+                    tile_size: (tw, th),
+                    pos_map: (*row as f32, *col as f32),
+                    pos_asset: (*x, *y),
+                    flip: *flip,
+                    rotation: *rotation,
+                    zoom: self.zoom,
+                },
                 asset,
-                (*row as f32, *col as f32),
-                (*x, *y),
-                *flip,
-                *rotation,
-                self.zoom,
                 *color,
             );
         }

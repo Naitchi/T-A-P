@@ -1,5 +1,5 @@
 use crate::color_def::{BACKGROUND_COLOR, BUTTON_COLOR, BUTTON_HOVER, SELECTED_COLOR, TEXT_COLOR};
-use crate::drawing_utils::{draw_asset, draw_button};
+use crate::drawing_utils::{draw_asset, draw_button, DrawParams};
 use client::net::{init, send_command_to_serv};
 use macroquad::prelude::*;
 use shared::characters_enum::Characters;
@@ -169,14 +169,14 @@ async fn ask_for_character() -> Option<Characters> {
             let map_x = pixel_x / (tile_width * sprite_zoom);
             let map_y = character_y / (tile_height * sprite_zoom);
             draw_asset(
-                tile_width,
-                tile_height,
+                DrawParams {
+                    tile_size: (tile_width, tile_height),
+                    pos_map: (map_y, map_x),
+                    pos_asset: character_coord(char_enum),
+                    zoom: sprite_zoom,
+                    ..Default::default()
+                },
                 &char_texture,
-                (map_y, map_x),
-                character_coord(char_enum),
-                (false, false),
-                0.0,
-                sprite_zoom,
                 WHITE,
             );
             let button_text: &str = "Choose";
@@ -187,12 +187,8 @@ async fn ask_for_character() -> Option<Characters> {
             let button_x = pixel_x + (character_width - button_width) / 2.0;
             let button_y = character_y + character_height + 25.0 * zoom;
             if draw_button(
-                button_x,
-                button_y,
-                button_width,
-                button_height,
+                (button_x, button_y, button_width, button_height, zoom),
                 button_text,
-                zoom,
                 BUTTON_HOVER,
                 BUTTON_COLOR,
                 TEXT_COLOR,

@@ -416,7 +416,7 @@ impl App {
 
     pub fn fn_look(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "LOOK") {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.log(&e),
         }
     }
@@ -430,7 +430,7 @@ impl App {
                     &mut self.connection.writer,
                     &format!("QUEST {}", npc_id[0]),
                 ) {
-                    Ok(_) => return,
+                    Ok(_) => (),
                     Err(e) => self.log(&e),
                 }
             } else if !npc.is_empty() {
@@ -442,26 +442,26 @@ impl App {
             } else {
                 self.log("No NPC to talk to.");
             }
-        };
+        }
     }
 
     pub fn fn_quests(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "QUESTS") {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.log(&e),
         }
     }
 
     pub fn fn_who(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "WHO") {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.log(&e),
         }
     }
 
     pub fn fn_status(&mut self) {
         match send_command_to_serv(&mut self.connection.writer, "STATUS") {
-            Ok(_) => return,
+            Ok(_) => (),
             Err(e) => self.log(&e),
         }
     }

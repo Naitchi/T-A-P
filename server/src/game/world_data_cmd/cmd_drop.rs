@@ -15,7 +15,7 @@ impl WorldData {
     pub fn get_mut_cmd_drop(
         &mut self,
         player_name: &str,
-        item_id: Uuid,
+        item_id: String,
     ) -> Result<(&mut Entity, &mut Location, &mut Item), ProtocolError> {
         let WorldData {
             players_state,
@@ -23,52 +23,53 @@ impl WorldData {
             items_state,
             ..
         } = self;
-        let item_mut = items_state
-            .get_mut(&item_id)
-            .ok_or(ProtocolError::ItemNotFound)?;
         let player = players_state
             .get_mut(player_name)
             .ok_or(ProtocolError::PlayerNotFound)?;
+        let item_key = items_state
+            .iter()
+            .find(|(_, item)| {
+                item.name.to_lowercase() == item_id.to_lowercase() && player.get_inventory().items.contains(&item.id)
+            })
+            .map(|(key, _)| *key)
+            .or_else(|| Uuid::parse_str(&item_id).ok())
+            .ok_or(ProtocolError::ItemNotInInventory)?;
 
+        let item = items_state
+            .get_mut(&item_key)
+            .ok_or(ProtocolError::ItemNotFound)?;
         let location_id = player.get_location_id();
         let location = locations_state
             .get_mut(&location_id)
             .ok_or(ProtocolError::LocationNotFound)?;
 
-        Ok((player, location, item_mut))
+        Ok((player, location, item))
     }
 
     pub fn cmd_drop(
         &mut self,
         command: &mut Command,
     ) -> Result<(CommandValue, Option<Vec<ServerEvent>>), ProtocolError> {
-        if command.parameters.len() != 1 {
-            return Err(ProtocolError::InvalidArguments);
-        }
         let player_name = command.username.clone();
-        let item_id = Uuid::parse_str(&command.parameters[0])
-            .map_err(|_| ProtocolError::InvalidArguments)?;
+        let item_id_str = command.parameters.join(" ");
 
         let (mut_player, mut_location, item_mut) = {
-            let player = self.get_entity(&player_name)?;
-            if !player.get_inventory().check_in(item_id.clone()) {
-                return Err(ProtocolError::ItemNotInInventory);
-            };
-            let item = self.get_item(&item_id)?;
-            if let ItemType::Equipement(equipement) = item.item_type.clone() {
-                if equipement.equiped {
-                    return Err(ProtocolError::ItemInUse);
-                }
-            }
-            let data = self.get_mut_cmd_drop(&player_name, item_id)?;
+            let data = self.get_mut_cmd_drop(&player_name, item_id_str)?;
             data
         };
-        let _ = mut_player
-            .get_mut_inventory()
-            .remove_item(item_id.clone())?;
-        mut_location.items.push(item_id.clone());
+        if let ItemType::Equipement(equipement) = item_mut.item_type.clone() {
+            if equipement.equiped {
+                return Err(ProtocolError::ItemInUse);
+            }
+        }
+        if let ItemType::Special(_) = item_mut.item_type.clone() {
+            return Err(ProtocolError::InvalidArguments);
+        }
+        let item_id: Uuid = item_mut.id;
+        let _ = mut_player.get_mut_inventory().remove_item(item_id)?;
+        mut_location.items.push(item_id);
         item_mut.pos = mut_player.get_coord();
-        let location_id = mut_location.id.clone();
+        let location_id = mut_location.id;
         log(
             Level::Info,
             "item_dropped",
@@ -80,9 +81,6 @@ impl WorldData {
         let event_update_inventory =
             self.update_inventory(&command.username.clone())?;
         events.push(event_update_inventory);
-        return Ok((
-            CommandValue::DropValue(item_id.to_string()),
-            Some(events),
-        ));
+        Ok((CommandValue::DropValue(item_id.to_string()), Some(events)))
     }
 }
