@@ -350,7 +350,7 @@ impl Game {
                 * self.zoom;
             let map_height =
                 self.s_world.map_objects.len() as f32 * self.s_world.tile_height * self.zoom;
-            draw_hud(
+            let hud_y = draw_hud(
                 player,
                 self.s_entities.players_connected,
                 self.s_entities.players_in_room,
@@ -358,7 +358,7 @@ impl Game {
                 map_width,
                 map_height,
             );
-            draw_logs(&self.s_chat.logs, self.zoom, map_width, map_height);
+            draw_logs(&self.s_chat.logs, self.zoom, map_width, hud_y);
             let running_dungeon = self.key_player_dungeon();
             if running_dungeon == BREAK {
                 return running_dungeon;
