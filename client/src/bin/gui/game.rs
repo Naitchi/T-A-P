@@ -42,10 +42,7 @@ pub enum InventoryCategory {
 }
 
 impl InventoryCategory {
-    pub fn matches_category(
-        item: &ItemView,
-        category: InventoryCategory,
-    ) -> bool {
+    pub fn matches_category(item: &ItemView, category: InventoryCategory) -> bool {
         match category {
             InventoryCategory::All => true,
             InventoryCategory::Consumable => {
@@ -71,7 +68,7 @@ pub struct InventoryGUI {
 
 pub struct ChatDungeon {
     pub chats: Vec<(String, Instant)>,
-    pub logs: Vec<String>,
+    pub logs: Vec<(String)>,
     pub current_message: String,
 }
 
@@ -144,9 +141,7 @@ impl ServerListener for Game {
             return;
         }
         match ServerMessage::from_response(&line) {
-            Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(
-                state,
-            ))) => {
+            Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
                 if let Some(p) = self.s_entities.player_mut() {
                     p.update_from_server(&state);
                 } else {
@@ -161,19 +156,14 @@ impl ServerListener for Game {
                 }
                 self.interpret_fight(fight);
             }
-            Some(ServerMessage::Event(
-                ServerEvent::UpdatePlayerEquipement(update_equipement),
-            )) => {
+            Some(ServerMessage::Event(ServerEvent::UpdatePlayerEquipement(update_equipement))) => {
                 for entity in self.s_entities.entities.iter_mut() {
                     if entity.name == update_equipement.entity_name {
-                        entity.equipement =
-                            update_equipement.equipement.clone()
+                        entity.equipement = update_equipement.equipement.clone()
                     }
                 }
             }
-            Some(ServerMessage::Event(ServerEvent::UpdatePlayerMovement(
-                update_move,
-            ))) => {
+            Some(ServerMessage::Event(ServerEvent::UpdatePlayerMovement(update_move))) => {
                 self.interpret_movement(update_move);
             }
             Some(ServerMessage::Event(ServerEvent::RoomLeave(player))) => {
@@ -182,19 +172,15 @@ impl ServerListener for Game {
             Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
                 self.interpret_room(room);
             }
-            Some(ServerMessage::Event(ServerEvent::UpdateInventory(
-                event,
-            ))) => {
+            Some(ServerMessage::Event(ServerEvent::UpdateInventory(event))) => {
                 self.interpret_inventory(event);
             }
             Some(ServerMessage::Event(ServerEvent::UpdateQuests(event))) => {
                 self.interpret_quests(event);
             }
             Some(ServerMessage::Event(ServerEvent::FightLog(fight_log))) => {
-                if let Some(message) = ServerMessage::Event(
-                    ServerEvent::FightLog(fight_log.clone()),
-                )
-                .to_message()
+                if let Some(message) =
+                    ServerMessage::Event(ServerEvent::FightLog(fight_log.clone())).to_message()
                 {
                     self.s_fight.push_log(message);
                 }
@@ -214,20 +200,15 @@ impl Game {
         writer: TcpStream,
         event_box: Option<Receiver<String>>,
     ) -> Game {
-        let texture_items: Texture2D =
-            load_texture("data/assets/items_assets.png").await.unwrap();
+        let texture_items: Texture2D = load_texture("data/assets/items_assets.png").await.unwrap();
         texture_items.set_filter(FilterMode::Nearest);
-        let texture_tile: Texture2D =
-            load_texture("data/assets/tiles_assets.png").await.unwrap();
+        let texture_tile: Texture2D = load_texture("data/assets/tiles_assets.png").await.unwrap();
         texture_tile.set_filter(FilterMode::Nearest);
-        let pnj_texture =
-            load_texture("data/assets/pnj_assets.png").await.unwrap();
+        let pnj_texture = load_texture("data/assets/pnj_assets.png").await.unwrap();
         pnj_texture.set_filter(FilterMode::Nearest);
-        let player_texture =
-            load_texture("data/assets/player_assets.png").await.unwrap();
+        let player_texture = load_texture("data/assets/player_assets.png").await.unwrap();
         player_texture.set_filter(FilterMode::Nearest);
-        let stuff_texture =
-            load_texture("data/assets/stuff_assets.png").await.unwrap();
+        let stuff_texture = load_texture("data/assets/stuff_assets.png").await.unwrap();
         stuff_texture.set_filter(FilterMode::Nearest);
         let s_fight = FightGUI {
             fight_scene: None,
@@ -293,10 +274,7 @@ impl Game {
         }
     }
 
-    fn create_entity(
-        player_state: &EntityState,
-        texture: Texture2D,
-    ) -> GraphicEntity {
+    fn create_entity(player_state: &EntityState, texture: Texture2D) -> GraphicEntity {
         let player: GraphicEntity = GraphicEntity::new(player_state, texture);
         player
     }
@@ -308,14 +286,10 @@ impl Game {
     fn update_zoom(&mut self) {
         let side_w: f32 = 200.0;
         let chat_h: f32 = 180.0;
-        let cols =
-            self.s_world.map_objects.first().map_or(1, |r| r.len()) as f32;
+        let cols = self.s_world.map_objects.first().map_or(1, |r| r.len()) as f32;
         let rows = self.s_world.map_objects.len().max(1) as f32;
-        self.zoom = ((screen_width() - side_w)
-            / (cols * self.s_world.tile_width))
-            .min(
-                (screen_height() - chat_h) / (rows * self.s_world.tile_height),
-            )
+        self.zoom = ((screen_width() - side_w) / (cols * self.s_world.tile_width))
+            .min((screen_height() - chat_h) / (rows * self.s_world.tile_height))
             .max(2.0);
     }
 
@@ -372,9 +346,8 @@ impl Game {
                 .map_or(0.0, |row| row.len() as f32)
                 * self.s_world.tile_width
                 * self.zoom;
-            let map_height = self.s_world.map_objects.len() as f32
-                * self.s_world.tile_height
-                * self.zoom;
+            let map_height =
+                self.s_world.map_objects.len() as f32 * self.s_world.tile_height * self.zoom;
             draw_hud(
                 player,
                 self.s_entities.players_connected,
@@ -383,11 +356,7 @@ impl Game {
                 map_width,
                 map_height,
             );
-            draw_logs(
-                &self.s_chat.logs,
-                self.zoom,
-                map_width,
-                map_height);
+            draw_logs(&self.s_chat.logs, self.zoom, map_width, map_height);
             let running_dungeon = self.key_player_dungeon();
             if running_dungeon == BREAK {
                 return running_dungeon;

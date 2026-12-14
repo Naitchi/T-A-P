@@ -10,7 +10,9 @@ use std::time::Instant;
 
 impl Game {
     pub fn interpret_fight_log(&mut self, fight_log: FightLog) {
-        if let FightLogAction::Fled = fight_log.action { self.leave_fight() }
+        if let FightLogAction::Fled = fight_log.action {
+            self.leave_fight()
+        }
     }
 
     fn leave_fight(&mut self) {
@@ -86,15 +88,20 @@ impl Game {
             // player.handle_equipement(item_id, texture);
             return;
         }
-        if interaction.starts_with("[GLOBAL]") || interaction.starts_with("[ROOM]") || interaction.starts_with("[GROUP]") {
-            self.s_chat.chats.push((interaction.clone(), Instant::now()));
+        if interaction.starts_with("[GLOBAL]")
+            || interaction.starts_with("[ROOM]")
+            || interaction.starts_with("[GROUP]")
+        {
+            self.s_chat
+                .chats
+                .push((interaction.clone(), Instant::now()));
             return;
         }
         if !interaction.is_empty() {
             self.s_chat.logs.push(interaction.clone());
             let len = self.s_chat.logs.len();
             if len > 20 {
-                self.s_chat.logs.pop();
+                self.s_chat.logs.remove(0);
             }
         }
     }
