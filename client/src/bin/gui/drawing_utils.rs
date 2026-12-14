@@ -204,30 +204,45 @@ fn wrap_text(text: &str, max_width: f32, font_size: u16) -> Vec<String> {
     lines
 }
 
-pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, map_height: f32) {
-    let max_height: f32 = 2.0 * map_height / 3.0;
-    let font_size = (7.0 * zoom) as u16;
-    let line_height = 10.0 * zoom;
-    let log_x = map_width;
-    let available_width = screen_width() - log_x;
+pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, bottom_y: f32) {
+    let margin = 5.0 * zoom;
+    let padding = 3.0 * zoom;
+    let font_size = (7.0 * zoom).round() as u16;
+    let line_height = font_size as f32 * 1.3;
+
+    let panel_x = map_width + margin;
+    let panel_y = margin;
+    let panel_w = screen_width() - panel_x - margin;
+    let panel_h = bottom_y - margin - panel_y;
+    if panel_w <= 0.0 || panel_h <= 0.0 {
+        return;
+    }
+
+    draw_rectangle(panel_x, panel_y, panel_w, panel_h, RECT_BACKGROUND);
+    draw_rectangle_lines(panel_x, panel_y, panel_w, panel_h, 1.0 * zoom, WHITE);
+
+    let text_x = panel_x + padding;
+    let available_width = panel_w - padding * 2.0;
+    let bottom = panel_y + panel_h - padding;
+    let top = panel_y + padding;
 
     let mut line_index = 0;
-
     for text in logs.iter().rev() {
-        let full_width = measure_text(text, None, font_size, 1.0).width;
-
-        let lines = if full_width > available_width {
-            wrap_text(text, available_width, font_size)
-        } else {
-            vec![text.clone()]
-        };
+        let mut lines: Vec<String> = Vec::new();
+        for segment in text.split('\n') {
+            if measure_text(segment, None, font_size, 1.0).width > available_width {
+                lines.extend(wrap_text(segment, available_width, font_size));
+            } else {
+                lines.push(segment.to_string());
+            }
+        }
         for line in lines.iter().rev() {
-            line_index += 1;
-            let y = max_height - 10.0 * zoom - line_index as f32 * line_height;
-            if y < 0.0 {
+            let baseline = bottom - line_index as f32 * line_height - font_size as f32 * 0.2;
+            if (baseline - font_size as f32) < top {
                 return;
             }
-            draw_text(line, log_x, y, font_size as f32, TEXT_COLOR);
+            draw_text(line, text_x, baseline, font_size as f32, TEXT_COLOR);
+            line_index += 1;
         }
     }
 }
@@ -239,7 +254,7 @@ pub fn draw_hud(
     zoom: f32,
     map_width: f32,
     map_height: f32,
-) {
+) -> f32 {
     let mut hp_string = None;
     if let Some(hp) = player.stats.get("hp") {
         if let Some(hp_max) = player.stats.get("hp_max") {
@@ -271,12 +286,22 @@ pub fn draw_hud(
         .max(0.0);
 
     draw_rectangle(panel_x, panel_y, panel_width, panel_height, BUTTON_COLOR);
+    draw_rectangle_lines(
+        panel_x,
+        panel_y,
+        panel_width,
+        panel_height,
+        1.0 * zoom,
+        WHITE,
+    );
 
     for (i, line) in lines.iter().enumerate() {
         let baseline =
             panel_y + padding + (i as f32 + 1.0) * line_height - (line_height - font_size);
         draw_text(line, panel_x + padding, baseline, font_size, TEXT_COLOR);
     }
+
+    panel_y
 }
 
 fn draw_health_bar(x: f32, y: f32, width: f32, height: f32, hp: i32, max_hp: i32, zoom: f32) {
