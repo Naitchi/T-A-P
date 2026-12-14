@@ -132,7 +132,6 @@ impl ServerListener for Game {
     }
 
     fn handle_server_line(&mut self, line: String) {
-        println!("{}", line);
         if line.starts_with("OK Quest") {
             return;
         }
