@@ -634,7 +634,8 @@ npcs:
       attack: 15
       defense: 20
       inventory: 
-        - ["garlic", 2]
+        - ["garlic", 1]
+        - ["rotten_flesh", 1]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
     enemy: true
 
@@ -648,7 +649,8 @@ npcs:
       attack: 15
       defense: 20
       inventory: 
-        - ["rotten_flesh", 5]
+        - ["rotten_flesh", 1]
+        - ["garlic", 1]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
     enemy: true
 
@@ -772,7 +774,7 @@ quests:
     sucess:
       rewards:
         - name: "tile"
-          qtt: 10
+          qtt: 1
   
   bring_clothes:
     name: "Bring some clothes"
@@ -784,7 +786,9 @@ quests:
     sucess:
       rewards:
         - name: "gold"
-          qtt: 10
+          qtt: 1
+        - name: "tile"
+          qtt: 1
   
   bring_garlic:
     name: "Bring some garlic"
@@ -811,6 +815,10 @@ quests:
       rewards:
         - name: "garlic_soup"
           qtt: 1
+        - name: "arm"
+          qtt: 1
+        - name: "legs"
+          qtt: 1
 
   
   a_lost_fight:
@@ -822,5 +830,5 @@ quests:
          qtt: 1
     sucess:
       rewards:
-        - name: "stone_of_creation"
-          qtt: 1
+        - name: "tile"
+          qtt: 9

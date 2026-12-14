@@ -335,7 +335,7 @@ pub fn draw_fight_scene(
         30.0 * zoom,
         TEXT_COLOR,
     );
-    for (team, x) in [(&fight.blue, 2.0), (&fight.red, 10.0)] {
+    for (team, x, flip) in [(&fight.blue, 2.0, false), (&fight.red, 10.0, true)] {
         for (i, fighter) in team.iter().enumerate() {
             let y = 5.0 + i as f32 * 2.0;
             let hp = fighter.stats.get("hp").copied().unwrap_or(0);
@@ -356,6 +356,7 @@ pub fn draw_fight_scene(
                 );
                 entity.draw_entity(tw, th, (y, x), zoom, WHITE, &stuff_texture);
                 entity.fight_pos = (x, y);
+                entity.flip = flip;
             }
         }
     }
