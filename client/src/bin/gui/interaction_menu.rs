@@ -246,6 +246,10 @@ impl Game {
 
     fn draw_door_menu(&self, x: usize, y: usize) {
         let text = "Open [O]";
+        let mut is_chatting = false;
+        if let Some(player) = self.s_entities.player() {
+            is_chatting = player.is_chatting
+        }
         let text_width = measure_text(text, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
         if draw_button(
             (
@@ -259,7 +263,7 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
-        ) || is_key_pressed(KeyCode::O)
+        ) || (is_key_pressed(KeyCode::O) && !is_chatting)
         {
             self.send_command(&format!("OPEN {} {}", x, y));
         }
@@ -268,6 +272,10 @@ impl Game {
     fn draw_item_menu(&self, item: &ItemView, placed: &mut Vec<Rect>) {
         let (x, y) = item.pos;
         let text = format!("Take {} [G]", item.name);
+        let mut is_chatting = false;
+        if let Some(player) = self.s_entities.player() {
+            is_chatting = player.is_chatting
+        }
         let font_size = FONT_SIZE * self.zoom;
         let width = measure_text(&text, None, font_size as u16, 1.0).width;
         let height = font_size;
@@ -288,7 +296,7 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_HOVER,
             TEXT_COLOR,
-        ) || is_key_pressed(KeyCode::G)
+        ) || (is_key_pressed(KeyCode::G) && !is_chatting)
         {
             self.send_command(&format!("TAKE {}", item.id));
         }
@@ -297,9 +305,13 @@ impl Game {
     fn draw_pnj_menu(&self, entity: &GraphicEntity) {
         const INTERACTIONS: [(&str, &str, KeyCode); 3] = [
             ("Talk [T]", "TALK", KeyCode::T),
-            ("Ask Quest [Q]", "QUEST", KeyCode::Q),
+            ("Quest [Q]", "QUEST", KeyCode::Q),
             ("Fight [K]", "ATTACK", KeyCode::K),
         ];
+        let mut is_chatting = false;
+        if let Some(player) = self.s_entities.player() {
+            is_chatting = player.is_chatting
+        }
         for (index, interaction_infos) in INTERACTIONS.iter().enumerate() {
             let interaction = interaction_infos.0;
             let text_width =
@@ -316,7 +328,7 @@ impl Game {
                 BUTTON_HOVER,
                 BUTTON_COLOR,
                 TEXT_COLOR,
-            ) || is_key_pressed(interaction_infos.2)
+            ) || (is_key_pressed(interaction_infos.2) && !is_chatting)
             {
                 self.send_command(&format!("{} {}", interaction_infos.1, entity.id));
             }

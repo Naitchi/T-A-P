@@ -10,7 +10,9 @@ use std::time::Instant;
 
 impl Game {
     pub fn interpret_fight_log(&mut self, fight_log: FightLog) {
-        if let FightLogAction::Fled = fight_log.action { self.leave_fight() }
+        if let FightLogAction::Fled = fight_log.action {
+            self.leave_fight()
+        }
     }
 
     fn leave_fight(&mut self) {
@@ -75,7 +77,10 @@ impl Game {
         if interaction.strip_prefix("TRY_MOVE ").is_some() {
             return;
         }
-        if interaction.strip_prefix("USE EQUIP").is_some() {
+        if interaction.strip_prefix("USE CONSUM ").is_some() {
+            return;
+        }
+        if interaction.strip_prefix("USE EQUIP ").is_some() {
             // let texture = self.s_entities.stuff_texture.clone();
             // let Some(player) = self.s_entities.player_mut() else {
             //     return;
@@ -83,8 +88,21 @@ impl Game {
             // player.handle_equipement(item_id, texture);
             return;
         }
+        if interaction.starts_with("[GLOBAL]")
+            || interaction.starts_with("[ROOM]")
+            || interaction.starts_with("[GROUP]")
+        {
+            self.s_chat
+                .chats
+                .push((interaction.clone(), Instant::now()));
+            return;
+        }
         if !interaction.is_empty() {
-            self.s_chat.chats.push((interaction, Instant::now()))
+            self.s_chat.logs.push(interaction.clone());
+            let len = self.s_chat.logs.len();
+            if len > 20 {
+                self.s_chat.logs.remove(0);
+            }
         }
     }
 

@@ -166,6 +166,68 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
     );
 }
 
+fn wrap_text(text: &str, max_width: f32, font_size: u16) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let candidate = if current.is_empty() {
+            word.to_string()
+        } else {
+            format!("{} {}", current, word)
+        };
+
+        if measure_text(&candidate, None, font_size, 1.0).width <= max_width {
+            current = candidate;
+            continue;
+        }
+        if !current.is_empty() {
+            lines.push(std::mem::take(&mut current));
+        }
+        let mut chunk = String::new();
+        for c in word.chars() {
+            chunk.push(c);
+            if measure_text(&chunk, None, font_size, 1.0).width > max_width && chunk.len() > 1 {
+                let last = chunk.pop().unwrap();
+                lines.push(std::mem::take(&mut chunk));
+                chunk.push(last);
+            }
+        }
+        current = chunk;
+    }
+    if !current.is_empty() {
+        lines.push(current);
+    }
+    lines
+}
+
+pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, map_height: f32) {
+    let max_height: f32 = 2.0 * map_height / 3.0;
+    let font_size = (7.0 * zoom) as u16;
+    let line_height = 10.0 * zoom;
+    let log_x = map_width;
+    let available_width = screen_width() - log_x;
+
+    let mut line_index = 0;
+
+    for text in logs.iter().rev() {
+        let full_width = measure_text(text, None, font_size, 1.0).width;
+
+        let lines = if full_width > available_width {
+            wrap_text(text, available_width, font_size)
+        } else {
+            vec![text.clone()]
+        };
+        for line in lines.iter().rev() {
+            line_index += 1;
+            let y = max_height - 10.0 * zoom - line_index as f32 * line_height;
+            if y < 0.0 {
+                return;
+            }
+            draw_text(line, log_x, y, font_size as f32, TEXT_COLOR);
+        }
+    }
+}
+
 pub fn draw_hud(
     player: &GraphicEntity,
     players_connected: u32,
