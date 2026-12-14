@@ -150,8 +150,8 @@ pub fn tile_coord(tile: &Tile) -> (f32, f32, f32) {
 
         Tile::Door => (7.0, 3.0, 1.0),
         Tile::Doorrev => (7.0, 3.0, 1.0),
-        Tile::DoorOpen0 => (7.0, 5.0, 1.0),
-        Tile::DoorOpen1 => (7.0, 5.0, 0.0),
+        Tile::DoorOpen0 => (7.0, 5.0, 2.0),
+        Tile::DoorOpen1 => (7.0, 5.0, 2.0),
         Tile::DoorOpen2 => (7.0, 5.0, 2.0),
         Tile::DoorOpen3 => (7.0, 3.0, 1.0),
         Tile::LatDoor1 => (7.0, 5.0, 2.0),

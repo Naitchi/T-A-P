@@ -305,12 +305,12 @@ pub fn draw_fight_scene(
     let title_size = measure_text(title, None, (30.0 * zoom) as u16, 1.0);
     draw_text(
         title,
-        (20.0 * tw * zoom - title_size.width) / 2.0,
+        (12.0 * tw * zoom - title_size.width) / 2.0,
         2.0 * th * zoom,
         30.0 * zoom,
         TEXT_COLOR,
     );
-    for (team, x) in [(&fight.blue, 5.0), (&fight.red, 15.0)] {
+    for (team, x) in [(&fight.blue, 2.0), (&fight.red, 10.0)] {
         for (i, fighter) in team.iter().enumerate() {
             let y = 5.0 + i as f32 * 2.0;
             let hp = fighter.stats.get("hp").copied().unwrap_or(0);

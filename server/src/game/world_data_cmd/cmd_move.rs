@@ -33,9 +33,9 @@ impl WorldData {
             .ok_or(ProtocolError::NoExit)?;
         let new_pos: (f32, f32) = match direction.as_str() {
             "south" => (x, 1.0),
-            "north" => (x, next_room_seed.len() as f32 - 1.5),
+            "north" => (x, next_room_seed.len() as f32 - 2.0),
             "east" => (1.0, y),
-            "west" => (longest_line.split_whitespace().count() as f32 - 1.5, y),
+            "west" => (longest_line.split_whitespace().count() as f32 - 2.0, y),
             _ => unreachable!(),
         };
         let next_room_id_str = String::from(*next_room_id);

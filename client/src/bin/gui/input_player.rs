@@ -32,7 +32,7 @@ impl Game {
             if rest.starts_with(" DUNGEON") {
                 ("", "O: Open door, G: Take an item, J: Join a fight, H: Invite in group, G: Join a group, T: Talk, Q: Quest, K: Fight, P: Enable/Disable the interaction buttons")
             } else if rest.starts_with(" FIGHT") {
-                ("", "R: Ready, K: Attack, F: Flee")
+                ("", " R: Ready, K: Attack, F: Flee")
             } else if rest.starts_with(" PAUSE") {
                 (
                     "",
