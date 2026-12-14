@@ -6,7 +6,9 @@ use crate::protocol::struct_commands::Command;
 use crate::utils::logger::{log, Level};
 use serde_json::json;
 use shared::entity_state::EntityState;
-use shared::protocol::{CommandValue, EntityEquipement, ProtocolError, ServerEvent};
+use shared::protocol::{
+    CommandValue, EntityEquipement, ProtocolError, ServerEvent,
+};
 use uuid::Uuid;
 
 use crate::game::struct_item::ItemEffect;
@@ -50,12 +52,14 @@ impl WorldData {
         Ok((value, Some(events)))
     }
 
-    pub fn use_item_logged(&mut self, command: &Command) -> Result<ItemUse, ProtocolError> {
+    pub fn use_item_logged(
+        &mut self,
+        command: &Command,
+    ) -> Result<ItemUse, ProtocolError> {
         let player_name = &command.username;
         let item_id_str = &command.parameters[1];
-        let item_id = Uuid::parse_str(item_id_str).map_err(|_| {
-            ProtocolError::InvalidArguments
-        })?;
+        let item_id = Uuid::parse_str(item_id_str)
+            .map_err(|_| ProtocolError::InvalidArguments)?;
         let target_id = &command.parameters[2];
         let item = self.get_item(&item_id)?;
         let item_name = item.name.clone();
@@ -119,7 +123,7 @@ impl WorldData {
         let item_id = Uuid::parse_str(command.parameters[1].as_ref())
             .map_err(|_| ProtocolError::InvalidArguments)?;
         if !player.get_inventory().items.contains(&item_id) {
-            return Err(ProtocolError::ItemNotInInventory)
+            return Err(ProtocolError::ItemNotInInventory);
         }
         let result = match command.parameters[0].to_uppercase().as_str() {
             "CONSUM" => self.cmd_use_consumable(command),
@@ -129,7 +133,6 @@ impl WorldData {
         result
     }
 
-    // TODO: Verifier la quantite et tout ce qui s'en suit + split stack
     pub fn cmd_use_consumable(
         &mut self,
         command: &Command,
@@ -142,7 +145,13 @@ impl WorldData {
         let mut events = Vec::new();
         let mut targ_id_name: Option<String> = None;
         if let ItemType::Consumable(consum) = &mut item.item_type {
-            let mod_stat = consum.get_mod_stats();
+            let mut mod_stat = consum.get_mod_stats();
+            if !player.is_fighting() {
+                if let Some(effect) = &consum.effect {
+                    *mod_stat.entry(effect.stat.clone()).or_insert(0) +=
+                        effect.amount * effect.turns as i32;
+                }
+            }
             if let Some(targ) = target {
                 if targ.get_location_id() != player.get_location_id() {
                     return Err(ProtocolError::TargetNotFound);
@@ -166,7 +175,6 @@ impl WorldData {
         events.push(event_p);
         let response = format!("CONSUM {}", command.parameters[1].clone());
         if let Some(id) = targ_id_name {
-            
             let target_state: EntityState = self.get_entity_state(&id)?;
             let event_t = ServerEvent::UpdatePlayerState(target_state);
             events.push(event_t);
@@ -181,8 +189,10 @@ impl WorldData {
         if command.parameters[2] != command.username {
             return Err(ProtocolError::InvalidTarget);
         }
-        let (player, item, old_item) =
-            self.get_mut_cmd_use_equip(&command.username, &command.parameters[1])?;
+        let (player, item, old_item) = self.get_mut_cmd_use_equip(
+            &command.username,
+            &command.parameters[1],
+        )?;
 
         if let ItemType::Equipement(equipement) = &mut item.item_type {
             let mod_stat = equipement.get_mod_stats();
@@ -196,7 +206,8 @@ impl WorldData {
                 let _ = player.equipement_remove(equipement.body_part.clone());
                 if let ItemType::Equipement(old_equip) = &mut old_i.item_type {
                     old_equip.equiped = !old_equip.equiped;
-                    let reverse_old_mod = reverse_stats_mod(&old_equip.get_mod_stats());
+                    let reverse_old_mod =
+                        reverse_stats_mod(&old_equip.get_mod_stats());
                     player.apply_mod_stats(&reverse_old_mod)?;
                 }
                 player.equipement_add(item.id, equipement)?;
@@ -208,7 +219,9 @@ impl WorldData {
                 }
             }
         } else {
-            return Err(ProtocolError::internal("Error this is not a equipement"));
+            return Err(ProtocolError::internal(
+                "Error this is not a equipement",
+            ));
         }
         let entity_name = player.get_name();
         let equipement_state = player.get_equipement();
@@ -223,11 +236,13 @@ impl WorldData {
         let mut events = Vec::new();
 
         if !players_in_room.is_empty() {
-            events.push(ServerEvent::UpdatePlayerEquipement(EntityEquipement {
-                entity_name,
-                equipement: equipement_state,
-                players_in_room,
-            }));
+            events.push(ServerEvent::UpdatePlayerEquipement(
+                EntityEquipement {
+                    entity_name,
+                    equipement: equipement_state,
+                    players_in_room,
+                },
+            ));
         }
         let player_state = self.get_entity_state(&command.username)?;
         let event = ServerEvent::UpdatePlayerState(player_state);
@@ -241,7 +256,8 @@ impl WorldData {
         player_name: &str,
         target_name: &str,
         item_id: &str,
-    ) -> Result<(&mut Entity, Option<&mut Entity>, &mut Item), ProtocolError> {
+    ) -> Result<(&mut Entity, Option<&mut Entity>, &mut Item), ProtocolError>
+    {
         let item_id_uuid = Uuid::parse_str(item_id)
             .map_err(|_| ProtocolError::InvalidArguments)?;
 
@@ -253,7 +269,10 @@ impl WorldData {
         } = self;
         let mut target_uuid: Option<Uuid> = None;
         if !players_state.contains_key(target_name) {
-            target_uuid = Some(Uuid::parse_str(target_name).map_err(|_| ProtocolError::InvalidArguments)?);
+            target_uuid = Some(
+                Uuid::parse_str(target_name)
+                    .map_err(|_| ProtocolError::InvalidArguments)?,
+            );
         }
 
         let item = items_state
@@ -290,7 +309,8 @@ impl WorldData {
         &mut self,
         player_name: &str,
         item_id: &str,
-    ) -> Result<(&mut Entity, &mut Item, Option<&mut Item>), ProtocolError> {
+    ) -> Result<(&mut Entity, &mut Item, Option<&mut Item>), ProtocolError>
+    {
         let WorldData {
             players_state,
             items_state,
@@ -319,7 +339,8 @@ impl WorldData {
         }
 
         if let Some(old_item_id) = old_item {
-            let [item, old_item] = items_state.get_disjoint_mut([&item_id_uuid, &old_item_id]);
+            let [item, old_item] =
+                items_state.get_disjoint_mut([&item_id_uuid, &old_item_id]);
             if let Some(i) = item {
                 let mut_player = players_state
                     .get_mut(player_name)
@@ -340,10 +361,15 @@ impl WorldData {
     }
 }
 
-fn stat_changes(before: &HashMap<String, i32>, after: &HashMap<String, i32>) -> Vec<(String, i32)> {
+fn stat_changes(
+    before: &HashMap<String, i32>,
+    after: &HashMap<String, i32>,
+) -> Vec<(String, i32)> {
     let mut changes: Vec<(String, i32)> = after
         .iter()
-        .map(|(stat, value)| (stat.clone(), value - before.get(stat).copied().unwrap_or(0)))
+        .map(|(stat, value)| {
+            (stat.clone(), value - before.get(stat).copied().unwrap_or(0))
+        })
         .filter(|(_, diff)| *diff != 0)
         .collect();
     changes.sort_by_key(|(stat, _)| (stat != "hp", stat.clone()));

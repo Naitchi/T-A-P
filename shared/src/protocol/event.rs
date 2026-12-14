@@ -189,7 +189,7 @@ fn changes_text(changes: &[(String, i32)]) -> String {
         .iter()
         .map(|(stat, amount)| {
             if stat == "hp" {
-                if *amount < 0 {
+                if *amount < -2000000 {
                     "TARGET'S HP OVERFLOWED, NOW ALMOST DEAD !".to_string()
                 } else {
                     format!("{:+} HP", amount)
