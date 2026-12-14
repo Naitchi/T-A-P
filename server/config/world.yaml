@@ -634,7 +634,7 @@ npcs:
       attack: 15
       defense: 20
       inventory: 
-        - ["garlic", 2]
+        - ["garlic", 1]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
     enemy: true
 
@@ -648,7 +648,8 @@ npcs:
       attack: 15
       defense: 20
       inventory: 
-        - ["rotten_flesh", 5]
+        - ["rotten_flesh", 1]
+        - ["garlic", 1]
     dialogue: ["REAAAAAAAAR", "BRAAAAAAAAAAAAIN"]
     enemy: true
 
@@ -701,6 +702,8 @@ npcs:
       speed: 15
       attack: 15
       defense: 20
+    inventory: 
+      - ["tile", 9]
     dialogue: ["*You only hear unintelligible incantations*"]
     quest: "a_lost_fight"
     enemy: true
