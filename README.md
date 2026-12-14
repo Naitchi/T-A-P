@@ -557,7 +557,7 @@ The world has 9 rooms. Each box shows the room name and its key in `world.yaml`.
 
 ```
                    ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
-         spawn ──▶ │  Laboratory  │   │ guards' hall │───│     Jail     │
+         spawn ──▶ │  Laboratory  │───│ guards' hall │───│     Jail     │
                    │    start     │   │    armor     │   │     jail     │
                    └───────┬──────┘   └───────┬──────┘   └───────┬──────┘
                            │                  │                  │

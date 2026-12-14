@@ -135,11 +135,17 @@ impl ServerListener for Game {
         if line.starts_with("OK Quest") {
             return;
         }
+        if line.starts_with("EVT SERVER PLAYER DISCONNECTED") {
+            self.send_command("WHO");
+        }
         if let Some(rest) = line.strip_prefix("OK players=") {
             if let Ok(n) = rest.parse::<u32>() {
-                self.s_entities.players_connected = n;
+                if n != self.s_entities.players_connected {
+                    self.s_entities.players_connected = n;
+                } else {
+                    return;
+                }
             }
-            return;
         }
         match ServerMessage::from_response(&line) {
             Some(ServerMessage::Event(ServerEvent::UpdatePlayerState(state))) => {
@@ -168,7 +174,11 @@ impl ServerListener for Game {
                 self.interpret_movement(update_move);
             }
             Some(ServerMessage::Event(ServerEvent::RoomLeave(player))) => {
-                self.interpret_leave(player);
+                self.interpret_leave(&player);
+                self.interpret_message(ServerMessage::Event(ServerEvent::RoomLeave(player)))
+            }
+            Some(ServerMessage::Event(ServerEvent::RoomEnter(player))) => {
+                self.interpret_message(ServerMessage::Event(ServerEvent::RoomEnter(player)))
             }
             Some(ServerMessage::Event(ServerEvent::UpdateRoom(room))) => {
                 self.interpret_room(room);
