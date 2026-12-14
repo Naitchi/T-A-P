@@ -73,7 +73,11 @@ pub fn draw_button(
     hovered_color: Color,
     button_color: Color,
     text_color: Color,
+    draw_interaction_button: bool,
 ) -> bool {
+    if !(draw_interaction_button) {
+        return false;
+    }
     let (x, y, width, height, zoom) = display_data;
     let (mouse_x, mouse_y) = mouse_position();
     let hovered = mouse_x >= x && mouse_x <= x + width && mouse_y >= y && mouse_y <= y + height;
@@ -352,6 +356,7 @@ pub fn draw_command_buttons(
         BUTTON_HOVER,
         BUTTON_COLOR,
         TEXT_COLOR,
+        true,
     ) || is_key_pressed(keycode)
     {
         return Some(command);

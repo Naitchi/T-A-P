@@ -176,7 +176,6 @@ impl WorldData {
                     item_type: item_template.item_type.clone(),
                     pos: item_template.pos,
                 };
-
                 self.items_state.insert(item.id, item.clone());
                 item_ids.push(item.id);
 

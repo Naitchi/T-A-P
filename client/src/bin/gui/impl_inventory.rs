@@ -67,6 +67,7 @@ impl InventoryGUI {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
+            true,
         ) {
             commands.push(format!("USE CONSUM {} {}", item.id, player.name));
         }
@@ -82,6 +83,7 @@ impl InventoryGUI {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
+            true,
         ) {
             commands.push(format!("DROP {}", item.id));
         }
@@ -137,6 +139,7 @@ impl InventoryGUI {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
+            true,
         ) {
             commands.push(format!("DROP {}", item.id));
         }
@@ -200,6 +203,7 @@ impl InventoryGUI {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
+            true,
         ) {
             commands.push(format!("DROP {}", item.id));
         }
@@ -209,6 +213,7 @@ impl InventoryGUI {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
+            true,
         ) {
             commands.push(format!("USE EQUIP {} {}", item.id, player.name));
         }
@@ -392,6 +397,7 @@ impl InventoryGUI {
                 BUTTON_HOVER,
                 selected_color,
                 TEXT_COLOR,
+                true,
             ) && self.category != *cat
             {
                 self.category = *cat;

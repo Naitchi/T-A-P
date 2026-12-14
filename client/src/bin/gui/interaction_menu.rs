@@ -207,16 +207,20 @@ impl Game {
             return;
         };
         for entity in self.s_entities.entities.iter() {
-            if self
-                .s_entities
-                .players
-                .iter()
-                .any(|p| String::from(p.id) == entity.id)
-            {
-                continue;
-            }
             if self.dist(entity.pos, player.pos) <= 1.0 {
-                self.draw_pnj_menu(entity);
+                if self
+                    .s_entities
+                    .players
+                    .iter()
+                    .any(|p| String::from(p.id) == entity.id)
+                {
+                    if entity.name != self.s_entities.player_name {
+                        self.draw_player_menu(entity);
+                    }
+                    continue;
+                } else {
+                    self.draw_pnj_menu(entity);
+                }
             }
         }
         let mut placed: Vec<Rect> = Vec::new();
@@ -299,6 +303,36 @@ impl Game {
         ) || (is_key_pressed(KeyCode::G) && !is_chatting)
         {
             self.send_command(&format!("TAKE {}", item.id));
+        }
+    }
+
+    fn draw_player_menu(&self, entity: &GraphicEntity) {
+        const INTERACTIONS: [(&str, &str, KeyCode); 3] = [
+            ("Attack Join [J]", "ATTACK JOIN", KeyCode::J),
+            ("Invite in group [H]", "GROUP INVITE", KeyCode::H),
+            ("Join Group [G]", "GROUP JOIN", KeyCode::G),
+        ];
+        for (index, interaction_infos) in INTERACTIONS.iter().enumerate() {
+            let interaction = interaction_infos.0;
+            let text_width =
+                measure_text(interaction, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
+            if draw_button(
+                (
+                    entity.pos.0 * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom,
+                    index as f32 * FONT_SIZE * self.zoom + entity.pos.1 * PIX_PER_CELL * self.zoom,
+                    text_width,
+                    FONT_SIZE * self.zoom,
+                    self.zoom,
+                ),
+                interaction,
+                BUTTON_HOVER,
+                BUTTON_COLOR,
+                TEXT_COLOR,
+                self.draw_interaction_button,
+            ) || is_key_pressed(interaction_infos.2)
+            {
+                self.send_command(&format!("{} {}", interaction_infos.1, entity.name));
+            }
         }
     }
 

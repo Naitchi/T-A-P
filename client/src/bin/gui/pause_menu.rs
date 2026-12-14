@@ -5,7 +5,11 @@ use macroquad::{
 };
 use shared::const_def::*;
 
-use crate::{color_def::TEXT_COLOR, game::Game};
+use crate::{
+    color_def::{BUTTON_COLOR, BUTTON_HOVER, TEXT_COLOR},
+    drawing_utils::draw_button,
+    game::Game,
+};
 
 impl Game {
     pub fn draw_pause_menu(&self) -> u8 {
@@ -19,6 +23,41 @@ impl Game {
         for (i, hint) in hints.iter().enumerate() {
             let y = center_y + line_gap * (i as f32 + 2.0);
             self.draw_centered_text(hint, center_x, y, FONT_SIZE);
+        }
+        const INTERACTIONS: [(&str, &str, KeyCode); 2] = [
+            ("Create Group [C]", "GROUP CREATE", KeyCode::C),
+            ("Leave Group [L]", "GROUP LEAVE", KeyCode::L),
+        ];
+
+        let font_size = (FONT_SIZE * self.zoom) as u16;
+        let spacing = 10.0 * self.zoom;
+        let padding = 6.0 * self.zoom;
+
+        let widths: Vec<f32> = INTERACTIONS
+            .iter()
+            .map(|(text, _, _)| measure_text(text, None, font_size, 1.0).width + padding * 2.0)
+            .collect();
+
+        let total_width: f32 =
+            widths.iter().sum::<f32>() + spacing * (INTERACTIONS.len() - 1) as f32;
+
+        let mut x = center_x - total_width / 2.0;
+        let y = center_y + line_gap / 2.0;
+        let button_height = 2.0 * FONT_SIZE * self.zoom;
+
+        for ((text, command, keycode), width) in INTERACTIONS.iter().zip(widths.iter()) {
+            if draw_button(
+                (x, y, *width, button_height, self.zoom),
+                text,
+                BUTTON_HOVER,
+                BUTTON_COLOR,
+                TEXT_COLOR,
+                true,
+            ) || is_key_pressed(*keycode)
+            {
+                self.send_command(command);
+            }
+            x += width + spacing;
         }
 
         if is_key_pressed(KeyCode::Q) {

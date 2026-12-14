@@ -117,6 +117,7 @@ pub struct Game {
     pub last_direction: String,
     pub nb_dots: u32,
     pub paused: bool,
+    pub draw_interaction_button: bool,
 
     pub s_fight: FightGUI,
     pub s_inventory: InventoryGUI,
@@ -265,6 +266,7 @@ impl Game {
             last_direction: "".to_string(),
             nb_dots: 0,
             paused: false,
+            draw_interaction_button: true,
             is_moving: false,
             s_fight,
             s_inventory,
