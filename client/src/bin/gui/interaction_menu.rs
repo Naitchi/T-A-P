@@ -26,7 +26,7 @@ impl Game {
     }
 
     pub fn draw_interaction_menu_fight(&mut self) {
-        let min_width = 18.0 * PIX_PER_CELL * self.zoom;
+        let min_width = 12.0 * PIX_PER_CELL * self.zoom;
         let min_height = 20.0 * self.zoom;
         let max_width = screen_width();
         let max_height = screen_height();
@@ -174,7 +174,7 @@ impl Game {
         rect_height: f32,
     ) {
         let zoom = self.zoom;
-        let font_size = 7.0 * zoom;
+        let font_size = 4.0 * zoom;
         let line_height = font_size * 1.4;
         let margin = 3.0 * zoom;
 
@@ -207,16 +207,20 @@ impl Game {
             return;
         };
         for entity in self.s_entities.entities.iter() {
-            if self
-                .s_entities
-                .players
-                .iter()
-                .any(|p| String::from(p.id) == entity.id)
-            {
-                continue;
-            }
             if self.dist(entity.pos, player.pos) <= 1.0 {
-                self.draw_pnj_menu(entity);
+                if self
+                    .s_entities
+                    .players
+                    .iter()
+                    .any(|p| String::from(p.id) == entity.id)
+                {
+                    if entity.name != self.s_entities.player_name {
+                        self.draw_player_menu(entity);
+                    }
+                    continue;
+                } else {
+                    self.draw_pnj_menu(entity);
+                }
             }
         }
         let mut placed: Vec<Rect> = Vec::new();
@@ -246,6 +250,10 @@ impl Game {
 
     fn draw_door_menu(&self, x: usize, y: usize) {
         let text = "Open [O]";
+        let mut is_chatting = false;
+        if let Some(player) = self.s_entities.player() {
+            is_chatting = player.is_chatting
+        }
         let text_width = measure_text(text, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
         if draw_button(
             (
@@ -259,7 +267,8 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
-        ) || is_key_pressed(KeyCode::O)
+            self.draw_interaction_button,
+        ) || (is_key_pressed(KeyCode::O) && !is_chatting)
         {
             self.send_command(&format!("OPEN {} {}", x, y));
         }
@@ -268,6 +277,10 @@ impl Game {
     fn draw_item_menu(&self, item: &ItemView, placed: &mut Vec<Rect>) {
         let (x, y) = item.pos;
         let text = format!("Take {} [G]", item.name);
+        let mut is_chatting = false;
+        if let Some(player) = self.s_entities.player() {
+            is_chatting = player.is_chatting
+        }
         let font_size = FONT_SIZE * self.zoom;
         let width = measure_text(&text, None, font_size as u16, 1.0).width;
         let height = font_size;
@@ -288,17 +301,18 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_HOVER,
             TEXT_COLOR,
-        ) || is_key_pressed(KeyCode::G)
+            self.draw_interaction_button,
+        ) || (is_key_pressed(KeyCode::G) && !is_chatting)
         {
             self.send_command(&format!("TAKE {}", item.id));
         }
     }
 
-    fn draw_pnj_menu(&self, entity: &GraphicEntity) {
+    fn draw_player_menu(&self, entity: &GraphicEntity) {
         const INTERACTIONS: [(&str, &str, KeyCode); 3] = [
-            ("Talk [T]", "TALK", KeyCode::T),
-            ("Ask Quest [Q]", "QUEST", KeyCode::Q),
-            ("Fight [K]", "ATTACK", KeyCode::K),
+            ("Attack Join [J]", "ATTACK JOIN", KeyCode::J),
+            ("Invite in group [H]", "GROUP INVITE", KeyCode::H),
+            ("Join Group [G]", "GROUP JOIN", KeyCode::G),
         ];
         for (index, interaction_infos) in INTERACTIONS.iter().enumerate() {
             let interaction = interaction_infos.0;
@@ -316,7 +330,42 @@ impl Game {
                 BUTTON_HOVER,
                 BUTTON_COLOR,
                 TEXT_COLOR,
+                self.draw_interaction_button,
             ) || is_key_pressed(interaction_infos.2)
+            {
+                self.send_command(&format!("{} {}", interaction_infos.1, entity.name));
+            }
+        }
+    }
+
+    fn draw_pnj_menu(&self, entity: &GraphicEntity) {
+        const INTERACTIONS: [(&str, &str, KeyCode); 3] = [
+            ("Talk [T]", "TALK", KeyCode::T),
+            ("Quest [Q]", "QUEST", KeyCode::Q),
+            ("Fight [K]", "ATTACK", KeyCode::K),
+        ];
+        let mut is_chatting = false;
+        if let Some(player) = self.s_entities.player() {
+            is_chatting = player.is_chatting
+        }
+        for (index, interaction_infos) in INTERACTIONS.iter().enumerate() {
+            let interaction = interaction_infos.0;
+            let text_width =
+                measure_text(interaction, None, (FONT_SIZE * self.zoom) as u16, 1.0).width;
+            if draw_button(
+                (
+                    entity.pos.0 * PIX_PER_CELL * self.zoom + PIX_PER_CELL * self.zoom,
+                    index as f32 * FONT_SIZE * self.zoom + entity.pos.1 * PIX_PER_CELL * self.zoom,
+                    text_width,
+                    FONT_SIZE * self.zoom,
+                    self.zoom,
+                ),
+                interaction,
+                BUTTON_HOVER,
+                BUTTON_COLOR,
+                TEXT_COLOR,
+                self.draw_interaction_button,
+            ) || (is_key_pressed(interaction_infos.2) && !is_chatting)
             {
                 self.send_command(&format!("{} {}", interaction_infos.1, entity.id));
             }

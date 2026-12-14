@@ -189,7 +189,7 @@ fn changes_text(changes: &[(String, i32)]) -> String {
         .iter()
         .map(|(stat, amount)| {
             if stat == "hp" {
-                if *amount < 0 {
+                if *amount < -2000000 {
                     "TARGET'S HP OVERFLOWED, NOW ALMOST DEAD !".to_string()
                 } else {
                     format!("{:+} HP", amount)
@@ -304,6 +304,9 @@ impl ServerEvent {
                 "{} invited you to their group.",
                 event.group_name
             )),
+            ServerEvent::GroupInvited(event) => {
+                Some(format!("{} was invited to the group.", event.to_name))
+            }
             ServerEvent::GroupJoin(event) => {
                 Some(format!("{} joined the group.", event.player_name))
             }
@@ -425,6 +428,13 @@ impl ServerEvent {
                     group_name: name.to_string(),
                     from_name: String::new(),
                     to_name: String::new(),
+                }))
+            }
+            ["EVT", "GROUP", "INVITED", name] => {
+                Some(ServerEvent::GroupInvited(GroupInvite {
+                    group_name: String::new(),
+                    from_name: String::new(),
+                    to_name: name.to_string(),
                 }))
             }
             ["EVT", "GROUP", "JOIN", name] => {

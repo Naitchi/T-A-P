@@ -29,12 +29,12 @@ impl WorldData {
         let item_key = items_state
             .iter()
             .find(|(_, item)| {
-                item.name == item_id
+                item.name.to_lowercase() == item_id.to_lowercase()
                     && player.get_inventory().items.contains(&item.id)
             })
             .map(|(key, _)| *key)
             .or_else(|| Uuid::parse_str(&item_id).ok())
-            .ok_or(ProtocolError::ItemNotFound)?;
+            .ok_or(ProtocolError::ItemNotInInventory)?;
 
         let item = items_state
             .get_mut(&item_key)
@@ -62,6 +62,9 @@ impl WorldData {
             if equipement.equiped {
                 return Err(ProtocolError::ItemInUse);
             }
+        }
+        if let ItemType::Special(_) = item_mut.item_type.clone() {
+            return Err(ProtocolError::InvalidArguments);
         }
         let item_id: Uuid = item_mut.id;
         let _ = mut_player.get_mut_inventory().remove_item(item_id)?;

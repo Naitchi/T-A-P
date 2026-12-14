@@ -73,7 +73,11 @@ pub fn draw_button(
     hovered_color: Color,
     button_color: Color,
     text_color: Color,
+    draw_interaction_button: bool,
 ) -> bool {
+    if !(draw_interaction_button) {
+        return false;
+    }
     let (x, y, width, height, zoom) = display_data;
     let (mouse_x, mouse_y) = mouse_position();
     let hovered = mouse_x >= x && mouse_x <= x + width && mouse_y >= y && mouse_y <= y + height;
@@ -166,6 +170,83 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
     );
 }
 
+fn wrap_text(text: &str, max_width: f32, font_size: u16) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let candidate = if current.is_empty() {
+            word.to_string()
+        } else {
+            format!("{} {}", current, word)
+        };
+
+        if measure_text(&candidate, None, font_size, 1.0).width <= max_width {
+            current = candidate;
+            continue;
+        }
+        if !current.is_empty() {
+            lines.push(std::mem::take(&mut current));
+        }
+        let mut chunk = String::new();
+        for c in word.chars() {
+            chunk.push(c);
+            if measure_text(&chunk, None, font_size, 1.0).width > max_width && chunk.len() > 1 {
+                let last = chunk.pop().unwrap();
+                lines.push(std::mem::take(&mut chunk));
+                chunk.push(last);
+            }
+        }
+        current = chunk;
+    }
+    if !current.is_empty() {
+        lines.push(current);
+    }
+    lines
+}
+
+pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, bottom_y: f32) {
+    let margin = 5.0 * zoom;
+    let padding = 3.0 * zoom;
+    let font_size = (7.0 * zoom).round() as u16;
+    let line_height = font_size as f32 * 1.3;
+
+    let panel_x = map_width + margin;
+    let panel_y = margin;
+    let panel_w = screen_width() - panel_x - margin;
+    let panel_h = bottom_y - margin - panel_y;
+    if panel_w <= 0.0 || panel_h <= 0.0 {
+        return;
+    }
+
+    draw_rectangle(panel_x, panel_y, panel_w, panel_h, RECT_BACKGROUND);
+    draw_rectangle_lines(panel_x, panel_y, panel_w, panel_h, 1.0 * zoom, WHITE);
+
+    let text_x = panel_x + padding;
+    let available_width = panel_w - padding * 2.0;
+    let bottom = panel_y + panel_h - padding;
+    let top = panel_y + padding;
+
+    let mut line_index = 0;
+    for text in logs.iter().rev() {
+        let mut lines: Vec<String> = Vec::new();
+        for segment in text.split('\n') {
+            if measure_text(segment, None, font_size, 1.0).width > available_width {
+                lines.extend(wrap_text(segment, available_width, font_size));
+            } else {
+                lines.push(segment.to_string());
+            }
+        }
+        for line in lines.iter().rev() {
+            let baseline = bottom - line_index as f32 * line_height - font_size as f32 * 0.2;
+            if (baseline - font_size as f32) < top {
+                return;
+            }
+            draw_text(line, text_x, baseline, font_size as f32, TEXT_COLOR);
+            line_index += 1;
+        }
+    }
+}
+
 pub fn draw_hud(
     player: &GraphicEntity,
     players_connected: u32,
@@ -173,7 +254,7 @@ pub fn draw_hud(
     zoom: f32,
     map_width: f32,
     map_height: f32,
-) {
+) -> f32 {
     let mut hp_string = None;
     if let Some(hp) = player.stats.get("hp") {
         if let Some(hp_max) = player.stats.get("hp_max") {
@@ -205,12 +286,22 @@ pub fn draw_hud(
         .max(0.0);
 
     draw_rectangle(panel_x, panel_y, panel_width, panel_height, BUTTON_COLOR);
+    draw_rectangle_lines(
+        panel_x,
+        panel_y,
+        panel_width,
+        panel_height,
+        1.0 * zoom,
+        WHITE,
+    );
 
     for (i, line) in lines.iter().enumerate() {
         let baseline =
             panel_y + padding + (i as f32 + 1.0) * line_height - (line_height - font_size);
         draw_text(line, panel_x + padding, baseline, font_size, TEXT_COLOR);
     }
+
+    panel_y
 }
 
 fn draw_health_bar(x: f32, y: f32, width: f32, height: f32, hp: i32, max_hp: i32, zoom: f32) {
@@ -239,12 +330,12 @@ pub fn draw_fight_scene(
     let title_size = measure_text(title, None, (30.0 * zoom) as u16, 1.0);
     draw_text(
         title,
-        (20.0 * tw * zoom - title_size.width) / 2.0,
+        (12.0 * tw * zoom - title_size.width) / 2.0,
         2.0 * th * zoom,
         30.0 * zoom,
         TEXT_COLOR,
     );
-    for (team, x) in [(&fight.blue, 5.0), (&fight.red, 15.0)] {
+    for (team, x, flip) in [(&fight.blue, 2.0, false), (&fight.red, 10.0, true)] {
         for (i, fighter) in team.iter().enumerate() {
             let y = 5.0 + i as f32 * 2.0;
             let hp = fighter.stats.get("hp").copied().unwrap_or(0);
@@ -265,6 +356,7 @@ pub fn draw_fight_scene(
                 );
                 entity.draw_entity(tw, th, (y, x), zoom, WHITE, &stuff_texture);
                 entity.fight_pos = (x, y);
+                entity.flip = flip;
             }
         }
     }
@@ -290,6 +382,7 @@ pub fn draw_command_buttons(
         BUTTON_HOVER,
         BUTTON_COLOR,
         TEXT_COLOR,
+        true,
     ) || is_key_pressed(keycode)
     {
         return Some(command);

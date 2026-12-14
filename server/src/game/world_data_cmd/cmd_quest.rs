@@ -168,23 +168,24 @@ impl WorldData {
 
         for reward in rewards.iter() {
             if let Some(item_template) = self.world_config.items.get(&reward.name) {
-                let item = Item {
-                    id: generate_uuid(),
-                    name: item_template.name.clone(),
-                    description: item_template.description.clone(),
-                    cost: item_template.cost,
-                    item_type: item_template.item_type.clone(),
-                    pos: item_template.pos,
-                };
-
-                self.items_state.insert(item.id, item.clone());
-                item_ids.push(item.id);
-
+                for _ in 0..reward.qtt {
+                    let item = Item {
+                        id: generate_uuid(),
+                        name: item_template.name.clone(),
+                        description: item_template.description.clone(),
+                        cost: item_template.cost,
+                        item_type: item_template.item_type.clone(),
+                        pos: item_template.pos,
+                    };
+                    self.items_state.insert(item.id, item.clone());
+                    item_ids.push(item.id);
+                }
                 if !message.is_empty() {
                     message.push_str(", ");
                 }
+                let text = format!("{} x{}", reward.name, reward.qtt);
 
-                message.push_str(&item.name);
+                message.push_str(&text);
             }
         }
         let player = self

@@ -16,7 +16,6 @@ mod pause_menu;
 use crate::connect_interface::*;
 use crate::game::Game;
 use macroquad::prelude::*;
-use shared::tiles_enum::*;
 use std::net::TcpStream;
 use std::sync::mpsc::Receiver;
 
@@ -37,12 +36,7 @@ impl App {
         })
     }
     async fn run(self) {
-        let map_objects: Vec<Vec<Vec<Tile>>> = vec![
-            vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
-            vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
-        ];
-        let mut game: Game =
-            Game::init(self.player_name, map_objects, self.writer, self.event_box).await;
+        let mut game: Game = Game::init(self.player_name, self.writer, self.event_box).await;
         game.run_game().await;
     }
 }
@@ -50,16 +44,12 @@ impl App {
 fn window_conf() -> Conf {
     Conf {
         window_title: "T-A-P".to_string(),
-
-        window_width: 1280,
-        window_height: 720,
-
+        window_width: 1920,
+        window_height: 1080,
         fullscreen: false,
         window_resizable: true,
         high_dpi: true,
-
         sample_count: 4,
-
         ..Default::default()
     }
 }

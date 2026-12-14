@@ -33,6 +33,7 @@ impl Game {
                     select_color,
                     transparancy,
                     transparancy,
+                    true,
                 ) {
                     self.s_fight.target = Some(entity.id.clone());
                 }
@@ -58,6 +59,7 @@ impl Game {
                     select_color,
                     transparancy,
                     transparancy,
+                    true,
                 ) {
                     self.s_fight.target = Some(entity.name.clone());
                 }
@@ -283,6 +285,7 @@ impl Game {
                 hovered_color,
                 button_color,
                 text_color,
+                true,
             ) {
                 self.s_fight.selected_fight_item = if is_selected {
                     None
@@ -304,6 +307,7 @@ impl Game {
                         BUTTON_HOVER,
                         BUTTON_COLOR,
                         TEXT_COLOR,
+                        true,
                     )
                 {
                     if let Some(target) = self.s_fight.target.clone() {
@@ -329,6 +333,7 @@ impl Game {
                         BUTTON_HOVER,
                         BUTTON_COLOR,
                         TEXT_COLOR,
+                        true,
                     ) {
                         self.s_fight.selected_fight_item = None;
                         command_to_send = Some(format!("USE EQUIP {} {}", item.id, player.name))

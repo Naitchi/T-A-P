@@ -12,9 +12,7 @@ impl Game {
     }
 
     fn send_message(&mut self, message: String) {
-        let (command, message_rest) = if let Some(rest) =
-            message.strip_prefix("/JOIN")
-        {
+        let (command, message_rest) = if let Some(rest) = message.strip_prefix("/JOIN") {
             ("GROUP JOIN", rest)
         } else if let Some(rest) = message.strip_prefix("/LEAVE") {
             ("GROUP LEAVE", rest)
@@ -30,6 +28,22 @@ impl Game {
             ("CHAT ROOM", rest)
         } else if let Some(rest) = message.strip_prefix("/ATTACK JOIN") {
             ("ATTACK JOIN", rest)
+        } else if let Some(rest) = message.strip_prefix("/HELP") {
+            if rest.starts_with(" DUNGEON") {
+                ("", "O: Open door,\nG: Take an item,\nJ: Join a fight\nH: Invite in group\nG: Join a group\nT: Talk\nQ: Quest\nK: Fight\nP: Enable/Disable the interaction buttons")
+            } else if rest.starts_with(" FIGHT") {
+                ("", " R: Ready\nK: Attack\nF: Flee")
+            } else if rest.starts_with(" PAUSE") {
+                (
+                    "",
+                    "C: Create a group\nL: Leave a group\nEscape/Enter: Resume game\nQ: Leave",
+                )
+            } else if rest.starts_with(" CHAT") {
+                ("",
+            "/ROOM: default send message to the room\n/GLOBAL: send message to everyone\n/GROUP: send message to the group")
+            } else {
+                ("","/HELP CHAT: Displays commands for chat\n/HELP DUNGEON: Displays commands in dungeon\n/HELP FIGHT: Displays commands in fight\n/HELP PAUSE: Displays commands in pause")
+            }
         } else if let Some(rest) = message.strip_prefix("/") {
             let text = format!("Error: command '/{}' not recognised", rest);
             self.s_chat.chats.push((text, Instant::now()));
@@ -38,8 +52,12 @@ impl Game {
             ("CHAT ROOM", message.as_str())
         };
 
-        let text = format!("{} {}", command, message_rest.trim());
-        self.send_command(&text);
+        if !command.is_empty() {
+            let text = format!("{} {}", command, message_rest.trim());
+            self.send_command(&text);
+        } else {
+            self.s_chat.logs.push(message_rest.to_string());
+        }
     }
 
     pub fn key_player_dungeon(&mut self) -> u8 {
@@ -101,13 +119,25 @@ impl Game {
         let d_right = is_key_down(KeyCode::D);
 
         let mut is_down_any = false;
+        let mut keys_down: Vec<String> = Vec::new();
         if [up, left, down, right].iter().any(|&x| x) {
             self.is_moving = true;
         }
         if [d_up, d_left, d_down, d_right].iter().any(|&x| x) {
             is_down_any = true;
         }
-
+        if d_up {
+            keys_down.push("W".to_string());
+        }
+        if d_down {
+            keys_down.push("S".to_string());
+        }
+        if d_left {
+            keys_down.push("A".to_string());
+        }
+        if d_right {
+            keys_down.push("D".to_string());
+        }
         if u_up {
             let idx = self.direction.iter().position(|d| *d == 'N');
             if let Some(i) = idx {
@@ -167,13 +197,15 @@ impl Game {
             }
         } else {
             if let Some(d) = formated_dir.clone() {
-                if d != self.last_direction {
+                if d != self.last_direction && match_keys_pressed_dir(&keys_down, d.clone()) {
                     self.send_command(&format!("TRY_MOVE START {}", d));
                     self.last_direction = d;
                 }
             }
         }
-
+        if is_key_pressed(KeyCode::P) {
+            self.draw_interaction_button = !self.draw_interaction_button;
+        }
         if is_key_pressed(KeyCode::I) {
             if let Some(player) = self.s_entities.player_mut() {
                 player.rev_print_inventory()
@@ -200,8 +232,7 @@ impl Game {
                 draw_quests(player.active_quests.clone(), self.zoom);
             }
             if player.print_inventory {
-                let commands =
-                    self.s_inventory.handle_inventory(player, self.zoom);
+                let commands = self.s_inventory.handle_inventory(player, self.zoom);
                 for command in commands.iter() {
                     self.send_command(command);
                 }
@@ -209,4 +240,20 @@ impl Game {
         }
         running
     }
+}
+
+pub fn match_keys_pressed_dir(keys: &[String], dir: String) -> bool {
+    let expected: &[&str] = match dir.as_ref() {
+        "N" => &["W"],
+        "S" => &["S"],
+        "W" => &["A"],
+        "E" => &["D"],
+        "NW" => &["W", "A"],
+        "NE" => &["W", "D"],
+        "SW" => &["S", "A"],
+        "SE" => &["S", "D"],
+        _ => return false,
+    };
+
+    keys.len() == expected.len() && expected.iter().all(|key| keys.iter().any(|k| k == key))
 }
