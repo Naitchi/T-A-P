@@ -19,6 +19,10 @@ impl WorldData {
                 let members = group.members.clone();
                 Ok(members)
             }
+            ServerEvent::ServerQuit => {
+                let players = self.players_state.keys().cloned().collect();
+                Ok(players)
+            }
             ServerEvent::GroupJoin(event) => self.evt_group_join(event),
             ServerEvent::GroupLeave(event) => self.evt_group_leave(event),
             ServerEvent::GroupNewLeader(event) => self.evt_group_update_leader(event),

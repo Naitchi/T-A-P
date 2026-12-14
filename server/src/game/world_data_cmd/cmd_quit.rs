@@ -1,8 +1,6 @@
 use super::super::struct_world_data::WorldData;
 use crate::protocol::struct_commands::{Command, CommandType};
-use shared::protocol::{
-    CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent,
-};
+use shared::protocol::{CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent};
 
 impl WorldData {
     pub fn cmd_quit(
@@ -36,6 +34,7 @@ impl WorldData {
         if let Ok(event) = self.update_room(&room_id) {
             events.push(event);
         }
+        events.push(ServerEvent::ServerQuit);
         Ok((CommandValue::QuitValue, Some(events)))
     }
 }

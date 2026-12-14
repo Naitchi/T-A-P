@@ -12,7 +12,9 @@ impl ServerListener for App {
     }
 
     fn handle_server_line(&mut self, line: String) {
-        if line.starts_with("EVT UPDATE_MOVEMENT ") {
+        if line.starts_with("EVT UPDATE_MOVEMENT ")
+            || line.starts_with("EVT SERVER PLAYER DISCONNECTED")
+        {
             return;
         }
         match ServerMessage::from_response(&line) {
@@ -32,7 +34,8 @@ impl ServerListener for App {
                 self.update_fight_screen(fight)
             }
             Some(ServerMessage::Event(
-                event @ (ServerEvent::PlayerReward(_) | ServerEvent::Respawn(_)),
+                event @ (ServerEvent::PlayerReward(_)
+                | ServerEvent::Respawn(_)),
             )) if self.data.fight.is_some() => {
                 if let Some(text) = event.to_message() {
                     self.fight_log(&text);
@@ -51,12 +54,14 @@ impl ServerListener for App {
             Some(ServerMessage::Response(_)) if self.data.fight.is_some() => {}
             Some(ServerMessage::Response(text))
                 if serde_json::from_str::<Fight>(&text).is_ok() => {}
-            Some(ServerMessage::Response(text)) if text.starts_with("USE ") => {}
+            Some(ServerMessage::Response(text))
+                if text.starts_with("USE ") => {}
             Some(ServerMessage::Response(text))
                 if serde_json::from_str::<Room>(&text).is_ok() =>
             {
                 if let Ok(room) = serde_json::from_str::<Room>(&text) {
-                    let message = room.to_message_for(&self.connection.username);
+                    let message =
+                        room.to_message_for(&self.connection.username);
                     self.log(&message);
                 }
             }

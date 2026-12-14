@@ -30,7 +30,7 @@ impl Game {
             ("ATTACK JOIN", rest)
         } else if let Some(rest) = message.strip_prefix("/HELP") {
             if rest.starts_with(" DUNGEON") {
-                ("", "O: Open door,\nG: Take an item,\nJ: Join a fight\nH: Invite in group\nG: Join a group\nT: Talk\nQ: Quest\nK: Fight\nP: Enable/Disable the interaction buttons")
+                ("", "O: Open door,\nG: Take an item,\nR: Join a fight\nH: Invite in group\nG: Join a group\nT: Talk\nQ: Quest\nK: Fight,\nI: Show inventory,\nJ: Show quests\nP: Enable/Disable the interaction buttons")
             } else if rest.starts_with(" FIGHT") {
                 ("", " R: Ready\nK: Attack\nF: Flee")
             } else if rest.starts_with(" PAUSE") {

@@ -310,7 +310,7 @@ impl Game {
 
     fn draw_player_menu(&self, entity: &GraphicEntity) {
         const INTERACTIONS: [(&str, &str, KeyCode); 3] = [
-            ("Attack Join [J]", "ATTACK JOIN", KeyCode::J),
+            ("Attack Join [R]", "ATTACK JOIN", KeyCode::R),
             ("Invite in group [H]", "GROUP INVITE", KeyCode::H),
             ("Join Group [G]", "GROUP JOIN", KeyCode::G),
         ];

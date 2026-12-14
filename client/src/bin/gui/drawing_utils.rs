@@ -1,4 +1,6 @@
-use crate::color_def::{BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM};
+use crate::color_def::{
+    BUTTON_COLOR, BUTTON_HOVER, RECT_BACKGROUND, TEXT_COLOR, TEXT_DIM,
+};
 use crate::game::EntitiesGui;
 use crate::graphical_entity::GraphicEntity;
 use macroquad::prelude::*;
@@ -35,7 +37,11 @@ impl Default for DrawParams {
     }
 }
 
-pub fn draw_asset(params: DrawParams, asset: &Texture2D, lightning_info: Color) {
+pub fn draw_asset(
+    params: DrawParams,
+    asset: &Texture2D,
+    lightning_info: Color,
+) {
     let DrawParams {
         tile_size: (tw, th),
         pos_map: (row, col),
@@ -61,7 +67,10 @@ pub fn draw_asset(params: DrawParams, asset: &Texture2D, lightning_info: Color) 
             flip_x: flipx,
             flip_y: flipy,
             rotation,
-            dest_size: Some(Vec2::new(next_x - draw_x + 1.0, next_y - draw_y + 1.0)),
+            dest_size: Some(Vec2::new(
+                next_x - draw_x + 1.0,
+                next_y - draw_y + 1.0,
+            )),
             ..Default::default()
         },
     );
@@ -80,7 +89,10 @@ pub fn draw_button(
     }
     let (x, y, width, height, zoom) = display_data;
     let (mouse_x, mouse_y) = mouse_position();
-    let hovered = mouse_x >= x && mouse_x <= x + width && mouse_y >= y && mouse_y <= y + height;
+    let hovered = mouse_x >= x
+        && mouse_x <= x + width
+        && mouse_y >= y
+        && mouse_y <= y + height;
     let color = if hovered { hovered_color } else { button_color };
     draw_rectangle(x, y, width, height, color);
     let font_size = (FONT_SIZE * zoom) as u16;
@@ -102,7 +114,13 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
     let panel_y = 5.0;
     let panel_width = max_width / 2.0;
     let panel_height = max_height - 10.0;
-    draw_rectangle(panel_x, panel_y, panel_width, panel_height, RECT_BACKGROUND);
+    draw_rectangle(
+        panel_x,
+        panel_y,
+        panel_width,
+        panel_height,
+        RECT_BACKGROUND,
+    );
     let text_color = TEXT_COLOR;
     let margin = 5.0 * zoom;
     let line_height = 5.0 * zoom;
@@ -146,7 +164,11 @@ pub fn draw_quests(quests: QuestsView, zoom: f32) {
     }
 }
 
-pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String, zoom: f32) {
+pub fn draw_chat(
+    sentences: &mut Vec<(String, Instant)>,
+    current_message: String,
+    zoom: f32,
+) {
     let max_height: f32 = screen_height();
     if sentences.len() > 5 {
         sentences.remove(0);
@@ -156,7 +178,8 @@ pub fn draw_chat(sentences: &mut Vec<(String, Instant)>, current_message: String
     if let Some((_last_msg, sendend)) = sentences.last() {
         if sendend.elapsed().as_secs() < 5 || !current_message.is_empty() {
             for (i, (text, _time)) in sentences.iter().rev().enumerate() {
-                let y = max_height - 10.0 * zoom - (i + 1) as f32 * line_height;
+                let y =
+                    max_height - 10.0 * zoom - (i + 1) as f32 * line_height;
                 draw_text(text, 20.0 * zoom, y, font_size as f32, TEXT_COLOR);
             }
         }
@@ -190,7 +213,9 @@ fn wrap_text(text: &str, max_width: f32, font_size: u16) -> Vec<String> {
         let mut chunk = String::new();
         for c in word.chars() {
             chunk.push(c);
-            if measure_text(&chunk, None, font_size, 1.0).width > max_width && chunk.len() > 1 {
+            if measure_text(&chunk, None, font_size, 1.0).width > max_width
+                && chunk.len() > 1
+            {
                 let last = chunk.pop().unwrap();
                 lines.push(std::mem::take(&mut chunk));
                 chunk.push(last);
@@ -204,7 +229,7 @@ fn wrap_text(text: &str, max_width: f32, font_size: u16) -> Vec<String> {
     lines
 }
 
-pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, bottom_y: f32) {
+pub fn draw_logs(logs: &[String], zoom: f32, map_width: f32, bottom_y: f32) {
     let margin = 5.0 * zoom;
     let padding = 3.0 * zoom;
     let font_size = (7.0 * zoom).round() as u16;
@@ -219,7 +244,14 @@ pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, bottom_y: f32) {
     }
 
     draw_rectangle(panel_x, panel_y, panel_w, panel_h, RECT_BACKGROUND);
-    draw_rectangle_lines(panel_x, panel_y, panel_w, panel_h, 1.0 * zoom, WHITE);
+    draw_rectangle_lines(
+        panel_x,
+        panel_y,
+        panel_w,
+        panel_h,
+        1.0 * zoom,
+        WHITE,
+    );
 
     let text_x = panel_x + padding;
     let available_width = panel_w - padding * 2.0;
@@ -230,14 +262,18 @@ pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, bottom_y: f32) {
     for text in logs.iter().rev() {
         let mut lines: Vec<String> = Vec::new();
         for segment in text.split('\n') {
-            if measure_text(segment, None, font_size, 1.0).width > available_width {
+            if measure_text(segment, None, font_size, 1.0).width
+                > available_width
+            {
                 lines.extend(wrap_text(segment, available_width, font_size));
             } else {
                 lines.push(segment.to_string());
             }
         }
         for line in lines.iter().rev() {
-            let baseline = bottom - line_index as f32 * line_height - font_size as f32 * 0.2;
+            let baseline = bottom
+                - line_index as f32 * line_height
+                - font_size as f32 * 0.2;
             if (baseline - font_size as f32) < top {
                 return;
             }
@@ -296,15 +332,23 @@ pub fn draw_hud(
     );
 
     for (i, line) in lines.iter().enumerate() {
-        let baseline =
-            panel_y + padding + (i as f32 + 1.0) * line_height - (line_height - font_size);
+        let baseline = panel_y + padding + (i as f32 + 1.0) * line_height
+            - (line_height - font_size);
         draw_text(line, panel_x + padding, baseline, font_size, TEXT_COLOR);
     }
 
     panel_y
 }
 
-fn draw_health_bar(x: f32, y: f32, width: f32, height: f32, hp: i32, max_hp: i32, zoom: f32) {
+fn draw_health_bar(
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+    hp: i32,
+    max_hp: i32,
+    zoom: f32,
+) {
     let ratio = hp as f32 / max_hp as f32;
     draw_rectangle(x, y, width * zoom, height * zoom, DARKGRAY);
     let color = if ratio > 0.6 {
@@ -335,11 +379,14 @@ pub fn draw_fight_scene(
         30.0 * zoom,
         TEXT_COLOR,
     );
-    for (team, x, flip) in [(&fight.blue, 2.0, false), (&fight.red, 10.0, true)] {
+    for (team, x, flip) in
+        [(&fight.blue, 2.0, false), (&fight.red, 10.0, true)]
+    {
         for (i, fighter) in team.iter().enumerate() {
             let y = 5.0 + i as f32 * 2.0;
             let hp = fighter.stats.get("hp").copied().unwrap_or(0);
-            let hp_max = fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
+            let hp_max =
+                fighter.stats.get("hp_max").copied().unwrap_or(1).max(1);
             if let Some(entity) = entities_struct
                 .entities
                 .iter_mut()
@@ -354,7 +401,14 @@ pub fn draw_fight_scene(
                     hp_max,
                     zoom,
                 );
-                entity.draw_entity(tw, th, (y, x), zoom, WHITE, &stuff_texture);
+                entity.draw_entity(
+                    tw,
+                    th,
+                    (y, x),
+                    zoom,
+                    WHITE,
+                    &stuff_texture,
+                );
                 entity.fight_pos = (x, y);
                 entity.flip = flip;
             }
