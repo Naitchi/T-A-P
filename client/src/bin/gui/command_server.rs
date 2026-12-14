@@ -131,7 +131,7 @@ impl Game {
         self.loading_screen = false;
     }
 
-    pub fn interpret_leave(&mut self, player: PlayerMoveRoom) {
+    pub fn interpret_leave(&mut self, player: &PlayerMoveRoom) {
         self.s_entities
             .players
             .retain(|p| p.name != player.player_name);

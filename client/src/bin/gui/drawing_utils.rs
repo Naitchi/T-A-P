@@ -204,7 +204,7 @@ fn wrap_text(text: &str, max_width: f32, font_size: u16) -> Vec<String> {
     lines
 }
 
-pub fn draw_logs(logs: &Vec<String>, zoom: f32, map_width: f32, bottom_y: f32) {
+pub fn draw_logs(logs: &[String], zoom: f32, map_width: f32, bottom_y: f32) {
     let margin = 5.0 * zoom;
     let padding = 3.0 * zoom;
     let font_size = (7.0 * zoom).round() as u16;
