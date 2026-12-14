@@ -135,8 +135,11 @@ impl ServerListener for Game {
         if line.starts_with("OK Quest") {
             return;
         }
-        if line.starts_with("EVT SERVER PLAYER DISCONNECTED") {
+        if line.starts_with("EVT SERVER PLAYER DISCONNECTED")
+            || line.starts_with("EVT SERVER PLAYER CONNECTED")
+        {
             self.send_command("WHO");
+            return;
         }
         if let Some(rest) = line.strip_prefix("OK players=") {
             if let Ok(n) = rest.parse::<u32>() {
