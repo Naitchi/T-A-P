@@ -68,6 +68,7 @@ pub struct InventoryGUI {
 
 pub struct ChatDungeon {
     pub chats: Vec<(String, Instant)>,
+    pub logs: Vec<(String)>,
     pub current_message: String,
 }
 
@@ -197,7 +198,6 @@ impl ServerListener for Game {
 impl Game {
     pub async fn init(
         player_name: String,
-        map_objects: Vec<Vec<Vec<Tile>>>,
         writer: TcpStream,
         event_box: Option<Receiver<String>>,
     ) -> Game {
@@ -225,6 +225,7 @@ impl Game {
         };
         let s_chat = ChatDungeon {
             chats: vec![],
+            logs: vec![],
             current_message: "".to_string(),
         };
         let s_entities = EntitiesGui {
@@ -241,7 +242,7 @@ impl Game {
         let tile_width: f32 = texture_tile.width() / NB_OF_CELL;
         let tile_height: f32 = texture_tile.height() / NB_OF_CELL;
         let s_world = WorldGUI {
-            map_objects,
+            map_objects: vec![],
             texture_tile,
             texture_items,
             tile_width,
@@ -357,6 +358,7 @@ impl Game {
                 map_width,
                 map_height,
             );
+            draw_logs(&self.s_chat.logs, self.zoom, map_width, map_height);
             let running_dungeon = self.key_player_dungeon();
             if running_dungeon == BREAK {
                 return running_dungeon;
@@ -403,6 +405,7 @@ impl Game {
             }
 
             if running == QUIT {
+                self.send_command("QUIT");
                 return QUIT;
             }
             next_frame().await;

@@ -37,12 +37,8 @@ impl App {
         })
     }
     async fn run(self) {
-        let map_objects: Vec<Vec<Vec<Tile>>> = vec![
-            vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
-            vec![vec![Tile::Floor2], vec![Tile::Floor2], vec![Tile::Floor2]],
-        ];
         let mut game: Game =
-            Game::init(self.player_name, map_objects, self.writer, self.event_box).await;
+            Game::init(self.player_name, self.writer, self.event_box).await;
         game.run_game().await;
     }
 }
