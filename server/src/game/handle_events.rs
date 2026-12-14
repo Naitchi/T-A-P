@@ -19,7 +19,7 @@ impl WorldData {
                 let members = group.members.clone();
                 Ok(members)
             }
-            ServerEvent::ServerQuit => {
+            ServerEvent::ServerQuit | ServerEvent::ServerConnect => {
                 let players = self.players_state.keys().cloned().collect();
                 Ok(players)
             }

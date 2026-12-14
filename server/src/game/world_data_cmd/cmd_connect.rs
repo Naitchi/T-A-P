@@ -26,8 +26,7 @@ impl WorldData {
             .ok_or(ProtocolError::internal("Location start not found"))?;
         let id = loc_tmp.id;
         let character: Characters = match command.parameters.get(1) {
-            Some(raw) => serde_json::from_str(raw)
-                .map_err(|_| ProtocolError::InvalidArguments)?,
+            Some(raw) => serde_json::from_str(raw).map_err(|_| ProtocolError::InvalidArguments)?,
             None => Characters::PnjBlueSkull,
         };
         let spawn_coord: (f32, f32) = (3.0, 5.0);
@@ -46,7 +45,8 @@ impl WorldData {
         self.respawn_dead_npcs(&id)?;
         self.add_player(to_add);
         let evt_update_room = self.update_room(id.as_ref())?;
-        let events = vec![evt_update_room];
+        let mut events = vec![evt_update_room];
+        events.push(ServerEvent::ServerConnect);
         Ok((CommandValue::ConnectValue, Some(events)))
     }
 }

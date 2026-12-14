@@ -247,6 +247,7 @@ pub enum ServerEvent {
     GroupLeave(GroupLeave),
     GroupJoin(GroupJoin),
     ServerQuit,
+    ServerConnect,
     GroupNewLeader(GroupUpdateLeader),
     UpdateRoom(Room),
     UpdateInventory(UpdateInventory),
@@ -409,6 +410,7 @@ impl ServerEvent {
 
     pub fn to_response(&self) -> Result<String, serde_json::Error> {
         match self {
+            ServerEvent::ServerConnect => Ok("EVT SERVER PLAYER CONNECTED".to_string()),
             ServerEvent::ServerQuit => Ok("EVT SERVER PLAYER DISCONNECTED".to_string()),
             ServerEvent::RoomEnter(event) => {
                 Ok(format!("EVT ROOM PRESENCE ENTER {}", event.player_name))
