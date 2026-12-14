@@ -68,7 +68,7 @@ pub struct InventoryGUI {
 
 pub struct ChatDungeon {
     pub chats: Vec<(String, Instant)>,
-    pub logs: Vec<(String)>,
+    pub logs: Vec<String>,
     pub current_message: String,
 }
 
@@ -287,12 +287,12 @@ impl Game {
 
     fn update_zoom(&mut self) {
         let side_w: f32 = 200.0;
-        let chat_h: f32 = 180.0;
+        let chat_h: f32 = 190.0;
         let cols = self.s_world.map_objects.first().map_or(1, |r| r.len()) as f32;
         let rows = self.s_world.map_objects.len().max(1) as f32;
         self.zoom = ((screen_width() - side_w) / (cols * self.s_world.tile_width))
             .min((screen_height() - chat_h) / (rows * self.s_world.tile_height))
-            .max(2.0);
+            .max(1.5);
     }
 
     fn add_new_entities(&mut self) {
@@ -403,7 +403,6 @@ impl Game {
                     }
                 }
             }
-
             if running == QUIT {
                 self.send_command("QUIT");
                 return QUIT;

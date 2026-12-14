@@ -115,7 +115,7 @@ world:
         east: "throne"
       items: []
       seed: [
-        "W      WU      WU     WU      WU      WU     WU     F1,D  WU     WU     WU      WU         WU     WU     WU    WU     WU     WU E ",
+        "W      WU      WU     WU      WU      WU     WU     SB,D  WU     WU     WU      WU         WU     WU     WU    WU     WU     WU E ",
         "W      G1      G2     G1,Tre  G1      G1     G1     SB    G1     G2     G1      G1         G1     G1     G1    G2     G1     G1 E ",
         "W      G1      G1     G1      G1      G1,Tre G1     SB    G1     G1     G1      G2         G1     G1     G1    G1     G2     G1 E ",
         "W      G1      G1     G2      G1      G1     G1     SB    G2     G1     G1      G1         G1     G1,Tre G1    G1     G1     G2 E ",
@@ -130,7 +130,7 @@ world:
         "W      G1      G1     G1      G1      SB     G1     G1    G1     G1     G1      G1,Tre     G1     G1     G1    G1     G1     G1 E ",
         "W      G1      G1     G1      G1      SB     G1     G1    G1     G1     G2      G1         G1     G1     G1    G1     G1     G1 E ",
         "W      G1      G2     G1      G1,Tre  SB     G1     G1    G1     G1     G1      G1         G1     G1,Tre G1    G1     G1     G1 E ",
-        "W      G1,JN   G1,JN  G1,JN   G1,JN   G1,JN     G2,JN  G1,JN G1,JN  G1,JN  G1,JN   G1,JN      G1,JN  G1,JN  G1,JN G1,JN  G1,JN  G1,JN E "
+        "W      G1,JN   G1,JN  G1,JN   G1,JN   SB     G2,JN  G1,JN G1,JN  G1,JN  G1,JN   G1,JN      G1,JN  G1,JN  G1,JN G1,JN  G1,JN  G1,JN E "
         ]
       spawns:
         - npc_type: "priest"
@@ -159,7 +159,7 @@ world:
         "G1,JE      SB      SB         SB      SB      SB     SB     SB     SB     SB     SB     SB     SB     SB     SB     SB     SB     E ",
         "G1,JE      SB      G1,Gr3     G1      G1,Gr1  SB     G1,Gr2 G1     G1,Gr1 SB     G1,Gr1 G1     G1,Gr3 SB     G1,Gr2 G1     G1,Gr3 E ",
         "G1,JE      SB      G2         G1      G1,Tre  SB     G1     G1     G1,Tre SB     G1     G1,Tre G1     SB     G1     G1     G1     E ",
-        "G2,JN      G2,JN   G2,JN        G2,JN     G2,JN     G2,JN    G2,JN  G2,JN    G2,JN    G2,JN    G2,JN    G1    G2,JN    G2,JN    G2,JN    G2,JN    G2,JN    E "
+        "G2,JN      G2,JN   G2,JN        G2,JN     G2,JN     G2,JN    G2,JN  G2,JN    G2,JN    G2,JN    G2,JN    G1,JN    G2,JN    G2,JN    G2,JN    G2,JN    G2,JN    E "
         ]
       items: []
       spawns:

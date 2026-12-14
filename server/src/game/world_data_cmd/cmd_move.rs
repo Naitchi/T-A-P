@@ -1,8 +1,13 @@
 use super::super::struct_world_data::WorldData;
+use crate::game::world_data_cmd::cmd_try_move::can_moove;
 use crate::protocol::struct_commands::Command;
 use crate::utils::logger::{log, Level};
+use rand::Rng;
 use serde_json::json;
-use shared::protocol::{CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent};
+use shared::protocol::{
+    CommandValue, PlayerMoveRoom, ProtocolError, ServerEvent,
+};
+use shared::tiles_enum::Tile;
 
 impl WorldData {
     pub fn cmd_move(
@@ -33,11 +38,14 @@ impl WorldData {
             .ok_or(ProtocolError::NoExit)?;
         let new_pos: (f32, f32) = match direction.as_str() {
             "south" => (x, 1.0),
-            "north" => (x, next_room_seed.len() as f32 - 1.5),
+            "north" => (x, next_room_seed.len() as f32 - 2.0),
             "east" => (1.0, y),
-            "west" => (longest_line.split_whitespace().count() as f32 - 1.5, y),
+            "west" => {
+                (longest_line.split_whitespace().count() as f32 - 2.0, y)
+            }
             _ => unreachable!(),
         };
+        let new_pos = avoid_oob(&next_room.map, new_pos);
         let next_room_id_str = String::from(*next_room_id);
         let result = CommandValue::MoveValue(next_room_id_str);
         let mut events = Vec::new();
@@ -72,4 +80,15 @@ impl WorldData {
 
         Ok((result, Some(events)))
     }
+}
+
+pub fn avoid_oob(map: &[Vec<Vec<Tile>>], (x, y): (f32, f32)) -> (f32, f32) {
+    let mut rng = rand::thread_rng();
+    let mut col: f32 = x;
+    let mut row: f32 = y;
+    while !can_moove(map, (col, row)) {
+        col = rng.gen_range(0..map[0].len()) as f32;
+        row = rng.gen_range(0..map.len()) as f32;
+    }
+    (col, row)
 }
