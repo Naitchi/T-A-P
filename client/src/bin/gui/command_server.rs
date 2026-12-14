@@ -108,7 +108,6 @@ impl Game {
 
     pub fn interpret_room(&mut self, room: Room) {
         self.send_command("WHO");
-
         let name = self.s_entities.player_name.clone();
         self.s_entities.entities.retain(|e| e.name == name);
         self.s_entities.players_in_room = room.players.len() as u32;
