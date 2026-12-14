@@ -192,6 +192,7 @@ async fn ask_for_character() -> Option<Characters> {
                 BUTTON_HOVER,
                 BUTTON_COLOR,
                 TEXT_COLOR,
+                true,
             ) {
                 return Some(char_enum.clone());
             }

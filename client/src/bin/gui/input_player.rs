@@ -28,6 +28,19 @@ impl Game {
             ("CHAT ROOM", rest)
         } else if let Some(rest) = message.strip_prefix("/ATTACK JOIN") {
             ("ATTACK JOIN", rest)
+        } else if let Some(rest) = message.strip_prefix("/HELP") {
+            if rest.starts_with(" DUNGEON") {
+                ("", "O: Open door, G: Take an item, J: Join a fight, H: Invite in group, G: Join a group, T: Talk, Q: Quest, K: Fight")
+            } else if rest.starts_with(" FIGHT") {
+                ("", "R: Ready, K: Attack, F: Flee")
+            } else if rest.starts_with(" PAUSE") {
+                (
+                    "",
+                    "C: Create a group, L: Leave a group, Escape/Enter: Resume game, Q: Leave",
+                )
+            } else {
+                ("", "/HELP DUNGEON: Displays commands in dungeon, /HELP FIGHT: Displays commands in fight, /HELP PAUSE: Displays commands in pause")
+            }
         } else if let Some(rest) = message.strip_prefix("/") {
             let text = format!("Error: command '/{}' not recognised", rest);
             self.s_chat.chats.push((text, Instant::now()));
@@ -36,8 +49,14 @@ impl Game {
             ("CHAT ROOM", message.as_str())
         };
 
-        let text = format!("{} {}", command, message_rest.trim());
-        self.send_command(&text);
+        if !command.is_empty() {
+            let text = format!("{} {}", command, message_rest.trim());
+            self.send_command(&text);
+        } else {
+            self.s_chat
+                .chats
+                .push((message_rest.to_string(), Instant::now()));
+        }
     }
 
     pub fn key_player_dungeon(&mut self) -> u8 {
@@ -177,13 +196,15 @@ impl Game {
             }
         } else {
             if let Some(d) = formated_dir.clone() {
-                if d != self.last_direction && match_keys_pressed_dir(&keys_down, d.clone()){
+                if d != self.last_direction && match_keys_pressed_dir(&keys_down, d.clone()) {
                     self.send_command(&format!("TRY_MOVE START {}", d));
                     self.last_direction = d;
                 }
             }
         }
-
+        if is_key_pressed(KeyCode::P) {
+            self.draw_interaction_button = !self.draw_interaction_button;
+        }
         if is_key_pressed(KeyCode::I) {
             if let Some(player) = self.s_entities.player_mut() {
                 player.rev_print_inventory()
