@@ -763,8 +763,6 @@ quests:
           qtt: 1
         - name: "potion"
           qtt: 1
-        - name: "tile"
-          qtt: 1
   
   slain_for_salvation:
     name: "For those who came before"
@@ -788,7 +786,7 @@ quests:
     sucess:
       rewards:
         - name: "gold"
-          qtt: 10
+          qtt: 1
         - name: "tile"
           qtt: 1
   
