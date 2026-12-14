@@ -3,10 +3,7 @@ use crate::app::{to_options, App, Logs, SelectOption, Step};
 use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Color, Style},
-    widgets::{
-        Block, Clear, HighlightSpacing, List, ListState, Padding, Paragraph,
-        Tabs, Wrap,
-    },
+    widgets::{Block, Clear, HighlightSpacing, List, ListState, Padding, Paragraph, Tabs, Wrap},
     Frame,
 };
 use shared::entity_state::EntityState;
@@ -15,21 +12,14 @@ use shared::struct_fight::Team;
 impl App {
     pub fn draw(&mut self, frame: &mut Frame) {
         if self.data.fight.is_some() {
-            let [top, bottom] = Layout::vertical([
-                Constraint::Fill(1),
-                Constraint::Length(10),
-            ])
-            .areas(frame.area());
-            let [left, right] = Layout::horizontal([
-                Constraint::Percentage(50),
-                Constraint::Percentage(50),
-            ])
-            .areas(bottom);
-            let [allies, ennemies] = Layout::horizontal([
-                Constraint::Percentage(50),
-                Constraint::Percentage(50),
-            ])
-            .areas(top);
+            let [top, bottom] =
+                Layout::vertical([Constraint::Fill(1), Constraint::Length(10)]).areas(frame.area());
+            let [left, right] =
+                Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
+                    .areas(bottom);
+            let [allies, ennemies] =
+                Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
+                    .areas(top);
 
             self.fight.fight_logs.height = right.height.saturating_sub(2);
             self.fight.fight_logs.width = right.width.saturating_sub(2);
@@ -45,13 +35,10 @@ impl App {
             );
         } else {
             let width = frame.area().width.saturating_sub(2);
-            let bottom_height =
-                wrapped_line_count(&self.input.value, width) + 2;
-            let [main_area, menu_area] = Layout::vertical([
-                Constraint::Fill(1),
-                Constraint::Length(bottom_height),
-            ])
-            .areas(frame.area());
+            let bottom_height = wrapped_line_count(&self.input.value, width) + 2;
+            let [main_area, menu_area] =
+                Layout::vertical([Constraint::Fill(1), Constraint::Length(bottom_height)])
+                    .areas(frame.area());
 
             self.logs.height = main_area.height.saturating_sub(2);
             self.logs.width = main_area.width.saturating_sub(2);
@@ -74,8 +61,10 @@ impl App {
     fn draw_logs(&self, frame: &mut Frame, area: Rect) {
         let dirt = Style::new().fg(DIRT);
         render_logs(frame, area, &self.logs, " Logs ", dirt);
-        // grass on top: recolor the top border row
-        let top = Rect { height: area.height.min(1), ..area };
+        let top = Rect {
+            height: area.height.min(1),
+            ..area
+        };
         frame.buffer_mut().set_style(top, Style::new().fg(GRASS));
     }
 
@@ -142,19 +131,11 @@ impl App {
                 .area()
                 .centered(Constraint::Max(75), Constraint::Max(5));
             frame.render_widget(Clear, area);
-            render_choice_list(
-                frame,
-                area,
-                &options,
-                self.popup.selected,
-                title,
-                help,
-            );
+            render_choice_list(frame, area, &options, self.popup.selected, title, help);
             return;
         };
         let width = frame.area().width.min(75);
-        let text_lines =
-            wrapped_line_count(description, width.saturating_sub(4));
+        let text_lines = wrapped_line_count(description, width.saturating_sub(4));
         let height = text_lines + 2 + options.len() as u16 + 2;
         let area = frame
             .area()
@@ -178,8 +159,7 @@ impl App {
         let list = List::new(options.iter().map(String::as_str))
             .highlight_symbol("▶ ")
             .highlight_style(Style::new().blue().bold());
-        let mut state =
-            ListState::default().with_selected(Some(self.popup.selected));
+        let mut state = ListState::default().with_selected(Some(self.popup.selected));
         frame.render_stateful_widget(list, list_area, &mut state);
     }
 
@@ -188,9 +168,7 @@ impl App {
             return;
         };
         let cursor = |team: Team| {
-            if self.fight.step == Step::SelectTarget
-                && self.fight.selected_team == team
-            {
+            if self.fight.step == Step::SelectTarget && self.fight.selected_team == team {
                 self.fight.selected_option
             } else {
                 None
@@ -221,9 +199,7 @@ impl App {
             | Step::SelectAction
             | Step::SelectAttack
             | Step::SelectItem
-            | Step::SelectTarget => {
-                " <Esc> back, arrows to move, <Enter> select "
-            }
+            | Step::SelectTarget => " <Esc> back, arrows to move, <Enter> select ",
             Step::WaitTurn => " <Esc> quit, <Up>/<Down> scroll the logs ",
             Step::FightOver => " <Enter>/<Esc> leave the fight ",
         };
@@ -258,12 +234,8 @@ impl App {
 
         if text.is_empty() {
             let title = match self.fight.step {
-                Step::SelectAttack => {
-                    " What attack do you want to use ? ".to_string()
-                }
-                Step::SelectItem => {
-                    " What item do you want to use ? ".to_string()
-                }
+                Step::SelectAttack => " What attack do you want to use ? ".to_string(),
+                Step::SelectItem => " What item do you want to use ? ".to_string(),
                 Step::FightOver => self.fight_over_title(),
                 _ => " Fight ".to_string(),
             };
@@ -276,8 +248,8 @@ impl App {
                 help,
             );
         } else {
-            let paragraph = Paragraph::new(text)
-                .block(Block::bordered().title(" Fight ").title_bottom(help));
+            let paragraph =
+                Paragraph::new(text).block(Block::bordered().title(" Fight ").title_bottom(help));
 
             frame.render_widget(paragraph, area);
         }
@@ -287,13 +259,7 @@ impl App {
 const GRASS: Color = Color::Rgb(58, 110, 38);
 const DIRT: Color = Color::Rgb(121, 85, 58);
 
-fn render_logs(
-    frame: &mut Frame,
-    area: Rect,
-    logs: &Logs,
-    title: &str,
-    border: Style,
-) {
+fn render_logs(frame: &mut Frame, area: Rect, logs: &Logs, title: &str, border: Style) {
     let first_line = logs.max_scroll().saturating_sub(logs.scroll);
     let block = Block::bordered().title(title).border_style(border);
     let paragraph = Paragraph::new(logs.lines.join("\n"))

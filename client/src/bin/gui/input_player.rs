@@ -30,16 +30,19 @@ impl Game {
             ("ATTACK JOIN", rest)
         } else if let Some(rest) = message.strip_prefix("/HELP") {
             if rest.starts_with(" DUNGEON") {
-                ("", "O: Open door, G: Take an item, J: Join a fight, H: Invite in group, G: Join a group, T: Talk, Q: Quest, K: Fight, P: Enable/Disable the interaction buttons")
+                ("", "O: Open door,\nG: Take an item,\nJ: Join a fight\nH: Invite in group\nG: Join a group\nT: Talk\nQ: Quest\nK: Fight\nP: Enable/Disable the interaction buttons")
             } else if rest.starts_with(" FIGHT") {
-                ("", " R: Ready, K: Attack, F: Flee")
+                ("", " R: Ready\nK: Attack\nF: Flee")
             } else if rest.starts_with(" PAUSE") {
                 (
                     "",
-                    "C: Create a group, L: Leave a group, Escape/Enter: Resume game, Q: Leave",
+                    "C: Create a group\nL: Leave a group\nEscape/Enter: Resume game\nQ: Leave",
                 )
+            } else if rest.starts_with(" CHAT") {
+                ("",
+            "/ROOM: default send message to the room\n/GLOBAL: send message to everyone\n/GROUP: send message to the group")
             } else {
-                ("", "/HELP DUNGEON: Displays commands in dungeon, /HELP FIGHT: Displays commands in fight, /HELP PAUSE: Displays commands in pause")
+                ("","/HELP CHAT: Displays commands for chat\n/HELP DUNGEON: Displays commands in dungeon\n/HELP FIGHT: Displays commands in fight\n/HELP PAUSE: Displays commands in pause")
             }
         } else if let Some(rest) = message.strip_prefix("/") {
             let text = format!("Error: command '/{}' not recognised", rest);

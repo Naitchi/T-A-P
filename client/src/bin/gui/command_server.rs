@@ -49,7 +49,7 @@ impl Game {
                 "{} added the quest '{}' to your journal",
                 new_quest[0], new_quest[1],
             );
-            self.s_chat.chats.push((text, Instant::now()))
+            self.s_chat.logs.push(text)
         }
         player.active_quests = quest_update;
     }
@@ -100,7 +100,7 @@ impl Game {
         if !interaction.is_empty() {
             self.s_chat.logs.push(interaction.clone());
             let len = self.s_chat.logs.len();
-            if len > 20 {
+            if len > 50 {
                 self.s_chat.logs.remove(0);
             }
         }
