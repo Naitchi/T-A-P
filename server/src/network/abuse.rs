@@ -3,7 +3,7 @@ use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
 pub const FLOOD_WINDOW: Duration = Duration::from_secs(1);
-pub const FLOOD_MAX_COMMANDS: u32 = 20;
+pub const FLOOD_MAX_COMMANDS: u32 = 40;
 pub const CONN_WINDOW: Duration = Duration::from_secs(5);
 pub const CONN_MAX_PER_IP: usize = 3;
 

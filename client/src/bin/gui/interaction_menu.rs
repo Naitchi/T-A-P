@@ -26,7 +26,7 @@ impl Game {
     }
 
     pub fn draw_interaction_menu_fight(&mut self) {
-        let min_width = 18.0 * PIX_PER_CELL * self.zoom;
+        let min_width = 12.0 * PIX_PER_CELL * self.zoom;
         let min_height = 20.0 * self.zoom;
         let max_width = screen_width();
         let max_height = screen_height();
@@ -174,7 +174,7 @@ impl Game {
         rect_height: f32,
     ) {
         let zoom = self.zoom;
-        let font_size = 7.0 * zoom;
+        let font_size = 4.0 * zoom;
         let line_height = font_size * 1.4;
         let margin = 3.0 * zoom;
 
