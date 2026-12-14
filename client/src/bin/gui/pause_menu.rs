@@ -31,15 +31,13 @@ impl Game {
 
         let font_size = (FONT_SIZE * self.zoom) as u16;
         let spacing = 10.0 * self.zoom;
-        let padding = 6.0 * self.zoom; // marge horizontale autour du texte
+        let padding = 6.0 * self.zoom;
 
-        // Largeur de chaque bouton (texte + marges)
         let widths: Vec<f32> = INTERACTIONS
             .iter()
             .map(|(text, _, _)| measure_text(text, None, font_size, 1.0).width + padding * 2.0)
             .collect();
 
-        // Largeur totale de la rangée, espacements compris
         let total_width: f32 =
             widths.iter().sum::<f32>() + spacing * (INTERACTIONS.len() - 1) as f32;
 

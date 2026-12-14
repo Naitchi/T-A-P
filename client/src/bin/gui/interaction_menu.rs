@@ -207,7 +207,7 @@ impl Game {
             return;
         };
         for entity in self.s_entities.entities.iter() {
-            if self.dist(entity.pos, player.pos) <= 2.0 {
+            if self.dist(entity.pos, player.pos) <= 1.0 {
                 if self
                     .s_entities
                     .players
