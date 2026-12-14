@@ -267,6 +267,7 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_COLOR,
             TEXT_COLOR,
+            self.draw_interaction_button,
         ) || (is_key_pressed(KeyCode::O) && !is_chatting)
         {
             self.send_command(&format!("OPEN {} {}", x, y));
@@ -300,6 +301,7 @@ impl Game {
             BUTTON_HOVER,
             BUTTON_HOVER,
             TEXT_COLOR,
+            self.draw_interaction_button,
         ) || (is_key_pressed(KeyCode::G) && !is_chatting)
         {
             self.send_command(&format!("TAKE {}", item.id));
@@ -362,6 +364,7 @@ impl Game {
                 BUTTON_HOVER,
                 BUTTON_COLOR,
                 TEXT_COLOR,
+                self.draw_interaction_button,
             ) || (is_key_pressed(interaction_infos.2) && !is_chatting)
             {
                 self.send_command(&format!("{} {}", interaction_infos.1, entity.id));

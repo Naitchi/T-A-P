@@ -53,9 +53,7 @@ impl Game {
             let text = format!("{} {}", command, message_rest.trim());
             self.send_command(&text);
         } else {
-            self.s_chat
-                .chats
-                .push((message_rest.to_string(), Instant::now()));
+            self.s_chat.logs.push(message_rest.to_string());
         }
     }
 
